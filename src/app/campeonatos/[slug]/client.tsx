@@ -198,7 +198,7 @@ export default function ChampionshipSlugPage({ params }: Props) {
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todas as Opções</option>
-                <option value="ready">⚡ Pronta Entrega</option>
+                <option value="ready">Pronta Entrega</option>
                 <option value="order">Sob Encomenda</option>
               </select>
             </div>

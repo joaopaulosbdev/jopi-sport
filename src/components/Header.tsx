@@ -15,10 +15,6 @@ import {
   X, 
   ChevronDown,
   MessageCircle,
-  Flame,
-  Globe2,
-  Trophy,
-  Sparkles
 } from 'lucide-react';
 
 export default function Header() {
@@ -94,7 +90,7 @@ export default function Header() {
             href="/lancamentos" 
             className={`transition-colors py-1 flex items-center gap-1 ${pathname === '/lancamentos' ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
           >
-            <Sparkles size={13} className="text-[#FFD900]" />
+
             Lançamentos
           </Link>
 
@@ -143,7 +139,7 @@ export default function Header() {
               href="/selecoes"
               className={`flex items-center gap-1 py-1 transition-colors ${pathname.startsWith('/selecoes') ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
             >
-              <Globe2 size={13} className="text-[#c6c9ac]" />
+
               <span>Seleções</span>
               <ChevronDown size={12} className={`transition-transform duration-200 ${nationalDropdown ? 'rotate-180 text-[#FFD900]' : ''}`} />
             </Link>
@@ -173,7 +169,7 @@ export default function Header() {
             href="/promocoes" 
             className={`transition-colors py-1 flex items-center gap-1 ${pathname === '/promocoes' ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
           >
-            <Flame size={13} className="text-[#ffb4ab]" />
+
             Ofertas
           </Link>
         </nav>
@@ -267,28 +263,28 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
             >
-              ✨ Lançamentos
+              Lançamentos
             </Link>
             <Link
               href="/campeonatos"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
             >
-              🏆 Clubes & Ligas
+              Clubes & Ligas
             </Link>
             <Link
               href="/selecoes"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
             >
-              🌍 Seleções Nacionais
+              Seleções Nacionais
             </Link>
             <Link
               href="/promocoes"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-[#ffb4ab] hover:text-[#FFD900]"
             >
-              🔥 Ofertas Relâmpago
+              Ofertas Relâmpago
             </Link>
             <button
               onClick={() => {

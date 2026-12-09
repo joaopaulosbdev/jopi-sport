@@ -12,7 +12,6 @@ import {
   Phone,
   ShieldCheck,
   Lock,
-  CheckCircle,
   Truck
 } from 'lucide-react';
 
@@ -56,8 +55,8 @@ export default function Footer() {
               </div>
             </Link>
 
-            <p className="text-[#c6c9ac] text-xs sm:text-sm leading-relaxed max-w-sm">
-              Mantos oficiais dos maiores clubes do futebol brasileiro, ligas europeias e seleções mundiais na Jopi Sport Shop. Personalização de nome e número com acabamento profissional e atendimento ágil no WhatsApp.
+            <p className="text-[#c6c9ac] text-xs sm:text-sm leading-relaxed whitespace-pre-line max-w-sm">
+              {storeConfig.footerDescription}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -118,10 +117,6 @@ export default function Footer() {
               <div className="flex items-center gap-2">
                 <ShieldCheck size={14} className="text-[#FFD900]" />
                 <span>Garantia de Entrega</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle size={14} className="text-[#FFD900]" />
-                <span>Rastreio Correios</span>
               </div>
               <div className="pt-2">
                 <Link 

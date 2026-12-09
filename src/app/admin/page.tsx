@@ -98,6 +98,7 @@ export default function AdminDashboardPage() {
   const [configWhatsapp, setConfigWhatsapp] = useState(storeConfig.whatsappNumber);
   const [configInstagram, setConfigInstagram] = useState(storeConfig.instagram || '');
   const [heroTitle, setHeroTitle] = useState(storeConfig.heroTitle);
+  const [footerDescription, setFooterDescription] = useState(storeConfig.footerDescription);
   const [heroDescription, setHeroDescription] = useState(storeConfig.heroDescription);
   const [configBanner, setConfigBanner] = useState(storeConfig.bannerText);
   const [configPixKey, setConfigPixKey] = useState(storeConfig.pixKey || '');
@@ -107,6 +108,7 @@ export default function AdminDashboardPage() {
     setConfigInstagram(storeConfig.instagram || '');
     setHeroTitle(storeConfig.heroTitle);
     setHeroDescription(storeConfig.heroDescription);
+    setFooterDescription(storeConfig.footerDescription);
     setConfigBanner(storeConfig.bannerText);
     setConfigPixKey(storeConfig.pixKey || '');
   }, [storeConfig]);
@@ -319,6 +321,7 @@ export default function AdminDashboardPage() {
       bannerText: configBanner.trim(),
       heroTitle: heroTitle.trim(),
       heroDescription: heroDescription.trim(),
+      footerDescription: footerDescription.trim(),
       pixKey: configPixKey,
     });
     showNotification('Configuracoes da loja salvas com sucesso!');
@@ -1258,6 +1261,9 @@ export default function AdminDashboardPage() {
                 </label>
                 <label className="block text-xs font-bold text-neutral-700">Descrição do banner principal
                   <textarea rows={3} value={heroDescription} onChange={e => setHeroDescription(e.target.value)} className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
+                </label>
+                <label className="block text-xs font-bold text-neutral-700">Descrição do rodapé
+                  <textarea rows={3} value={footerDescription} onChange={e => setFooterDescription(e.target.value)} className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
                 </label>
 
                 <div>

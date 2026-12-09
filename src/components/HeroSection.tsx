@@ -182,7 +182,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
             </div>
             <div>
               <div className="text-xs font-bold uppercase text-white tracking-wider">Compra Segura</div>
-              <div className="text-[11px] text-[#c6c9ac]">Rastreamento Correios</div>
+
             </div>
           </div>
 

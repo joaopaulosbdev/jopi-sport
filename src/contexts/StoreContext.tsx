@@ -18,7 +18,7 @@ interface AddToCartParams {
   includePatch?: boolean;
 }
 
-type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string };
+type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string; footerDescription: string };
 
 interface StoreContextType {
   catalogStatus: 'loading' | 'ready' | 'error';
@@ -57,9 +57,10 @@ const DEFAULT_CONFIG: SiteConfig = {
   instagram: '@jopisportshop',
   bannerText: 'FRETE GRÁTIS EM PEDIDOS ACIMA DE R$ 249 | CUPOM JOPI10',
   heroTitle: 'Vista a paixão.\nVista o seu manto.',
+  footerDescription: 'Mantos oficiais dos maiores clubes do futebol brasileiro, ligas europeias e seleções mundiais na Jopi Sport Shop. Personalização de nome e número com acabamento profissional e atendimento ágil no WhatsApp.',
   heroDescription: 'Mantos oficiais, edições limitadas de colecionador e clássicos retrô na Jopi Sport Shop com tecnologia de alta performance e pronta entrega para todo o Brasil.',
   pixKey: 'pix@jopisportshop.com.br',
-  addressNotice: 'Enviamos para todo o Brasil com código de rastreamento Correios',
+  addressNotice: 'Enviamos para todo o Brasil',
 };
 
 

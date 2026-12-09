@@ -207,7 +207,7 @@ export default function CartPage() {
                   {/* Personalization if any */}
                   {(item.customName || item.customNumber) && (
                     <div className="mt-2 text-[11px] font-mono bg-[#121415] border border-[#333537] px-2.5 py-1 text-[#FFD900]">
-                      ⚡ Personalização: <strong>{item.customName || ''} #{item.customNumber || ''}</strong>
+                      Personalização: <strong>{item.customName || ''} #{item.customNumber || ''}</strong>
                     </div>
                   )}
                   {item.includePatch && (
@@ -392,7 +392,7 @@ export default function CartPage() {
 
             {/* Security note */}
             <div className="text-[10px] font-mono text-[#c6c9ac]/70 text-center pt-2">
-              🔒 Atendimento humano e seguro. Seus dados são usados apenas para envio do pedido.
+              Atendimento humano e seguro. Seus dados são usados apenas para envio do pedido.
             </div>
 
           </div>

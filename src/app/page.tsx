@@ -1,5 +1,5 @@
 'use client';
-import { openEncomenda } from '@/lib/encomenda';
+import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -19,7 +19,6 @@ import {
   FilterX, 
   Search, 
   Sparkles, 
-  Zap,
   CheckCircle2,
   Clock,
   ShieldCheck
@@ -64,6 +63,7 @@ export default function Home() {
   const featuredProducts = products.filter((p) => p.featured);
   const promoProducts = products.filter((p) => p.originalPrice && p.originalPrice > p.price);
 
+  const customOrderUrl = pedidoPersonalizadoUrl(storeConfig.whatsappNumber);
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber, searchQuery || undefined);
 
   // If user searched for something
@@ -317,7 +317,7 @@ export default function Home() {
                   : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
               }`}
             >
-              ⚡ Pronta Entrega
+              Pronta Entrega
             </button>
           </div>
         </div>
@@ -336,32 +336,28 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Special Personalization Callout Banner */}
+      {/* Pedidos de camisas fora do catálogo */}
       <section className="max-w-7xl mx-auto px-4 lg:px-12">
         <div className="relative bg-[#1e2021] border border-[#FFD900]/40 p-8 md:p-12 overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#FFD900]/5 rounded-full blur-3xl pointer-events-none" />
           
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
-              <span className="text-xs font-mono font-black uppercase text-[#FFD900] tracking-widest flex items-center gap-1.5">
-                <Zap size={14} className="fill-[#FFD900]" />
-                PERSONALIZAÇÃO PROFISSIONAL
-              </span>
               <h2 className="text-3xl sm:text-4xl font-black uppercase text-white font-headline-md leading-tight">
-                COLOQUE SEU NOME E NÚMERO NO SEU MANTO
+                Não encontrou a camisa que procura?
               </h2>
               <p className="text-sm text-[#c6c9ac] max-w-xl">
-                Fontes originais das ligas (Premier League, La Liga e Brasileirão) com patches oficiais de campeão ou Champions League.
+                Mande pelo WhatsApp uma foto ou o nome do modelo. A gente consulta a disponibilidade, o valor e o prazo para você.
               </p>
             </div>
             <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
-              <button
-                onClick={handleWhatsAppContact}
+              {customOrderUrl ? <a
+                href={customOrderUrl} target="_blank" rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 bg-[#FFD900] text-[#121415] hover:bg-white font-black uppercase text-xs tracking-wider px-6 py-4 shadow-[0_0_20px_rgba(255, 217, 0,0.3)] transition-all"
               >
                 <MessageCircle size={18} />
-                <span>Pedir Personalizada</span>
-              </button>
+                <span>Fazer pedido personalizado</span>
+              </a> : <p>Encomendas pelo WhatsApp temporariamente indisponíveis.</p>}
             </div>
           </div>
         </div>
