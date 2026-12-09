@@ -48,8 +48,9 @@ service cloud.firestore {
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['Recebido','Em separação','Enviado','Entregue','Cancelado'];
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived'])
+        && request.resource.data.status in ['Recebido','Em separação','Enviado','Entregue','Cancelado']
+        && request.resource.data.get('archived', false) is bool;
 
       match /items/{lineId} {
         allow read: if isAdmin();
