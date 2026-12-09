@@ -119,7 +119,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                 {/* Glow badge with Jopi Icon */}
                 <div className="absolute -top-3 -right-3 bg-[#FFD900] text-[#121415] text-[10px] font-black uppercase tracking-widest px-3 py-1 shadow-[0_0_15px_rgba(255,217,0,0.5)] flex items-center gap-1.5">
                   <BrandLogo variant="icon" className="w-3.5 h-3.5 object-cover" />
-                  <span>DESTAQUE DA SEMANA</span>
+                  <span>DESTAQUE</span>
                 </div>
 
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#0c0e10] border border-[#333537]/60 group">

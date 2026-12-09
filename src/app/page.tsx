@@ -13,6 +13,7 @@ import { MessageCircle, FilterX, Search } from 'lucide-react';
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories } = useStore();
   const [activeTab, setActiveTab] = useState('all');
+  const [sortOrder, setSortOrder] = useState('default');
 
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const selected = options.find(option => option.id === activeTab);
@@ -41,7 +42,12 @@ export default function Home() {
       })
     : [];
 
-  const shelfProducts = selected ? products.filter(selected.matches) : products;
+  const shelfProducts = [...(selected ? products.filter(selected.matches) : products)];
+  if (sortOrder === 'price-asc') shelfProducts.sort((a, b) => a.price - b.price);
+  if (sortOrder === 'price-desc') shelfProducts.sort((a, b) => b.price - a.price);
+  if (sortOrder === 'newest') shelfProducts.sort((a, b) =>
+    (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+  );
 
   const customOrderUrl = pedidoPersonalizadoUrl(storeConfig.whatsappNumber);
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber, searchQuery || undefined);
@@ -186,12 +192,22 @@ export default function Home() {
           </div>
         </div>
 
-        <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
+        <div className="mb-4 flex flex-wrap gap-4">
+        <label className="flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
           <select value={activeTab} onChange={e => chooseFilter(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
             <option value="all">Todas as camisas</option>
             {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
+        <label className="flex flex-wrap items-center gap-2 text-sm">Ordenar por
+          <select value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
+            <option value="default">Ordem padrão</option>
+            <option value="price-asc">Menor preço</option>
+            <option value="price-desc">Maior preço</option>
+            <option value="newest">Mais recentes</option>
+          </select>
+        </label>
+        </div>
         {/* Product Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {shelfProducts.map((product) => (
