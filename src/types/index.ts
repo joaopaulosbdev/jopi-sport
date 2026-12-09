@@ -15,6 +15,7 @@ export interface Product {
   isReadyDelivery: boolean; // Pronta entrega (true) vs Sob encomenda (false)
   inStock: boolean;
   featured: boolean;
+  featuredAt?: string;
   isNew: boolean;
   hasPatchOption?: boolean;
   patchPrice?: number;
