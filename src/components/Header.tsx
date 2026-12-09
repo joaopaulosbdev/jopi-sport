@@ -30,7 +30,7 @@ export default function Header() {
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
   return (
-    <header className="fixed top-0 left-0 right-0 w-full z-50 bg-[#121415]/95 backdrop-blur-xl border-b border-[#333537]/60 shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
+    <header className="sticky top-0 shrink-0 w-full z-50 bg-[#121415]/95 backdrop-blur-xl border-b border-[#333537]/60 shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
       {/* Top Banner Ticker */}
       <div className="bg-[#0c0e10] py-1.5 px-4 lg:px-12 border-b border-[#333537]/40 text-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between">

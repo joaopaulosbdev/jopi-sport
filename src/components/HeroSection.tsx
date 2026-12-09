@@ -3,6 +3,7 @@ import { openEncomenda } from '@/lib/encomenda';
 
 import React from 'react';
 import Link from 'next/link';
+import { productUrl } from '@/utils/productUrl';
 import { useStore } from '@/contexts/StoreContext';
 import BrandLogo from '@/components/BrandLogo';
 import { 
@@ -17,7 +18,8 @@ import {
 
 
 export default function HeroSection({trending}: {trending: React.ReactNode}) {
-  const { storeConfig } = useStore();
+  const { storeConfig, products } = useStore();
+  const destaque = products.find(product => product.id === 'fla-2025-1');
 
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
@@ -98,8 +100,9 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
             </div>
 
             {/* Right Column: Hero Visual Showcase */}
-            <div className="lg:col-span-5 relative flex justify-center">
-              <div className="relative w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl">
+            {destaque && <div className="lg:col-span-5 relative flex justify-center">
+              <Link href={productUrl(destaque.id)} aria-label={`Ver ${destaque.name}`}
+                className="group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
                 
                 {/* Glow badge with Jopi Icon */}
                 <div className="absolute -top-3 -right-3 bg-[#FFD900] text-[#121415] text-[10px] font-black uppercase tracking-widest px-3 py-1 shadow-[0_0_15px_rgba(255,217,0,0.5)] flex items-center gap-1.5">
@@ -109,8 +112,8 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#0c0e10] border border-[#333537]/60 group">
                   <img
-                    src="https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80"
-                    alt="Manto Titular Oficial"
+                    src={destaque.images[0] || undefined}
+                    alt={destaque.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
                   />
                   
@@ -121,15 +124,15 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                   <div className="absolute bottom-4 left-4 right-4 bg-[#121415]/95 border border-[#333537] p-3 flex items-center justify-between">
                     <div>
                       <div className="text-[10px] font-mono text-[#FFD900] uppercase font-bold tracking-wider">
-                        EDIÇÃO MATCH PRO
+                        {destaque.version === 'jogador' ? 'Versão jogador' : 'Versão torcedor'}
                       </div>
                       <div className="text-white font-headline-sm text-base font-bold uppercase truncate">
-                        Flamengo Titular 2025/26
+                        {destaque.name}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[#c6c9ac] line-through text-[10px]">R$ 229,90</div>
-                      <div className="text-[#FFD900] font-headline-sm font-bold text-lg">R$ 159,90</div>
+                      {destaque.originalPrice && destaque.originalPrice > destaque.price ? <div className="text-[#c6c9ac] line-through text-[10px]">{destaque.originalPrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div> : null}
+                      <div className="text-[#FFD900] font-headline-sm font-bold text-lg">{destaque.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
                     </div>
                   </div>
                 </div>
@@ -138,13 +141,13 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                 <div className="flex items-center justify-between text-[11px] text-[#c6c9ac] font-bold uppercase tracking-wider pt-3">
                   <span className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900]" />
-                    Pronta Entrega
+                    {destaque.isReadyDelivery && destaque.inStock ? 'Pronta entrega' : 'Sob encomenda'}
                   </span>
-                  <span>Personalização Oficial</span>
+                  <span>Ver camisa <ArrowRight aria-hidden size={13} className="inline" /></span>
                 </div>
 
-              </div>
-            </div>
+              </Link>
+            </div>}
 
           </div>
         </div>
