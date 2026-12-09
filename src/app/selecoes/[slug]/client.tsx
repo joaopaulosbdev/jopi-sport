@@ -1,4 +1,5 @@
 'use client';
+import { openEncomenda } from '@/lib/encomenda';
 
 import React, { use, useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -46,12 +47,7 @@ export default function SelectionSlugPage({ params }: Props) {
     setSelectedDelivery('all');
   };
 
-  const handleWhatsAppCustom = () => {
-    const selName = category ? category.name : slug;
-    const text = `Olá Jopi Sport! Gostaria de consultar ou pedir camisas da seleção de *${selName}*.`;
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppCustom = () => openEncomenda(storeConfig.whatsappNumber, category?.name);
 
   if (!category) {
     return (

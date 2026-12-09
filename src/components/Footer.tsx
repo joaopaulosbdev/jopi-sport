@@ -1,4 +1,5 @@
 'use client';
+import { openEncomenda } from '@/lib/encomenda';
 
 import React from 'react';
 import Link from 'next/link';
@@ -19,11 +20,7 @@ export default function Footer() {
   const championships = categories.filter((c) => c.type === 'championship');
   const nationalTeams = categories.filter((c) => c.type === 'national');
 
-  const handleWhatsAppContact = () => {
-    const text = 'Olá Jopi Sport Shop! Vim pelo site e gostaria de tirar uma dúvida.';
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
   return (
     <footer className="bg-[#0c0e10] text-[#e2e2e4] border-t border-[#333537] mt-16">
@@ -31,10 +28,10 @@ export default function Footer() {
       <button
         onClick={handleWhatsAppContact}
         className="fixed bottom-6 right-6 z-50 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black px-4 py-3 shadow-[0_0_25px_rgba(255,217,0,0.4)] flex items-center gap-2.5 font-black text-xs uppercase tracking-wider transition-all transform hover:scale-105 active:scale-95 group border border-[#121415]"
-        aria-label="Fale conosco no WhatsApp"
+        aria-label="Encomendar pelo WhatsApp"
       >
         <MessageCircle size={22} className="fill-[#121415] text-[#121415] group-hover:rotate-12 transition-transform" />
-        <span className="hidden sm:inline">Compre no WhatsApp</span>
+        <span className="hidden sm:inline">Encomendar pelo WhatsApp</span>
       </button>
 
       {/* Main Footer Links */}

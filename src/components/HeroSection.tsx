@@ -1,4 +1,5 @@
 'use client';
+import { openEncomenda } from '@/lib/encomenda';
 
 import React from 'react';
 import Link from 'next/link';
@@ -30,11 +31,7 @@ const popularClubs = [
 export default function HeroSection() {
   const { storeConfig, setSearchQuery } = useStore();
 
-  const handleWhatsAppContact = () => {
-    const text = 'Olá Jopi Sport Shop! Gostaria de consultar o catálogo e pedir uma camisa!';
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
   return (
     <div className="w-full">
@@ -99,7 +96,7 @@ export default function HeroSection() {
                   className="w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent text-[#c6c9ac] hover:text-[#FFD900] font-bold text-xs uppercase tracking-wider py-2 transition-colors"
                 >
                   <MessageCircle size={15} className="text-[#FFD900]" />
-                  <span>Atendimento WhatsApp</span>
+                  <span>Encomendar uma camisa</span>
                 </button>
               </div>
 
@@ -234,7 +231,7 @@ export default function HeroSection() {
             </div>
             <div>
               <div className="text-xs font-bold uppercase text-white tracking-wider">Suporte 24/7</div>
-              <div className="text-[11px] text-[#c6c9ac]">Atendimento no WhatsApp</div>
+              <div className="text-[11px] text-[#c6c9ac]">Encomendas pelo WhatsApp</div>
             </div>
           </div>
 

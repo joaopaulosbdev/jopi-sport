@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import OrdersPanel from '@/components/OrdersPanel';
+import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { Product, Category } from '@/types';
@@ -54,7 +56,7 @@ export default function AdminDashboardPage() {
     updateStoreConfig 
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<'products' | 'new_product' | 'categories' | 'settings'>('products');
+  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings'>('products');
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -406,6 +408,7 @@ export default function AdminDashboardPage() {
 
         {/* Tabs */}
         <div className="flex border-b border-neutral-300 mt-6 gap-2 sm:gap-4 overflow-x-auto">
+          <button className={'pb-3 px-4 text-xs font-black uppercase border-b-2 ' + (activeTab === 'orders' ? 'border-black' : 'border-transparent')} onClick={() => setActiveTab('orders')}>Pedidos</button>
           <button
             onClick={() => {
               setActiveTab('products');
@@ -458,6 +461,7 @@ export default function AdminDashboardPage() {
           </button>
         </div>
 
+        {activeTab === 'orders' && <OrdersPanel />}
         {/* TAB 1: PRODUCT LIST */}
         {activeTab === 'products' && (
           <div className="mt-6 space-y-5">
@@ -610,7 +614,7 @@ export default function AdminDashboardPage() {
                         <td className="p-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <Link
-                              href={`/produto/${prod.id}`}
+                              href={productUrl(prod.id)}
                               className="p-1.5 rounded text-neutral-500 hover:text-black hover:bg-neutral-100 transition"
                               title="Ver na loja"
                             >
@@ -1205,7 +1209,7 @@ export default function AdminDashboardPage() {
 
                 <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    WhatsApp de Vendas (DDI + DDD + Número):*
+                    WhatsApp de Encomendas (DDI + DDD + Número):*
                   </label>
                   <input
                     type="text"

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
@@ -8,17 +9,14 @@ import {
   Plus, 
   Minus, 
   ShoppingBag, 
-  MessageCircle, 
   ArrowLeft, 
   Truck, 
-  Copy, 
   Check,
-  Zap,
-  Tag
+  Zap
 } from 'lucide-react';
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQuantity, clearCart, cartTotal, storeConfig } = useStore();
+  const { cart: savedCart, products, removeFromCart, updateQuantity, clearCart } = useStore();
 
   const [customerName, setCustomerName] = useState('');
   const [customerCity, setCustomerCity] = useState('');
@@ -26,14 +24,25 @@ export default function CartPage() {
   const [paymentMethod, setPaymentMethod] = useState<'Pix' | 'Cartao'>('Pix');
   const [coupon, setCoupon] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [cep, setCep] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState('');
+  const submitting = React.useRef(false);
+  const cart = savedCart.map(item => {
+    try { const [line] = prepareLines([item], products); return {...item, unitPrice: line.unitCents / 100}; }
+    catch { return item; }
+  });
+  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, couponApplied ? 'JOPI10' : '');
+  const cartTotal = amounts.subtotal / 100;
 
   const freeShippingThreshold = 249;
-  const freeShippingReached = cartTotal >= freeShippingThreshold || cart.length >= 2;
+  const freeShippingReached = amounts.freeShipping;
   const progressPercent = Math.min(100, Math.round((cartTotal / freeShippingThreshold) * 100));
 
-  const discountAmount = couponApplied ? cartTotal * 0.1 : (paymentMethod === 'Pix' ? cartTotal * 0.05 : 0);
-  const finalTotal = Math.max(0, cartTotal - discountAmount);
+  const discountAmount = amounts.discount / 100;
+  const finalTotal = amounts.total / 100;
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,54 +53,35 @@ export default function CartPage() {
     }
   };
 
-  const generateWhatsAppMessage = () => {
-    let msg = `*NOVO PEDIDO - ${storeConfig.storeName.toUpperCase()}*\n`;
-    msg += `-------------------------------------\n\n`;
-
-    if (customerName.trim()) {
-      msg += `Cliente: ${customerName.trim()}\n`;
-    }
-    if (customerCity.trim()) {
-      msg += `Cidade/UF: ${customerCity.trim()}\n`;
-    }
-    if (customerAddress.trim()) {
-      msg += `Endereço: ${customerAddress.trim()}\n`;
-    }
-    msg += `Pagamento: ${paymentMethod}${couponApplied ? ' (Cupom JOPI10 aplicado)' : ''}\n\n`;
-
-    msg += `ITENS NA SACOLA:\n`;
-    cart.forEach((item, index) => {
-      const versionLabel = item.product.version === 'jogador' ? 'Match Issue' : 'Torcedor';
-      msg += `\n${index + 1}. *${item.product.name}*\n`;
-      msg += `   - Tam: ${item.size} | Qtd: ${item.quantity}x\n`;
-      msg += `   - Versão: ${versionLabel}\n`;
-      if (item.customName || item.customNumber) {
-        msg += `   - Personalização: ${item.customName || '-'} Nº ${item.customNumber || '-'}\n`;
-      }
-      if (item.includePatch) {
-        msg += `   - Patch Oficial de Manga: Sim\n`;
-      }
-      msg += `   - Subtotal: R$ ${(item.unitPrice * item.quantity).toFixed(2)}\n`;
-    });
-
-    msg += `\n-------------------------------------\n`;
-    msg += `*TOTAL FINAL: R$ ${finalTotal.toFixed(2)}*\n`;
-    msg += `Frete: ${freeShippingReached ? 'GRÁTIS' : 'A calcular'}\n`;
-    msg += `\nOlá! Quero confirmar meu pedido e prosseguir com o pagamento.`;
-    return msg;
+  const submitOrder = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const delivery = {name:customerName.trim(), city:customerCity.trim(), address:customerAddress.trim(),
+        phone:phone.replace(/\D/g,''), cep:cep.replace(/\D/g,'')};
+      if (delivery.name.length < 2 || delivery.city.length < 2 || delivery.address.length < 5 || !/^[0-9]{8}$/.test(delivery.cep) || !/^[0-9]{10,13}$/.test(delivery.phone))
+        throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
+      const lines = prepareLines(cart,products);
+      const result = await placeOrder(lines,delivery,paymentMethod,couponApplied ? 'JOPI10' : '');
+      clearCart();
+      localStorage.removeItem('jopi_cart');
+      setReceipt(result.id);
+      localStorage.removeItem(result.pendingKey);
+    } catch (err) {
+      setError(err instanceof Error && !('code' in err) ? err.message : 'O pedido não foi confirmado. Confira a conexão, os preços e a disponibilidade e tente novamente.');
+    } finally { submitting.current = false; setBusy(false); }
   };
 
-  const handleCheckoutWhatsApp = () => {
-    const message = generateWhatsAppMessage();
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`, '_blank');
-  };
-
-  const handleCopyMessage = () => {
-    navigator.clipboard.writeText(generateWhatsAppMessage());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  if (receipt) return <section className="max-w-xl mx-auto py-16 px-5 space-y-4">
+    <h1 className="text-3xl font-black">Pedido recebido</h1>
+    <p>Guarde o número para consultar sua entrega com a loja.</p>
+    <p className="font-mono text-[#FFD900] break-all">{receipt}</p>
+    <p>O pagamento está pendente. A loja entrará em contato pelo telefone informado para combinar o pagamento e o envio.</p>
+    <Link className="underline" href="/">Voltar à loja</Link>
+  </section>;
 
   if (cart.length === 0) {
     return (
@@ -119,6 +109,7 @@ export default function CartPage() {
   }
 
   return (
+    <fieldset disabled={busy} className="min-w-0">
     <div className="max-w-7xl mx-auto px-4 lg:px-12 py-10">
       
       {/* Header */}
@@ -261,7 +252,7 @@ export default function CartPage() {
           <div className="bg-[#1e2021] border border-[#333537] p-6 space-y-4 mt-6">
             <h3 className="font-headline-sm text-lg uppercase text-white font-bold flex items-center gap-2">
               <span className="w-2 h-4 bg-[#FFD900]" />
-              Dados para Entrega (Opcional)
+              Dados para entrega
             </h3>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -270,7 +261,7 @@ export default function CartPage() {
                 <input
                   type="text"
                   placeholder="Nome completo"
-                  value={customerName}
+                  form="delivery-order" aria-label="Nome completo" required minLength={2} maxLength={120} value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
                 />
@@ -280,7 +271,7 @@ export default function CartPage() {
                 <input
                   type="text"
                   placeholder="Ex: São Paulo / SP"
-                  value={customerCity}
+                  form="delivery-order" aria-label="Cidade e estado" required minLength={2} maxLength={120} value={customerCity}
                   onChange={(e) => setCustomerCity(e.target.value)}
                   className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
                 />
@@ -288,16 +279,20 @@ export default function CartPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-1">Endereço com CEP</label>
+              <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-1">Rua, número, bairro e complemento</label>
               <input
                 type="text"
-                placeholder="Rua, número, bairro e CEP"
-                value={customerAddress}
+                placeholder="Rua, número, bairro e complemento"
+                form="delivery-order" aria-label="Endereço" required minLength={5} maxLength={240} value={customerAddress}
                 onChange={(e) => setCustomerAddress(e.target.value)}
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
               />
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
+              <label>CEP<input form="delivery-order" required inputMode="numeric" autoComplete="postal-code" maxLength={9} value={cep} onChange={e=>setCep(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
+            </div>
             {/* Payment Method Selector */}
             <div className="pt-2">
               <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-2">Forma de Pagamento</label>
@@ -382,31 +377,18 @@ export default function CartPage() {
               </div>
 
               <div className="border-t border-[#333537] pt-3 flex justify-between items-baseline">
-                <span className="font-headline-sm text-base text-white font-bold uppercase">Total:</span>
+                <span className="font-headline-sm text-base text-white font-bold uppercase">{freeShippingReached ? 'Total' : 'Total sem frete'}</span>
                 <span className="text-[#FFD900] font-headline-sm text-3xl font-black">
                   R$ {finalTotal.toFixed(2).replace('.', ',')}
                 </span>
               </div>
             </div>
 
-            {/* Action buttons */}
-            <div className="space-y-3 pt-2">
-              <button
-                onClick={handleCheckoutWhatsApp}
-                className="w-full flex items-center justify-center gap-2 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black py-4 font-black uppercase text-xs tracking-wider transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.35)]"
-              >
-                <MessageCircle size={18} className="fill-[#121415]" />
-                <span>Finalizar no WhatsApp</span>
-              </button>
-
-              <button
-                onClick={handleCopyMessage}
-                className="w-full flex items-center justify-center gap-2 bg-[#121415] hover:bg-[#282a2c] text-[#c6c9ac] hover:text-white border border-[#333537] py-3 text-xs font-mono font-bold uppercase transition-colors"
-              >
-                {copied ? <Check size={14} className="text-[#FFD900]" /> : <Copy size={14} />}
-                <span>{copied ? 'Copiado para Área de Transferência!' : 'Copiar Resumo do Pedido'}</span>
-              </button>
-            </div>
+            <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
+              <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
+              {error && <p role="alert" className="text-red-300">{error}</p>}
+              <button disabled={busy} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
+            </form>
 
             {/* Security note */}
             <div className="text-[10px] font-mono text-[#c6c9ac]/70 text-center pt-2">
@@ -418,5 +400,6 @@ export default function CartPage() {
 
       </div>
     </div>
+    </fieldset>
   );
 }

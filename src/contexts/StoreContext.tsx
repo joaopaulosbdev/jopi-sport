@@ -49,9 +49,9 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 const DEFAULT_CONFIG: StoreConfig = {
   storeName: 'Jopi Sport Shop',
-  whatsappNumber: '5511999999999',
+  whatsappNumber: '5582988630287',
   instagram: '@jopisportshop',
-  bannerText: 'FRETE GRÁTIS A PARTIR DE 2 CAMISAS • COMPRE DIRETO NO WHATSAPP • PARCELE NO PIX OU CARTÃO',
+  bannerText: 'FRETE GRÁTIS A PARTIR DE 2 CAMISAS • FAÇA SEU PEDIDO NO SITE • PARCELE NO PIX OU CARTÃO',
   pixKey: 'pix@jopisportshop.com.br',
   addressNotice: 'Enviamos para todo o Brasil com código de rastreamento Correios',
 };
@@ -162,12 +162,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       includePatch = false,
     } = params;
 
+    if (!product.isReadyDelivery || !product.inStock) return;
     let unitPrice = product.price;
     if (customName.trim() || customNumber.trim()) {
-      unitPrice += product.customizationPrice || 20;
+      unitPrice += product.customizationPrice ?? 20;
     }
     if (includePatch) {
-      unitPrice += product.patchPrice || 15;
+      unitPrice += product.patchPrice ?? 15;
     }
 
     const uniqueId = `${product.id}-${size}-${customName}-${customNumber}-${includePatch ? 'patch' : 'nopatch'}`;

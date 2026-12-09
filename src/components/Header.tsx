@@ -1,4 +1,5 @@
 'use client';
+import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -29,11 +30,7 @@ export default function Header() {
   const championships = categories.filter((c) => c.type === 'championship');
   const nationalTeams = categories.filter((c) => c.type === 'national');
 
-  const handleWhatsAppContact = () => {
-    const text = 'Olá Jopi Sport Shop! Gostaria de atendimento sobre as camisas do catálogo.';
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
   return (
     <header className="fixed top-0 left-0 right-0 w-full z-50 bg-[#121415]/95 backdrop-blur-xl border-b border-[#333537]/60 shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
@@ -55,7 +52,7 @@ export default function Header() {
               className="hover:text-[#FFD900] transition-colors uppercase font-bold flex items-center gap-1"
             >
               <MessageCircle size={12} className="text-[#FFD900]" />
-              Suporte WhatsApp
+              Encomendas
             </button>
             <span className="text-[#47464a]">|</span>
             <span className="text-[#c6c9ac]">100% GARANTIA DE ENTREGA</span>
@@ -304,7 +301,7 @@ export default function Header() {
               }}
               className="w-full text-left px-3 py-2 bg-[#FFD900] text-[#121415] font-black uppercase flex items-center justify-between"
             >
-              <span>Falar no WhatsApp</span>
+              <span>Encomendar pelo WhatsApp</span>
               <MessageCircle size={16} />
             </button>
           </div>

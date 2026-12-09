@@ -1,6 +1,8 @@
 'use client';
+import { encomendarProduto } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
+import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { Product } from '@/types';
 import { useStore } from '@/contexts/StoreContext';
@@ -32,15 +34,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     setTimeout(() => setAdded(false), 2000);
   };
 
-  const handleWhatsAppBuy = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const versionLabel = product.version === 'jogador' ? 'Versão Jogador' : 'Versão Torcedor';
-    const deliveryLabel = product.isReadyDelivery ? 'Pronta Entrega' : 'Sob Encomenda';
-    const text = `Olá Jopi Sport! Gostaria de comprar o seguinte manto:\n\n*${product.name}*\nTime: ${product.team}\nVersão: ${versionLabel}\nDisponibilidade: ${deliveryLabel}\nTamanho: ${selectedSize}\nValor: R$ ${product.price.toFixed(2)}\n\nComo faço para finalizar o pedido?`;
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppBuy = () => encomendarProduto(storeConfig.whatsappNumber, product, selectedSize);
 
   const fallbackImage = 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80';
   const displayImage = imageError || !product.images?.[0] ? fallbackImage : product.images[0];
@@ -50,7 +44,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       
       {/* Top Image Area (4:5 Athletic Crop) */}
       <div>
-        <Link href={`/produto/${product.id}`} className="relative block aspect-[4/5] bg-[#0c0e10] overflow-hidden border-b border-[#333537]/60">
+        <Link href={productUrl(product.id)} className="relative block aspect-[4/5] bg-[#0c0e10] overflow-hidden border-b border-[#333537]/60">
           
           {/* Micro-Chips & Badges */}
           <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
@@ -73,7 +67,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           {/* Availability Indicator */}
           <div className="absolute top-2.5 right-2.5 z-10">
-            {product.isReadyDelivery ? (
+            {product.isReadyDelivery && product.inStock ? (
               <span className="flex items-center gap-1.5 bg-[#0c0e10]/90 border border-[#333537] text-[#FFD900] text-[10px] font-bold uppercase px-2 py-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900] animate-pulse" />
                 Pronta Entrega
@@ -107,7 +101,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
 
           {/* Product Name */}
-          <Link href={`/produto/${product.id}`} className="block group-hover:text-[#FFD900] transition-colors">
+          <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
             <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2">
               {product.name}
             </h3>
@@ -164,8 +158,8 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Action Buttons */}
-      <div className="p-4 pt-0 grid grid-cols-2 gap-2">
-        <button
+      <div className="p-4 pt-0 grid gap-2">
+        {product.isReadyDelivery && product.inStock ? <button
           onClick={handleQuickAddToCart}
           className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
             added
@@ -184,15 +178,13 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span>Sacola</span>
             </>
           )}
-        </button>
-
-        <button
+        </button> : <button
           onClick={handleWhatsAppBuy}
           className="flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
         >
           <MessageCircle size={14} className="text-[#FFD900]" />
-          <span>Comprar</span>
-        </button>
+          <span>Encomendar pelo WhatsApp</span>
+        </button>}
       </div>
 
     </div>

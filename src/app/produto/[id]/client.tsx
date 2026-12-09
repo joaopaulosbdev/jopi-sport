@@ -1,6 +1,7 @@
 'use client';
+import { encomendarProduto } from '@/lib/encomenda';
 
-import React, { use, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
@@ -18,17 +19,13 @@ import {
   Lock
 } from 'lucide-react';
 
-interface Props {
-  params: Promise<{ id: string }>;
-}
-
-export default function ProductDetailPage({ params }: Props) {
-  const { id } = use(params);
+export default function ProductDetailPage({ id }: {id:string}) {
   const { products, addToCart, storeConfig } = useStore();
 
   const product = products.find((p) => p.id === id);
 
-  const [selectedSize, setSelectedSize] = useState<string>(product?.sizes?.[0] || 'M');
+  const [chosenSize, setSelectedSize] = useState('');
+  const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : product?.sizes[0] || '';
   const [customName, setCustomName] = useState('');
   const [customNumber, setCustomNumber] = useState('');
   const [includePatch, setIncludePatch] = useState(false);
@@ -59,9 +56,9 @@ export default function ProductDetailPage({ params }: Props) {
   }
 
   const customizationFee = (customName.trim() || customNumber.trim())
-    ? product.customizationPrice || 20
+    ? product.customizationPrice ?? 20
     : 0;
-  const patchFee = includePatch ? product.patchPrice || 15 : 0;
+  const patchFee = includePatch ? product.patchPrice ?? 15 : 0;
   const totalPrice = product.price + customizationFee + patchFee;
 
   const handleAddToCart = () => {
@@ -77,23 +74,7 @@ export default function ProductDetailPage({ params }: Props) {
     setTimeout(() => setAdded(false), 2500);
   };
 
-  const handleWhatsAppBuy = () => {
-    const versionLabel = product.version === 'jogador' ? 'Match Issue (Jogador)' : 'Torcedor Oficial';
-    const deliveryLabel = product.isReadyDelivery ? 'Pronta Entrega' : 'Sob Encomenda';
-    let text = `Olá Jopi Sport! Gostaria de comprar o seguinte manto:\n\n*${product.name}*\nTime: ${product.team}\nVersão: ${versionLabel}\nDisponibilidade: ${deliveryLabel}\nTamanho: ${selectedSize}`;
-
-    if (customName.trim() || customNumber.trim()) {
-      text += `\nPersonalização: ${customName.toUpperCase()} Nº ${customNumber}`;
-    }
-    if (includePatch) {
-      text += `\nPatch Oficial de Manga: Sim (+R$ ${(product.patchPrice || 15).toFixed(2)})`;
-    }
-
-    text += `\n\nValor Total: R$ ${totalPrice.toFixed(2)}\n\nComo procedo com o pagamento e envio?`;
-
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppBuy = () => encomendarProduto(storeConfig.whatsappNumber, product, selectedSize);
 
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -277,7 +258,7 @@ export default function ProductDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   <Sparkles size={16} className="text-[#FFD900]" />
                   <span className="text-xs font-mono font-black uppercase text-white tracking-wider">
-                    Personalização Profissional (+R$ 20,00)
+                    Personalização Profissional (+R$ {(product.customizationPrice ?? 20).toFixed(2).replace('.', ',')})
                   </span>
                 </div>
                 {(customName.trim() || customNumber.trim()) && (
@@ -314,7 +295,7 @@ export default function ProductDetailPage({ params }: Props) {
                     type="text"
                     maxLength={14}
                     placeholder="Ex: SILVA"
-                    value={customName}
+                    disabled={product.hasCustomizationOption === false} value={customName}
                     onChange={(e) => setCustomName(e.target.value.toUpperCase())}
                     className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none"
                   />
@@ -327,7 +308,7 @@ export default function ProductDetailPage({ params }: Props) {
                     type="text"
                     maxLength={2}
                     placeholder="Ex: 9"
-                    value={customNumber}
+                    disabled={product.hasCustomizationOption === false} value={customNumber}
                     onChange={(e) => setCustomNumber(e.target.value.replace(/\D/g, ''))}
                     className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono text-white focus:outline-none"
                   />
@@ -338,19 +319,19 @@ export default function ProductDetailPage({ params }: Props) {
               <label className="flex items-center gap-3 pt-2 cursor-pointer border-t border-[#333537]/60">
                 <input
                   type="checkbox"
-                  checked={includePatch}
+                  disabled={product.hasPatchOption === false} checked={includePatch}
                   onChange={(e) => setIncludePatch(e.target.checked)}
                   className="w-4 h-4 accent-[#FFD900]"
                 />
                 <span className="text-xs font-mono text-[#e2e2e4]">
-                  Incluir Patch Oficial de Manga (+R$ 15,00)
+                  Incluir Patch Oficial de Manga (+R$ {(product.patchPrice ?? 15).toFixed(2).replace('.', ',')})
                 </span>
               </label>
             </div>
 
             {/* Action Buttons */}
             <div className="space-y-3 pt-2">
-              <button
+              {product.isReadyDelivery && product.inStock ? <button
                 onClick={handleAddToCart}
                 className={`w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
                   added
@@ -369,15 +350,13 @@ export default function ProductDetailPage({ params }: Props) {
                     <span>Adicionar à Sacola</span>
                   </>
                 )}
-              </button>
-
-              <button
+              </button> : <button
                 onClick={handleWhatsAppBuy}
                 className="w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle size={18} className="text-[#FFD900]" />
-                <span>Comprar Direto no WhatsApp</span>
-              </button>
+                <span>Encomendar pelo WhatsApp</span>
+        </button>}
             </div>
 
             {/* Guarantees */}

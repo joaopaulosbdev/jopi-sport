@@ -1,4 +1,5 @@
 'use client';
+import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -51,11 +52,7 @@ export default function Home() {
   const featuredProducts = products.filter((p) => p.featured);
   const promoProducts = products.filter((p) => p.originalPrice && p.originalPrice > p.price);
 
-  const handleWhatsAppContact = () => {
-    const text = 'Olá Jopi Sport! Gostaria de consultar o catálogo completo e tirar uma dúvida.';
-    const cleanNumber = storeConfig.whatsappNumber.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber, searchQuery || undefined);
 
   // If user searched for something
   if (searchQuery.trim()) {
@@ -109,7 +106,7 @@ export default function Home() {
                 onClick={handleWhatsAppContact}
                 className="px-4 py-2.5 bg-[#FFD900] text-[#121415] hover:bg-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5"
               >
-                <MessageCircle size={15} /> Pedir no WhatsApp
+                <MessageCircle size={15} /> Encomendar pelo WhatsApp
               </button>
             </div>
           </div>
