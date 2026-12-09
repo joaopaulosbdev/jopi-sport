@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export default function ProductDetailPage({ id }: {id:string}) {
-  const { products, addToCart, storeConfig } = useStore();
+  const { products, addToCart, stock, cart, storeConfig, catalogStatus } = useStore();
 
   const product = products.find((p) => p.id === id);
 
@@ -31,7 +31,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
   const [showSizeModal, setShowSizeModal] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [failedImage, setFailedImage] = useState('');
+
+  if (catalogStatus === 'loading') return <p className="p-8" role="status">Carregando camisa…</p>;
+  if (catalogStatus === 'error') return <p className="p-8" role="alert">Não foi possível carregar a camisa.</p>;
 
   if (!product) {
     return (
@@ -79,8 +82,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
 
-  const fallbackImage = 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80';
-  const displayImage = imageError || !product.images?.[activeImageIndex] ? fallbackImage : product.images[activeImageIndex];
+  const image = product.images[activeImageIndex] || product.images[0];
 
   return (
     <div className="py-8 sm:py-12">
@@ -127,9 +129,9 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </div>
 
               <img
-                src={displayImage}
+                src={image && image !== failedImage ? image : undefined}
                 alt={product.name}
-                onError={() => setImageError(true)}
+                onError={() => setFailedImage(image)}
                 className="w-full h-full object-cover object-center"
               />
 
@@ -330,8 +332,9 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
             {/* Action Buttons */}
             <div className="space-y-3 pt-2">
-              {product.isReadyDelivery && product.inStock ? <button
+              {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? <button
                 onClick={handleAddToCart}
+                disabled={cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0) >= stock[product.id]}
                 className={`w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
                   added
                     ? 'bg-emerald-500 text-white'
@@ -349,7 +352,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     <span>Adicionar à Sacola</span>
                   </>
                 )}
-              </button> : <button
+              </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
                 onClick={handleWhatsAppBuy}
                 className="w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
               >

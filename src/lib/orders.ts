@@ -1,4 +1,4 @@
-import { collection, doc, getDocFromServer, getFirestore, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { getFirebaseApp } from './firebase';
 import type { CartItem, Product } from '@/types';
 
@@ -45,6 +45,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
 }
 
 export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string) {
+  if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
   const db = orderDatabase();
   const bytes = new TextEncoder().encode(JSON.stringify([delivery,payment,coupon,lines]));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2,'0')).join('');
@@ -54,11 +55,41 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   const receipt = doc(db,'orderReceipts',id);
   if (!(await getDocFromServer(receipt)).exists()) {
     const order = doc(db,'orders',id);
-    const batch = writeBatch(db);
-    batch.set(order,{delivery,payment,coupon,shippingPolicy:2,status:'Recebido',createdAt:serverTimestamp()});
-    batch.set(receipt,{createdAt:serverTimestamp()});
-    lines.forEach((line,index) => batch.set(doc(collection(order,'items'),String(index)), line));
-    try { await batch.commit(); }
+    try {
+      await runTransaction(db, async transaction => {
+        if ((await transaction.get(receipt)).exists()) return;
+        const groups = new Map<string, number[]>();
+        lines.forEach((line, index) => {
+          const group = groups.get(line.productId) ?? [];
+          group.push(index);
+          groups.set(line.productId, group);
+        });
+        const inventory = await Promise.all([...groups].map(async ([productId, indexes]) => {
+          const ref = doc(db, 'inventory', productId);
+          const snapshot = await transaction.get(ref);
+          return { ref, indexes, quantity: snapshot.data()?.quantity ?? 0 };
+        }));
+        for (const entry of inventory) {
+          let remaining = entry.quantity;
+          entry.indexes.forEach((index, position) => {
+            const line = lines[index];
+            const stockBefore = remaining;
+            remaining -= line.quantity;
+            if (remaining < 0) throw new Error('Estoque insuficiente para ' + line.name + '. Ajuste a sacola.');
+            transaction.set(doc(collection(order, 'items'), String(index)), {
+              ...line, stockBefore, stockAfter: remaining,
+              previousLine: position === 0 ? '' : String(entry.indexes[position - 1]),
+              nextLine: position === entry.indexes.length - 1 ? '' : String(entry.indexes[position + 1]),
+            });
+          });
+          transaction.update(entry.ref, {
+            quantity: remaining, orderId: id, firstLine: String(entry.indexes[0]), lastLine: String(entry.indexes.at(-1)),
+          });
+        }
+        transaction.set(order,{delivery,payment,coupon,shippingPolicy:2,status:'Recebido',createdAt:serverTimestamp()});
+        transaction.set(receipt,{createdAt:serverTimestamp()});
+      });
+    }
     catch (error) { if (!(await getDocFromServer(receipt)).exists()) throw error; }
   }
   return {id, pendingKey:key};

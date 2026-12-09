@@ -11,7 +11,7 @@ import { useStore } from '@/contexts/StoreContext';
 import { MessageCircle, FilterX, Search } from 'lucide-react';
 
 export default function Home() {
-  const { products, searchQuery, setSearchQuery, storeConfig, categories } = useStore();
+  const { products, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
   const [activeTab, setActiveTab] = useState('all');
   const [sortOrder, setSortOrder] = useState('default');
 
@@ -76,7 +76,8 @@ export default function Home() {
           </button>
         </div>
 
-        {filteredProducts.length > 0 ? (
+        {catalogStatus === 'loading' ? <p role="status">Carregando catálogo…</p> : catalogStatus === 'error' ?
+          <p role="alert">Não foi possível carregar o catálogo.</p> : filteredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
@@ -208,6 +209,8 @@ export default function Home() {
           </select>
         </label>
         </div>
+        {catalogStatus === 'loading' && <p role="status">Carregando catálogo…</p>}
+        {catalogStatus === 'error' && <p role="alert">Não foi possível carregar o catálogo.</p>}
         {/* Product Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {shelfProducts.map((product) => (

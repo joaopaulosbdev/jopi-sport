@@ -17,7 +17,7 @@ import {
 
 
 export default function HeroSection({trending}: {trending: React.ReactNode}) {
-  const { storeConfig, products } = useStore();
+  const { storeConfig, products, stock } = useStore();
   const destaques = useMemo(() => products.filter(product => product.featured)
     .sort((a, b) => (b.featuredAt || b.createdAt || '').localeCompare(a.featuredAt || a.createdAt || '')), [products]);
   const [index, setIndex] = useState(0);
@@ -153,7 +153,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                 <div className="flex items-center justify-between text-[11px] text-[#c6c9ac] font-bold uppercase tracking-wider pt-3">
                   <span className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900]" />
-                    {destaque.isReadyDelivery && destaque.inStock ? 'Pronta entrega' : 'Sob encomenda'}
+                    {destaque.isReadyDelivery ? (destaque.inStock && stock[destaque.id] > 0 ? 'Pronta entrega' : 'Fora de estoque') : 'Sob encomenda'}
                   </span>
                   <span>Ver camisa <ArrowRight aria-hidden size={13} className="inline" /></span>
                 </div>

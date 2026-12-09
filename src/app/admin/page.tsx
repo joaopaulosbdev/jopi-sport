@@ -39,7 +39,9 @@ const PRESET_SAMPLE_IMAGES = [
 
 export default function AdminDashboardPage() {
   const { 
-    products, 
+    products,
+    stock,
+    setStockQuantity,
     addProduct, 
     updateProduct, 
     deleteProduct, 
@@ -595,16 +597,17 @@ export default function AdminDashboardPage() {
                         </td>
 
                         <td className="p-3.5">
-                          <button
-                            onClick={() => updateProduct(prod.id, { inStock: !prod.inStock }).catch(reportFailure)}
-                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded transition ${
-                              prod.inStock
-                                ? 'bg-black text-white'
-                                : 'bg-neutral-200 text-neutral-600'
-                            }`}
-                          >
-                            {prod.inStock ? 'Em estoque' : 'Esgotado'}
-                          </button>
+                          <button type="button" className="text-xs font-bold underline" onClick={async () => {
+                            const current = stock[prod.id] ?? 0;
+                            const value = window.prompt('Quantidade em estoque de ' + prod.name, String(current));
+                            if (value === null) return;
+                            if (!/^\d+$/.test(value.trim())) {
+                              alert('Informe uma quantidade inteira a partir de zero.');
+                              return;
+                            }
+                            try { await setStockQuantity(prod.id, current, Number(value)); }
+                            catch (error) { alert(error instanceof Error ? error.message : 'Não foi possível atualizar o estoque.'); }
+                          }}>{stock[prod.id] ?? 0} un. · Ajustar</button>
                         </td>
 
                         <td className="p-3.5">
@@ -917,7 +920,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setInStock(e.target.checked)}
                     className="rounded text-black"
                   />
-                  <span className="text-xs font-bold text-black">Em Estoque</span>
+                  <span className="text-xs font-bold text-black">Venda habilitada</span>
                 </label>
 
                 <label className="flex items-center gap-2 p-2.5 bg-[#F8F9FA] rounded-lg border border-neutral-200 cursor-pointer">

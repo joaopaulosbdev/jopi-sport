@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export default function CartPage() {
-  const { cart: savedCart, products, removeFromCart, updateQuantity, clearCart } = useStore();
+  const { cart: savedCart, products, stock, removeFromCart, updateQuantity, clearCart } = useStore();
 
   const [customerName, setCustomerName] = useState('');
   const [customerCity, setCustomerCity] = useState('');
@@ -31,9 +31,13 @@ export default function CartPage() {
   const [receipt, setReceipt] = useState('');
   const submitting = React.useRef(false);
   const cart = savedCart.map(item => {
-    try { const [line] = prepareLines([item], products); return {...item, unitPrice: line.unitCents / 100}; }
-    catch { return item; }
+    const product = products.find(product => product.id === item.product.id);
+    const current = { ...item, product: product ?? { ...item.product, images: [] } };
+    try { const [line] = prepareLines([current], products); return {...current, unitPrice: line.unitCents / 100}; }
+    catch { return current; }
   });
+  const exceedsStock = cart.some(item => cart.filter(line => line.product.id === item.product.id)
+    .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
   const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, couponApplied ? 'JOPI10' : '');
   const cartTotal = amounts.subtotal / 100;
 
@@ -231,6 +235,7 @@ export default function CartPage() {
                     </span>
                     <button
                       onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      disabled={cart.filter(line => line.product.id === item.product.id).reduce((total, line) => total + line.quantity, 0) >= (stock[item.product.id] ?? 0)}
                       className="w-8 h-8 flex items-center justify-center text-[#c6c9ac] hover:text-white"
                     >
                       <Plus size={13} />
@@ -386,8 +391,9 @@ export default function CartPage() {
 
             <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
               <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
+              {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={busy} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
+              <button disabled={busy || exceedsStock} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
             </form>
 
             {/* Security note */}

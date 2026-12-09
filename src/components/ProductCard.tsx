@@ -13,10 +13,10 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, storeConfig } = useStore();
+  const { addToCart, stock, cart, storeConfig } = useStore();
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes?.[0] || 'M');
   const [added, setAdded] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [failedImage, setFailedImage] = useState('');
 
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -36,8 +36,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleWhatsAppBuy = () => encomendarProduto(storeConfig.whatsappNumber, product, selectedSize);
 
-  const fallbackImage = 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80';
-  const displayImage = imageError || !product.images?.[0] ? fallbackImage : product.images[0];
+  const image = product.images[0];
 
   return (
     <div className="group relative bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all flex flex-col justify-between overflow-hidden shadow-lg hover:shadow-[0_0_20px_rgba(255, 217, 0,0.15)]">
@@ -67,23 +66,23 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           {/* Availability Indicator */}
           <div className="absolute top-2.5 right-2.5 z-10">
-            {product.isReadyDelivery && product.inStock ? (
+            {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? (
               <span className="flex items-center gap-1.5 bg-[#0c0e10]/90 border border-[#333537] text-[#FFD900] text-[10px] font-bold uppercase px-2 py-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900] animate-pulse" />
                 Pronta Entrega
               </span>
             ) : (
               <span className="bg-[#0c0e10]/90 border border-[#333537] text-[#c6c9ac] text-[10px] uppercase px-2 py-0.5">
-                Sob Encomenda
+                {product.isReadyDelivery ? 'Fora de estoque' : 'Sob encomenda'}
               </span>
             )}
           </div>
 
           {/* Product Image */}
           <img
-            src={displayImage}
+            src={image && image !== failedImage ? image : undefined}
             alt={product.name}
-            onError={() => setImageError(true)}
+            onError={() => setFailedImage(image)}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
           />
 
@@ -161,6 +160,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="p-4 pt-0 grid gap-2">
         {product.isReadyDelivery && product.inStock ? <button
           onClick={handleQuickAddToCart}
+                disabled={cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0) >= stock[product.id]}
           className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
             added
               ? 'bg-emerald-500 text-white'
@@ -178,7 +178,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span>Sacola</span>
             </>
           )}
-        </button> : <button
+        </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
           onClick={handleWhatsAppBuy}
           className="flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
         >

@@ -7,7 +7,7 @@ import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
 import { productFilters, categoryFilters, type CatalogFilter } from '@/lib/catalogFilters';
 import { onIdTokenChanged } from 'firebase/auth';
-import { doc, increment, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, increment, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 
 interface AddToCartParams {
   product: Product;
@@ -21,6 +21,8 @@ interface AddToCartParams {
 type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string; footerDescription: string };
 
 interface StoreContextType {
+  stock: Record<string, number>;
+  setStockQuantity: (id: string, expected: number, quantity: number) => Promise<void>;
   catalogStatus: 'loading' | 'ready' | 'error';
   products: Product[];
   categories: Category[];
@@ -91,7 +93,8 @@ async function changeList<T extends { id: string }>(
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [catalogStatus, setCatalogStatus] = useState<StoreContextType['catalogStatus']>('loading');
-  const [products, setProducts] = useState<Product[]>(sampleProducts);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeConfig, setStoreConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
@@ -117,9 +120,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const app = getFirebaseApp();
     if (!app) { setCatalogStatus('error'); return; }
     const subscriptions = [
+      onSnapshot(collection(getFirestore(app), 'inventory'), {includeMetadataChanges:true}, snapshot => {
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+          setStock(Object.fromEntries(snapshot.docs.map(item => [item.id, item.data().quantity])));
+        }
+      }, () => setStock({})),
       onSnapshot(storeDocument('products'), {includeMetadataChanges:true}, snap => {
-        if (snap.metadata.fromCache && !snap.exists()) return;
-        setProducts(snap.data()?.items ?? sampleProducts);
+        if (snap.metadata.fromCache) return;
+        setProducts(snap.data()?.items ?? []);
         setCatalogStatus('ready');
       }, () => setCatalogStatus('error')),
       onSnapshot(storeDocument('categories'), snap => setCategories(snap.data()?.items ?? initialCategories)),
@@ -179,7 +187,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       includePatch = false,
     } = params;
 
-    if (!product.isReadyDelivery || !product.inStock) return;
+    if (!product.isReadyDelivery || !product.inStock || !stock[product.id]) return;
     let unitPrice = product.price;
     if (customName.trim() || customNumber.trim()) {
       unitPrice += product.customizationPrice ?? 20;
@@ -191,6 +199,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const uniqueId = `${product.id}-${size}-${customName}-${customNumber}-${includePatch ? 'patch' : 'nopatch'}`;
 
     setCart(prev => {
+      const reserved = prev.reduce((sum, item) => sum + (item.product.id === product.id ? item.quantity : 0), 0);
+      if (reserved + quantity > stock[product.id]) return prev;
       const existing = prev.find(item => item.id === uniqueId);
       if (existing) {
         return prev.map(item =>
@@ -211,7 +221,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         },
       ];
     });
-  }, []);
+  }, [stock]);
 
   const removeFromCart = useCallback((cartItemId: string) => {
     setCart(prev => prev.filter(item => item.id !== cartItemId));
@@ -269,6 +279,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider
       value={{
+        stock,
+        setStockQuantity: async (id, expected, quantity) => {
+          if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error('Informe uma quantidade inteira válida.');
+          const db = storeDocument('products').firestore;
+          const ref = doc(db, 'inventory', id);
+          await runTransaction(db, async transaction => {
+            const current = await transaction.get(ref);
+            if ((current.data()?.quantity ?? 0) !== expected) throw new Error('O saldo mudou. Confira a quantidade atual e tente novamente.');
+            transaction.set(ref, { quantity });
+          });
+        },
         catalogStatus,
         products,
         categories,

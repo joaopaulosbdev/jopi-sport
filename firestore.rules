@@ -29,7 +29,7 @@ service cloud.firestore {
       let custom = line.customName != '' || line.customNumber != '';
       let extra = custom ? math.round(p.get('customizationPrice',20) * 100) : 0;
       let patch = line.includePatch ? math.round(p.get('patchPrice',15) * 100) : 0;
-      return line.keys().hasOnly(['catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch'])
+      return line.keys().hasOnly(['catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch','stockBefore','stockAfter','previousLine','nextLine'])
         && line.catalogIndex is int && line.catalogIndex >= 0
         && p.id == line.productId && p.name == line.name && p.inStock && p.isReadyDelivery
         && line.size in p.sizes && line.quantity is int && line.quantity >= 1 && line.quantity <= 99
@@ -38,6 +38,44 @@ service cloud.firestore {
         && line.includePatch is bool && (!line.includePatch || p.get('hasPatchOption',true))
         && line.unitCents is int && line.unitCents >= 0
         && line.unitCents == math.round(p.price * 100) + extra + patch;
+    }
+    function orderItem(id, line) {
+      return /databases/$(database)/documents/orders/$(id)/items/$(line);
+    }
+    function inventoryPath(product) {
+      return /databases/$(database)/documents/inventory/$(product);
+    }
+    function linksToNext(id, lineId, line) {
+      let next = getAfter(orderItem(id, line.nextLine)).data;
+      return next.productId == line.productId && next.previousLine == lineId
+        && next.stockBefore == line.stockAfter;
+    }
+    function matchesDebit(id, lineId, line) {
+      let remaining = getAfter(inventoryPath(line.productId)).data;
+      return remaining.orderId == id && remaining.lastLine == lineId && remaining.quantity == line.stockAfter;
+    }
+    function validDebitLine(id, lineId, line) {
+      return line.stockBefore is int && line.stockAfter is int && line.stockAfter >= 0
+        && line.stockBefore - line.quantity == line.stockAfter
+        && line.previousLine is string && line.nextLine is string
+        && (line.nextLine == '' ? matchesDebit(id, lineId, line) : linksToNext(id, lineId, line));
+    }
+    function validStockUpdate(product) {
+      let stock = request.resource.data;
+      let first = getAfter(orderItem(stock.orderId, stock.firstLine)).data;
+      let last = getAfter(orderItem(stock.orderId, stock.lastLine)).data;
+      return stock.keys().hasOnly(['quantity','orderId','firstLine','lastLine'])
+        && !exists(orderPath(stock.orderId))
+        && first.productId == product && first.previousLine == '' && first.stockBefore == resource.data.quantity
+        && last.productId == product && last.nextLine == '' && last.stockAfter == stock.quantity
+        && stock.quantity < resource.data.quantity;
+    }
+    match /inventory/{product} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['quantity'])
+        && request.resource.data.quantity is int && request.resource.data.quantity >= 0;
+      allow update: if request.resource.data.quantity is int && request.resource.data.quantity >= 0
+        && ((isAdmin() && request.resource.data.keys().hasOnly(['quantity'])) || validStockUpdate(product));
     }
     match /orders/{id} {
       allow read: if isAdmin();
@@ -55,7 +93,8 @@ service cloud.firestore {
       match /items/{lineId} {
         allow read: if isAdmin();
         allow create: if !exists(orderPath(id)) && existsAfter(orderPath(id))
-          && lineId.matches('[0-9]{1,3}') && validLine(request.resource.data);
+          && lineId.matches('[0-9]{1,3}') && validLine(request.resource.data)
+          && validDebitLine(id, lineId, request.resource.data);
       }
     }
     match /orderReceipts/{id} {
