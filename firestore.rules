@@ -78,8 +78,10 @@ service cloud.firestore {
         && ((isAdmin() && request.resource.data.keys().hasOnly(['quantity'])) || validStockUpdate(product));
     }
     match /orders/{id} {
-      allow read: if isAdmin();
-      allow create: if id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy'])
+      allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
+      allow create: if id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','customerUid'])
+        && (!('customerUid' in request.resource.data)
+          || (verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid))
         && request.resource.data.shippingPolicy == 2
         && request.resource.data.createdAt == request.time && request.resource.data.status == 'Recebido'
         && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
@@ -120,12 +122,16 @@ service cloud.firestore {
         return verifiedGoogleUser() && request.auth.uid == uid;
       }
       allow get: if owner();
-      allow create: if owner()
+      function validProfile(data) {
+        return shortText(data.firstName, 1, 80)
+          && shortText(data.lastName, 1, 100)
+          && data.phone.matches('[1-9][0-9][0-9]{8,9}');
+      }
+      allow create: if owner() && validProfile(request.resource.data)
         && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt'])
-        && shortText(request.resource.data.firstName, 1, 80)
-        && shortText(request.resource.data.lastName, 1, 100)
-        && request.resource.data.phone.matches('[1-9][0-9][0-9]{8,9}')
         && request.resource.data.createdAt == request.time;
+      allow update: if owner() && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone']);
     }
 
     match /jopiStore/{section} {

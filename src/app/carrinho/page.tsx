@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { getCustomerAuth } from '@/lib/customerAuth';
+import { onAuthStateChanged } from 'firebase/auth';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
@@ -28,6 +30,11 @@ export default function CartPage() {
   const [cep, setCep] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  React.useEffect(() => {
+    const auth = getCustomerAuth();
+    if (auth) return onAuthStateChanged(auth, account => setSignedIn(Boolean(account?.emailVerified)));
+  }, []);
   const [receipt, setReceipt] = useState('');
   const submitting = React.useRef(false);
   const cart = savedCart.map(item => {
@@ -390,6 +397,7 @@ export default function CartPage() {
             </div>
 
             <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
+              {signedIn === false && <p className="text-sm"><Link className="text-[#FFD900] underline" href="/conta/">Entre com Google</Link> para acompanhar este pedido na sua conta.</p>}
               <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}

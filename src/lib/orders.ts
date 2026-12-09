@@ -1,4 +1,5 @@
 import { collection, doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { getCustomerAuth } from './customerAuth';
 import { getFirebaseApp } from './firebase';
 import type { CartItem, Product } from '@/types';
 
@@ -46,8 +47,12 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
 
 export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string) {
   if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
-  const db = orderDatabase();
-  const bytes = new TextEncoder().encode(JSON.stringify([delivery,payment,coupon,lines]));
+  const auth = getCustomerAuth();
+  await auth?.authStateReady();
+  const customerUid = auth?.currentUser?.emailVerified ? auth.currentUser.uid : undefined;
+  const db = customerUid && auth ? getFirestore(auth.app) : orderDatabase();
+  const request = customerUid ? [delivery, payment, coupon, lines, customerUid] : [delivery, payment, coupon, lines];
+  const bytes = new TextEncoder().encode(JSON.stringify(request));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2,'0')).join('');
   const key = 'jopi_pending_' + hash;
   const id = localStorage.getItem(key) || crypto.randomUUID();
@@ -86,7 +91,10 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
             quantity: remaining, orderId: id, firstLine: String(entry.indexes[0]), lastLine: String(entry.indexes.at(-1)),
           });
         }
-        transaction.set(order,{delivery,payment,coupon,shippingPolicy:2,status:'Recebido',createdAt:serverTimestamp()});
+        transaction.set(order, {
+          delivery, payment, coupon, shippingPolicy: 2, status: 'Recebido', createdAt: serverTimestamp(),
+          ...(customerUid ? { customerUid } : {}),
+        });
         transaction.set(receipt,{createdAt:serverTimestamp()});
       });
     }
