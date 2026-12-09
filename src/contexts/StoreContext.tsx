@@ -240,12 +240,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change, categoryFilters);
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
-    const product = { ...data, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+    const product = { ...data, ...(data.featured ? { featuredAt: now } : {}), id: crypto.randomUUID(), createdAt: now, updatedAt: now };
     await productChange(items => [product, ...items]);
   };
   const updateProduct: StoreContextType['updateProduct'] = (id, changes) => productChange(items => {
     if (!items.some(item => item.id === id)) throw new Error('Camisa excluída.');
-    return items.map(item => item.id === id ? { ...item, ...changes, updatedAt: new Date().toISOString() } : item);
+    return items.map(item => {
+      if (item.id !== id) return item;
+      const timestamp = new Date().toISOString();
+      return { ...item, ...changes,
+        ...(changes.featured === true && !item.featured ? { featuredAt: timestamp } : {}),
+        updatedAt: timestamp };
+    });
   });
   const deleteProduct = (id: string) => productChange(items => items.filter(item => item.id !== id));
   const resetToDefaultProducts = () => productChange(() => sampleProducts);

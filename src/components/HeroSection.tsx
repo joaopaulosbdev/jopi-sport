@@ -1,7 +1,7 @@
 'use client';
 import { openEncomenda } from '@/lib/encomenda';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { productUrl } from '@/utils/productUrl';
 import { useStore } from '@/contexts/StoreContext';
@@ -18,7 +18,16 @@ import {
 
 export default function HeroSection({trending}: {trending: React.ReactNode}) {
   const { storeConfig, products } = useStore();
-  const destaque = products.find(product => product.id === 'fla-2025-1');
+  const destaques = useMemo(() => products.filter(product => product.featured)
+    .sort((a, b) => (b.featuredAt || b.createdAt || '').localeCompare(a.featuredAt || a.createdAt || '')), [products]);
+  const [index, setIndex] = useState(0);
+  const key = destaques.map(product => product.id).join('|');
+  useEffect(() => {
+    if (destaques.length < 2) return;
+    const timer = window.setInterval(() => setIndex(current => (current + 1) % destaques.length), 4000);
+    return () => window.clearInterval(timer);
+  }, [key, destaques.length]);
+  const destaque = destaques[index % destaques.length];
 
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
@@ -104,8 +113,8 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
             {/* Right Column: Hero Visual Showcase */}
             {destaque && <div className="lg:col-span-5 relative flex min-w-0 justify-center">
-              <Link href={productUrl(destaque.id)} aria-label={`Ver ${destaque.name}`}
-                className="group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
+              <Link key={destaque.id} href={productUrl(destaque.id)} aria-label={`Ver ${destaque.name}`}
+                className="featured-slide group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
                 
                 {/* Glow badge with Jopi Icon */}
                 <div className="absolute -top-3 -right-3 bg-[#FFD900] text-[#121415] text-[10px] font-black uppercase tracking-widest px-3 py-1 shadow-[0_0_15px_rgba(255,217,0,0.5)] flex items-center gap-1.5">
