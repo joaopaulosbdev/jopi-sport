@@ -62,6 +62,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
     }
 
+    match /filterUsage/{filter} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 0;
+      allow update: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count is int
+        && (request.resource.data.count == resource.data.count + 1
+          || (request.resource.data.count == resource.data.count && isAdmin()));
+    }
+
     match /jopiAdmins/{email} {
       allow get: if verifiedGoogleUser() && request.auth.token.email.lower() == email;
     }

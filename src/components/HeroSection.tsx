@@ -12,24 +12,12 @@ import {
   CreditCard, 
   ShieldCheck, 
   ArrowRight,
-  Flame,
   Zap
 } from 'lucide-react';
 
-const popularClubs = [
-  { name: 'Flamengo', slug: 'brasileirao', search: 'Flamengo' },
-  { name: 'Palmeiras', slug: 'brasileirao', search: 'Palmeiras' },
-  { name: 'Corinthians', slug: 'brasileirao', search: 'Corinthians' },
-  { name: 'São Paulo', slug: 'brasileirao', search: 'São Paulo' },
-  { name: 'Real Madrid', slug: 'la-liga', search: 'Real Madrid' },
-  { name: 'Barcelona', slug: 'la-liga', search: 'Barcelona' },
-  { name: 'Man. City', slug: 'premier-league', search: 'Manchester City' },
-  { name: 'Brasil', slug: 'brasil', isNational: true, search: 'Brasil' },
-  { name: 'Argentina', slug: 'argentina', isNational: true, search: 'Argentina' },
-];
 
-export default function HeroSection() {
-  const { storeConfig, setSearchQuery } = useStore();
+export default function HeroSection({trending}: {trending: React.ReactNode}) {
+  const { storeConfig } = useStore();
 
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
@@ -55,20 +43,15 @@ export default function HeroSection() {
             {/* Left Column: Headlines & Call to Actions */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               
-              <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#FFD900]/40 text-[#FFD900] px-3.5 py-1 text-xs font-bold uppercase tracking-widest shadow-[0_0_12px_rgba(255,217,0,0.15)]">
-                <span className="w-2 h-2 rounded-full bg-[#FFD900] animate-ping" />
-                <span className="font-mono">NOVO DROP EXCLUSIVO 2025/26</span>
-              </div>
 
               <div className="space-y-2">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white leading-none font-headline-lg">
-                  VISTA A PAIXÃO. <br />
-                  <span className="text-[#FFD900] drop-shadow-[0_0_20px_rgba(255,217,0,0.3)]">
-                    VISTA O SEU MANTO.
-                  </span>
+                  {storeConfig.heroTitle.split('\n').map((line, index) => (
+                    <span key={index} className={index ? 'block text-[#FFD900]' : 'block'}>{line}</span>
+                  ))}
                 </h1>
                 <p className="text-sm sm:text-base text-[#c6c9ac] max-w-xl mx-auto lg:mx-0 font-body-md pt-2">
-                  Mantos oficiais, edições limitadas de colecionador e clássicos retrô na Jopi Sport Shop com tecnologia de alta performance e pronta entrega para todo o Brasil.
+                  {storeConfig.heroDescription}
                 </p>
               </div>
 
@@ -79,7 +62,7 @@ export default function HeroSection() {
                   className="w-full sm:w-auto flex items-center justify-center gap-3 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black font-black uppercase text-sm tracking-wider px-8 py-3.5 transition-all shadow-[0_0_25px_rgba(255,217,0,0.35)]"
                 >
                   <Zap size={18} className="fill-[#121415]" />
-                  <span>Explorar Drop</span>
+                  <span>Lançamentos</span>
                   <ArrowRight size={16} />
                 </Link>
 
@@ -101,14 +84,10 @@ export default function HeroSection() {
               </div>
 
               {/* Quick Trust Highlights */}
-              <div className="grid grid-cols-3 gap-2 pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
+              <div className="grid grid-cols-2 gap-2 pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
                 <div className="flex flex-col text-left">
                   <span className="text-[#FFD900] font-headline-sm font-black text-xl">100%</span>
                   <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">Qualidade Premium</span>
-                </div>
-                <div className="flex flex-col text-left border-l border-[#333537]/60 pl-3">
-                  <span className="text-white font-headline-sm font-black text-xl">24H</span>
-                  <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">Envio Expresso</span>
                 </div>
                 <div className="flex flex-col text-left border-l border-[#333537]/60 pl-3">
                   <span className="text-[#FFD900] font-headline-sm font-black text-xl">PIX</span>
@@ -125,7 +104,7 @@ export default function HeroSection() {
                 {/* Glow badge with Jopi Icon */}
                 <div className="absolute -top-3 -right-3 bg-[#FFD900] text-[#121415] text-[10px] font-black uppercase tracking-widest px-3 py-1 shadow-[0_0_15px_rgba(255,217,0,0.5)] flex items-center gap-1.5">
                   <BrandLogo variant="icon" className="w-3.5 h-3.5 object-cover" />
-                  <span>DROP DA SEMANA</span>
+                  <span>DESTAQUE DA SEMANA</span>
                 </div>
 
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#0c0e10] border border-[#333537]/60 group">
@@ -170,25 +149,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Quick Clubs Strip */}
-        <div className="border-t border-[#333537]/60 bg-[#0c0e10]/90 py-2.5 px-4 lg:px-12 overflow-x-auto">
-          <div className="max-w-7xl mx-auto flex items-center gap-2 min-w-max">
-            <span className="text-[11px] font-black uppercase text-[#FFD900] tracking-wider shrink-0 mr-2 flex items-center gap-1">
-              <Flame size={13} />
-              EM ALTA:
-            </span>
-            {popularClubs.map((club) => (
-              <button
-                key={club.name}
-                onClick={() => setSearchQuery(club.search)}
-                className="text-[11px] font-bold text-[#c6c9ac] hover:text-[#FFD900] hover:border-[#FFD900] bg-[#1e2021] border border-[#333537] px-3 py-1 transition-all"
-              >
-                {club.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
+        {trending}
       </section>
 
       {/* Trust Badges Bar */}

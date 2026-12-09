@@ -1,4 +1,6 @@
 'use client';
+import { recordFilter } from '@/lib/filterUsage';
+import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
@@ -13,7 +15,6 @@ import {
   X, 
   ChevronDown,
   MessageCircle,
-  Truck,
   Flame,
   Globe2,
   Trophy,
@@ -37,13 +38,8 @@ export default function Header() {
       {/* Top Banner Ticker */}
       <div className="bg-[#0c0e10] py-1.5 px-4 lg:px-12 border-b border-[#333537]/40 text-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2 font-label-sm text-[#c6c9ac] uppercase tracking-widest text-[11px]">
-            <span className="w-2 h-2 rounded-full bg-[#FFD900] animate-pulse"></span>
-            <span className="hidden sm:inline font-bold">Catálogo Oficial 2025/26</span>
-          </div>
-
           <div className="font-label-sm text-[11px] uppercase font-bold text-[#FFD900] tracking-wider truncate px-2 text-center">
-            FRETE GRÁTIS EM PEDIDOS ACIMA DE R$ 249 | CUPOM <span className="bg-[#FFD900] text-[#121415] px-1.5 py-0.5 font-black text-[10px]">JOPI10</span>
+            {storeConfig.bannerText}
           </div>
 
           <div className="hidden md:flex items-center gap-4 font-label-sm text-[11px] text-[#c6c9ac]">
@@ -125,7 +121,7 @@ export default function Header() {
                   {championships.map((cat) => (
                     <Link
                       key={cat.id}
-                      href={`/campeonatos/${cat.slug}`}
+                      href={`/campeonatos/${cat.slug}`} onClick={() => recordFilter(filterId('category', cat.slug))}
                       className="flex items-center justify-between px-3 py-2 text-xs text-[#e2e2e4] hover:bg-[#282a2c] hover:text-[#FFD900] transition-colors"
                     >
                       <span>{cat.name}</span>
@@ -161,7 +157,7 @@ export default function Header() {
                   {nationalTeams.map((cat) => (
                     <Link
                       key={cat.id}
-                      href={`/selecoes/${cat.slug}`}
+                      href={`/selecoes/${cat.slug}`} onClick={() => recordFilter(filterId('category', cat.slug))}
                       className="flex items-center justify-between px-3 py-2 text-xs text-[#e2e2e4] hover:bg-[#282a2c] hover:text-[#FFD900] transition-colors"
                     >
                       <span>{cat.name}</span>
@@ -271,7 +267,7 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
             >
-              ✨ Lançamentos 24/25
+              ✨ Lançamentos
             </Link>
             <Link
               href="/campeonatos"

@@ -10,7 +10,6 @@ import {
   ChevronRight, 
   Check, 
   ShieldCheck, 
-  Truck, 
   Ruler, 
   ArrowLeft, 
   Sparkles,
@@ -111,7 +110,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 )}
                 {product.isNew && (
                   <span className="bg-[#121415] text-[#FFD900] border border-[#FFD900] text-xs font-black uppercase px-2.5 py-1 tracking-wider">
-                    DROP 2024/25
+                    LANÇAMENTO
                   </span>
                 )}
                 <span className="bg-[#1e2021] text-white border border-[#333537] text-[10px] font-mono uppercase px-2 py-0.5">
@@ -361,10 +360,6 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
             {/* Guarantees */}
             <div className="bg-[#121415] border border-[#333537] p-4 grid grid-cols-2 gap-3 text-xs font-mono text-[#c6c9ac]">
-              <div className="flex items-center gap-2">
-                <Truck size={16} className="text-[#FFD900] shrink-0" />
-                <span>Envio em 24h</span>
-              </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-[#FFD900] shrink-0" />
                 <span>Garantia Total</span>

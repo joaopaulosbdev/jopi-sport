@@ -5,8 +5,9 @@ import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
+import { productFilters, categoryFilters, type CatalogFilter } from '@/lib/catalogFilters';
 import { onIdTokenChanged } from 'firebase/auth';
-import { doc, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { doc, increment, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 
 interface AddToCartParams {
   product: Product;
@@ -17,7 +18,10 @@ interface AddToCartParams {
   includePatch?: boolean;
 }
 
+type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string };
+
 interface StoreContextType {
+  catalogStatus: 'loading' | 'ready' | 'error';
   products: Product[];
   categories: Category[];
   cart: CartItem[];
@@ -27,8 +31,8 @@ interface StoreContextType {
   clearCart: () => void;
   cartTotal: number;
   cartCount: number;
-  storeConfig: StoreConfig;
-  updateStoreConfig: (newConfig: Partial<StoreConfig>) => Promise<void>;
+  storeConfig: SiteConfig;
+  updateStoreConfig: (newConfig: Partial<SiteConfig>) => Promise<void>;
   isAdmin: boolean;
   accessStatus: AccessStatus;
   adminUser: AdminUser | null;
@@ -47,11 +51,13 @@ interface StoreContextType {
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
-const DEFAULT_CONFIG: StoreConfig = {
+const DEFAULT_CONFIG: SiteConfig = {
   storeName: 'Jopi Sport Shop',
   whatsappNumber: '5582988630287',
   instagram: '@jopisportshop',
-  bannerText: 'FRETE GRÁTIS A PARTIR DE 2 CAMISAS • FAÇA SEU PEDIDO NO SITE • PARCELE NO PIX OU CARTÃO',
+  bannerText: 'FRETE GRÁTIS EM PEDIDOS ACIMA DE R$ 249 | CUPOM JOPI10',
+  heroTitle: 'Vista a paixão.\nVista o seu manto.',
+  heroDescription: 'Mantos oficiais, edições limitadas de colecionador e clássicos retrô na Jopi Sport Shop com tecnologia de alta performance e pronta entrega para todo o Brasil.',
   pixKey: 'pix@jopisportshop.com.br',
   addressNotice: 'Enviamos para todo o Brasil com código de rastreamento Correios',
 };
@@ -66,22 +72,28 @@ function storeDocument(section: string) {
 }
 
 async function changeList<T extends { id: string }>(
-  section: string, defaults: T[], change: (items: T[]) => T[]
+  section: string, defaults: T[], change: (items: T[]) => T[], filters: (items: T[]) => CatalogFilter[]
 ) {
   const ref = storeDocument(section);
   await runTransaction(ref.firestore, async transaction => {
     const snapshot = await transaction.get(ref);
     const current: T[] = snapshot.exists() ? snapshot.data().items : defaults;
+    const next = change(current);
+    const existing = new Set(filters(current).map(option => option.id));
+    for (const option of filters(next)) {
+      if (!existing.has(option.id)) transaction.set(doc(ref.firestore, 'filterUsage', option.id), {count: increment(0)}, {merge:true});
+    }
     // Optional form fields may be undefined, which Firestore does not store.
-    transaction.set(ref, { items: JSON.parse(JSON.stringify(change(current))) });
+    transaction.set(ref, { items: JSON.parse(JSON.stringify(next)) });
   });
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [catalogStatus, setCatalogStatus] = useState<StoreContextType['catalogStatus']>('loading');
   const [products, setProducts] = useState<Product[]>(sampleProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [storeConfig, setStoreConfig] = useState<StoreConfig>(DEFAULT_CONFIG);
+  const [storeConfig, setStoreConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>('checking');
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -102,9 +114,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const app = getFirebaseApp();
-    if (!app) return;
+    if (!app) { setCatalogStatus('error'); return; }
     const subscriptions = [
-      onSnapshot(storeDocument('products'), snap => setProducts(snap.data()?.items ?? sampleProducts)),
+      onSnapshot(storeDocument('products'), {includeMetadataChanges:true}, snap => {
+        if (snap.metadata.fromCache && !snap.exists()) return;
+        setProducts(snap.data()?.items ?? sampleProducts);
+        setCatalogStatus('ready');
+      }, () => setCatalogStatus('error')),
       onSnapshot(storeDocument('categories'), snap => setCategories(snap.data()?.items ?? initialCategories)),
       onSnapshot(storeDocument('settings'), snap => setStoreConfig({ ...DEFAULT_CONFIG, ...snap.data() })),
     ];
@@ -217,10 +233,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const cartTotal = cart.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
   const cartCount = cart.reduce((count, item) => count + item.quantity, 0);
 
-  const updateStoreConfig = (settings: Partial<StoreConfig>) =>
+  const updateStoreConfig = (settings: Partial<SiteConfig>) =>
     setDoc(storeDocument('settings'), settings, { merge: true });
-  const productChange = (change: (items: Product[]) => Product[]) => changeList('products', sampleProducts, change);
-  const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change);
+  const productChange = (change: (items: Product[]) => Product[]) => changeList('products', sampleProducts, change, productFilters);
+  const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change, categoryFilters);
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
     const product = { ...data, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
@@ -246,6 +262,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider
       value={{
+        catalogStatus,
         products,
         categories,
         cart,

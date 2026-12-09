@@ -1,4 +1,6 @@
 'use client';
+import { recordFilter } from '@/lib/filterUsage';
+import { filterId } from '@/lib/catalogFilters';
 
 import React from 'react';
 import Link from 'next/link';
@@ -13,7 +15,7 @@ interface CategoryCardProps {
 export default function CategoryCard({ category, basePath }: CategoryCardProps) {
   return (
     <Link
-      href={`${basePath}/${category.slug}`}
+      href={`${basePath}/${category.slug}`} onClick={() => recordFilter(filterId('category', category.slug))}
       className="group relative bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] p-4 sm:p-5 shadow-lg hover:shadow-[0_0_20px_rgba(255, 217, 0,0.15)] transition-all flex flex-col justify-between overflow-hidden"
     >
       <div className="flex items-center justify-between mb-3">

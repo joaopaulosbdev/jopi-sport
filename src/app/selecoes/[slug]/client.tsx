@@ -1,4 +1,6 @@
 'use client';
+import { recordFilter } from '@/lib/filterUsage';
+import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React, { use, useState, useMemo } from 'react';
@@ -140,7 +142,7 @@ export default function SelectionSlugPage({ params }: Props) {
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Temporada:</label>
               <select
                 value={selectedSeason}
-                onChange={(e) => setSelectedSeason(e.target.value)}
+                onChange={e => { setSelectedSeason(e.target.value); if (e.target.value !== 'all') recordFilter(filterId('season',e.target.value)); }}
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todas as Temporadas</option>
@@ -155,7 +157,7 @@ export default function SelectionSlugPage({ params }: Props) {
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Versão:</label>
               <select
                 value={selectedVersion}
-                onChange={(e) => setSelectedVersion(e.target.value)}
+                onChange={e => { setSelectedVersion(e.target.value); if (e.target.value !== 'all') recordFilter(filterId('version',e.target.value)); }}
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todas as Versões</option>
@@ -169,7 +171,7 @@ export default function SelectionSlugPage({ params }: Props) {
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Disponibilidade:</label>
               <select
                 value={selectedDelivery}
-                onChange={(e) => setSelectedDelivery(e.target.value)}
+                onChange={e => { setSelectedDelivery(e.target.value); if (e.target.value !== 'all') recordFilter(filterId('delivery',e.target.value)); }}
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todas as Opções</option>

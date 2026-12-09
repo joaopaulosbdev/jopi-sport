@@ -55,7 +55,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             )}
             {product.isNew && (
               <span className="bg-[#121415] text-[#FFD900] border border-[#FFD900] text-[10px] font-black uppercase px-2 py-0.5 tracking-wider">
-                DROP 24/25
+                LANÇAMENTO
               </span>
             )}
             {product.version === 'jogador' && (

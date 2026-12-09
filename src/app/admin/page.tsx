@@ -79,7 +79,7 @@ export default function AdminDashboardPage() {
   const [imageList, setImageList] = useState<string[]>([]);
   const [inStock, setInStock] = useState(true);
   const [featured, setFeatured] = useState(true);
-  const [isNew, setIsNew] = useState(true);
+  const [isNew, setIsNew] = useState(false);
   const [hasPatchOption, setHasPatchOption] = useState(true);
   const [patchPrice, setPatchPrice] = useState('15.00');
   const [hasCustomizationOption, setHasCustomizationOption] = useState(true);
@@ -97,12 +97,16 @@ export default function AdminDashboardPage() {
   const [configStoreName, setConfigStoreName] = useState(storeConfig.storeName);
   const [configWhatsapp, setConfigWhatsapp] = useState(storeConfig.whatsappNumber);
   const [configInstagram, setConfigInstagram] = useState(storeConfig.instagram || '');
+  const [heroTitle, setHeroTitle] = useState(storeConfig.heroTitle);
+  const [heroDescription, setHeroDescription] = useState(storeConfig.heroDescription);
   const [configBanner, setConfigBanner] = useState(storeConfig.bannerText);
   const [configPixKey, setConfigPixKey] = useState(storeConfig.pixKey || '');
   React.useEffect(() => {
     setConfigStoreName(storeConfig.storeName);
     setConfigWhatsapp(storeConfig.whatsappNumber);
     setConfigInstagram(storeConfig.instagram || '');
+    setHeroTitle(storeConfig.heroTitle);
+    setHeroDescription(storeConfig.heroDescription);
     setConfigBanner(storeConfig.bannerText);
     setConfigPixKey(storeConfig.pixKey || '');
   }, [storeConfig]);
@@ -177,7 +181,7 @@ export default function AdminDashboardPage() {
     setImageList([]);
     setInStock(true);
     setFeatured(false);
-    setIsNew(true);
+    setIsNew(false);
     setHasPatchOption(true);
     setPatchPrice('15.00');
     setHasCustomizationOption(true);
@@ -312,7 +316,9 @@ export default function AdminDashboardPage() {
       storeName: configStoreName,
       whatsappNumber: configWhatsapp,
       instagram: configInstagram,
-      bannerText: configBanner,
+      bannerText: configBanner.trim(),
+      heroTitle: heroTitle.trim(),
+      heroDescription: heroDescription.trim(),
       pixKey: configPixKey,
     });
     showNotification('Configuracoes da loja salvas com sucesso!');
@@ -425,7 +431,7 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('new_product')}
+            onClick={() => { resetProductForm(); setActiveTab('new_product'); }}
             className={`pb-3 px-4 text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
               activeTab === 'new_product'
                 ? 'border-black text-black'
@@ -433,7 +439,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <PlusCircle size={16} />
-            <span>{editingProductId ? 'Editar Camisa' : 'Cadastrar Nova Camisa'}</span>
+            <span>Cadastrar Nova Camisa</span>
           </button>
 
           <button
@@ -928,7 +934,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setIsNew(e.target.checked)}
                     className="rounded text-black"
                   />
-                  <span className="text-xs font-bold text-black">Selo Lançamento</span>
+                  <span className="text-xs font-bold text-black">Exibir em Lançamentos</span>
                 </label>
 
                 <label className="flex items-center gap-2 p-2.5 bg-[#F8F9FA] rounded-lg border border-neutral-200 cursor-pointer">
@@ -1237,15 +1243,22 @@ export default function AdminDashboardPage() {
 
                 <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    Frase do Banner do Topo:
+                    Frase da faixa superior
                   </label>
                   <input
                     type="text"
-                    value={configBanner}
+                    aria-label="Frase da faixa superior" value={configBanner}
                     onChange={(e) => setConfigBanner(e.target.value)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
                 </div>
+
+                <label className="block text-xs font-bold text-neutral-700">Título do banner principal
+                  <textarea required rows={2} value={heroTitle} onChange={e => setHeroTitle(e.target.value)} className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
+                </label>
+                <label className="block text-xs font-bold text-neutral-700">Descrição do banner principal
+                  <textarea rows={3} value={heroDescription} onChange={e => setHeroDescription(e.target.value)} className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
+                </label>
 
                 <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">

@@ -94,7 +94,7 @@ export default function CartPage() {
             Sua sacola está vazia
           </h1>
           <p className="text-sm text-[#c6c9ac] mb-8">
-            Você ainda não adicionou nenhum manto à sua sacola. Explore os últimos lançamentos do drop!
+            Você ainda não adicionou nenhum manto à sua sacola. Explore os últimos lançamentos!
           </p>
           <Link
             href="/"

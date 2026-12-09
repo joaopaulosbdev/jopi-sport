@@ -3,6 +3,9 @@ import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import TrendingFilters from '@/components/TrendingFilters';
+import { categoryFilters, productFilters, generalFilters, filterId } from '@/lib/catalogFilters';
+import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
 import CategoryCard from '@/components/CategoryCard';
@@ -24,13 +27,28 @@ import {
 
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories } = useStore();
-  const [activeTab, setActiveTab] = useState<'all' | 'brasileirao' | 'europe' | 'national' | 'ready'>('all');
+  const [activeTab, setActiveTab] = useState('all');
+
+  const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
+  const selected = options.find(option => option.id === activeTab);
+  const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
+  React.useEffect(() => {
+    if (!searchFilter) return;
+    const timer = window.setTimeout(() => recordFilter(searchFilter.id), 700);
+    return () => window.clearTimeout(timer);
+  }, [searchFilter]);
+  const chooseFilter = (id: string) => {
+    setActiveTab(id);
+    if (id !== 'all') recordFilter(id);
+  };
 
   const championships = categories.filter((c) => c.type === 'championship');
   const nationalTeams = categories.filter((c) => c.type === 'national');
 
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
+        if (searchFilter) return searchFilter.matches(p);
         const query = searchQuery.toLowerCase();
         return (
           p.name.toLowerCase().includes(query) ||
@@ -41,13 +59,7 @@ export default function Home() {
       })
     : [];
 
-  const shelfProducts = products.filter((p) => {
-    if (activeTab === 'brasileirao') return p.subcategory.toLowerCase() === 'brasileirao';
-    if (activeTab === 'europe') return p.category === 'championship' && p.subcategory.toLowerCase() !== 'brasileirao';
-    if (activeTab === 'national') return p.category === 'national';
-    if (activeTab === 'ready') return p.isReadyDelivery;
-    return true;
-  });
+  const shelfProducts = selected ? products.filter(selected.matches) : products;
 
   const featuredProducts = products.filter((p) => p.featured);
   const promoProducts = products.filter((p) => p.originalPrice && p.originalPrice > p.price);
@@ -119,7 +131,10 @@ export default function Home() {
     <div className="space-y-16 pb-16">
       
       {/* 1. Hero Section */}
-      <HeroSection />
+      <HeroSection trending={<TrendingFilters options={options} onSelect={id => {
+        chooseFilter(id);
+        document.getElementById('camisas')?.scrollIntoView({behavior:'smooth'});
+      }} />} />
 
       {/* 2. Visual Category Tiles (Stitch Design DNA) */}
       <section className="max-w-7xl mx-auto px-4 lg:px-12">
@@ -128,7 +143,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-5 bg-[#FFD900]" />
               <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-                CATEGORIAS EM ALTA
+                CATEGORIAS
               </h2>
             </div>
             <p className="text-xs text-[#c6c9ac] mt-1 pl-4 font-mono">
@@ -148,7 +163,7 @@ export default function Home() {
           
           {/* Brasileirão Card */}
           <Link
-            href="/campeonatos/brasileirao"
+            href="/campeonatos/brasileirao" onClick={() => recordFilter(filterId('category','brasileirao'))}
             className="group relative h-48 sm:h-56 overflow-hidden bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all p-6 flex flex-col justify-end shadow-lg"
           >
             <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-[#0c0e10]/60 to-transparent z-10" />
@@ -238,13 +253,13 @@ export default function Home() {
       </section>
 
       {/* 3. Main Product Shelf with High-Tech Tab Filters */}
-      <section className="max-w-7xl mx-auto px-4 lg:px-12">
+      <section id="camisas" className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-[#333537]">
           <div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-6 bg-[#FFD900]" />
               <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-                DESTAQUES DO DROP 24/25
+                CATÁLOGO DE CAMISAS
               </h2>
             </div>
             <p className="text-xs text-[#c6c9ac] mt-1 pl-4 font-mono">
@@ -255,7 +270,7 @@ export default function Home() {
           {/* Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
             <button
-              onClick={() => setActiveTab('all')}
+              onClick={() => chooseFilter('all')}
               className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
                 activeTab === 'all'
                   ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
@@ -265,9 +280,9 @@ export default function Home() {
               Todos ({products.length})
             </button>
             <button
-              onClick={() => setActiveTab('brasileirao')}
+              onClick={() => chooseFilter('category:brasileirao')}
               className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'brasileirao'
+                activeTab === 'category:brasileirao'
                   ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
                   : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
               }`}
@@ -275,9 +290,9 @@ export default function Home() {
               Brasileirão
             </button>
             <button
-              onClick={() => setActiveTab('europe')}
+              onClick={() => chooseFilter('group:europe')}
               className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'europe'
+                activeTab === 'group:europe'
                   ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
                   : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
               }`}
@@ -285,9 +300,9 @@ export default function Home() {
               Europeus
             </button>
             <button
-              onClick={() => setActiveTab('national')}
+              onClick={() => chooseFilter('group:national')}
               className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'national'
+                activeTab === 'group:national'
                   ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
                   : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
               }`}
@@ -295,9 +310,9 @@ export default function Home() {
               Seleções
             </button>
             <button
-              onClick={() => setActiveTab('ready')}
+              onClick={() => chooseFilter('delivery:ready')}
               className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'ready'
+                activeTab === 'delivery:ready'
                   ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
                   : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
               }`}
@@ -307,6 +322,12 @@ export default function Home() {
           </div>
         </div>
 
+        <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
+          <select value={activeTab} onChange={e => chooseFilter(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
+            <option value="all">Todas as camisas</option>
+            {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </label>
         {/* Product Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {shelfProducts.map((product) => (

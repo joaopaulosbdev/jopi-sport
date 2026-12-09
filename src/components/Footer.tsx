@@ -1,4 +1,6 @@
 'use client';
+import { recordFilter } from '@/lib/filterUsage';
+import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React from 'react';
@@ -77,7 +79,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs text-[#c6c9ac]">
               {championships.slice(0, 6).map((c) => (
                 <li key={c.id}>
-                  <Link href={`/campeonatos/${c.slug}`} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
+                  <Link href={`/campeonatos/${c.slug}`} onClick={() => recordFilter(filterId('category', c.slug))} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
                     <span>›</span>
                     <span>{c.name}</span>
                   </Link>
@@ -94,7 +96,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs text-[#c6c9ac]">
               {nationalTeams.slice(0, 6).map((n) => (
                 <li key={n.id}>
-                  <Link href={`/selecoes/${n.slug}`} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
+                  <Link href={`/selecoes/${n.slug}`} onClick={() => recordFilter(filterId('category', n.slug))} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
                     <span>›</span>
                     <span>{n.name}</span>
                   </Link>
