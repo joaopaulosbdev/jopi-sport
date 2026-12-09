@@ -177,7 +177,7 @@ export default function CartPage() {
               {/* Thumbnail */}
               <div className="w-20 sm:w-24 aspect-[4/5] bg-[#0c0e10] border border-[#333537] overflow-hidden shrink-0">
                 <img
-                  src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80'}
+                  src={item.product.images?.[0] || undefined}
                   alt={item.product.name}
                   className="w-full h-full object-cover"
                 />

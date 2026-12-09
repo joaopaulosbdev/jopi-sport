@@ -124,7 +124,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
               <div className="absolute top-4 right-4 z-10">
                 <span className="flex items-center gap-1.5 bg-[#0c0e10]/90 border border-[#333537] text-[#FFD900] text-xs font-bold uppercase px-3 py-1">
                   <span className="w-2 h-2 rounded-full bg-[#FFD900] animate-pulse" />
-                  {product.isReadyDelivery ? 'Pronta Entrega' : 'Sob Encomenda'}
+                  {product.isReadyDelivery ? (product.inStock && stock[product.id] > 0 ? 'Pronta entrega' : 'Fora de estoque') : 'Sob encomenda'}
                 </span>
               </div>
 
