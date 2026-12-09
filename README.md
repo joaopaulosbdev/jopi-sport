@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 A loja usa o projeto Firebase `jopisportshop` e está em https://jopisportshop.web.app/. Cada push na branch `main` aciona o GitHub Actions para compilar a loja e publicar a pasta `out` no Firebase Hosting.
 
 O workflow usa o segredo de repositório `FIREBASE_SERVICE_ACCOUNT_JOPISPORTSHOP` para autenticar a publicação. Configure nele a credencial JSON de uma conta de serviço com permissão de deploy no Firebase Hosting.
+
+## Acesso administrativo
+
+O painel usa o login Google do Firebase Authentication. No Firestore, um operador do projeto concede acesso criando um documento na coleção `jopiAdmins`, com o e-mail Google em minúsculas como ID e o campo booleano `enabled` igual a `true`. Para revogar, defina `enabled` como `false`. O Firestore verifica a identidade e essa permissão a cada gravação do painel.
+
+As regras de acesso estão em `firestore.rules`. Para publicar uma alteração de regras, execute `firebase deploy --only firestore:rules --project jopisportshop` com uma conta autorizada, antes de publicar a versão do site que depende delas.

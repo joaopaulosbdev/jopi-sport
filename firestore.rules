@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedGoogleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return verifiedGoogleUser()
+        && get(/databases/$(database)/documents/jopiAdmins/$(request.auth.token.email.lower())).data.enabled == true;
+    }
+
+    match /jopiAdmins/{email} {
+      allow get: if verifiedGoogleUser() && request.auth.token.email.lower() == email;
+    }
+
+    match /jopiStore/{section} {
+      allow get: if section in ['products', 'categories', 'settings'];
+      allow create, update: if section in ['products', 'categories', 'settings'] && isAdmin();
+    }
+  }
+}

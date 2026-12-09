@@ -1,4 +1,9 @@
 {
+  "firestore": {
+    "database": "(default)",
+    "location": "southamerica-east1",
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "out",
     "ignore": [

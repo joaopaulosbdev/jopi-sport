@@ -97,12 +97,15 @@ export default function AdminDashboardPage() {
   const [configInstagram, setConfigInstagram] = useState(storeConfig.instagram || '');
   const [configBanner, setConfigBanner] = useState(storeConfig.bannerText);
   const [configPixKey, setConfigPixKey] = useState(storeConfig.pixKey || '');
-  const [configAuthorizedEmails, setConfigAuthorizedEmails] = useState(
-    (storeConfig.authorizedAdminEmails && storeConfig.authorizedAdminEmails.length > 0
-      ? storeConfig.authorizedAdminEmails
-      : []
-    ).join(', ')
-  );
+  React.useEffect(() => {
+    setConfigStoreName(storeConfig.storeName);
+    setConfigWhatsapp(storeConfig.whatsappNumber);
+    setConfigInstagram(storeConfig.instagram || '');
+    setConfigBanner(storeConfig.bannerText);
+    setConfigPixKey(storeConfig.pixKey || '');
+  }, [storeConfig]);
+
+  const reportFailure = () => alert('Não foi possível salvar no Firebase. Verifique sua conexão e sua permissão de administrador.');
 
   if (!isAdmin) {
     return (
@@ -204,7 +207,7 @@ export default function AdminDashboardPage() {
     setActiveTab('new_product');
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim() || !team.trim()) {
@@ -241,10 +244,10 @@ export default function AdminDashboardPage() {
     };
 
     if (editingProductId) {
-      updateProduct(editingProductId, productPayload);
+      await updateProduct(editingProductId, productPayload);
       showNotification('Camisa atualizada com sucesso!');
     } else {
-      addProduct(productPayload);
+      await addProduct(productPayload);
       showNotification('Nova camisa cadastrada com sucesso!');
     }
 
@@ -273,7 +276,7 @@ export default function AdminDashboardPage() {
     setCatImageUrl(cat.imageUrl || '');
   };
 
-  const handleSaveCategory = (e: React.FormEvent) => {
+  const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catName.trim() || !catSlug.trim()) {
       alert('Informe o nome e o slug da categoria!');
@@ -290,30 +293,25 @@ export default function AdminDashboardPage() {
     };
 
     if (editingCategoryId) {
-      updateCategory(editingCategoryId, catPayload);
+      await updateCategory(editingCategoryId, catPayload);
       showNotification('Categoria/Campeonato atualizado!');
     } else {
-      addCategory(catPayload);
+      await addCategory(catPayload);
       showNotification('Nova categoria/campeonato cadastrado!');
     }
 
     resetCategoryForm();
   };
 
-  const handleSaveConfig = (e: React.FormEvent) => {
+  const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedEmails = configAuthorizedEmails
-      .split(',')
-      .map((em) => em.trim())
-      .filter((em) => em.length > 0);
 
-    updateStoreConfig({
+    await updateStoreConfig({
       storeName: configStoreName,
       whatsappNumber: configWhatsapp,
       instagram: configInstagram,
       bannerText: configBanner,
       pixKey: configPixKey,
-      authorizedAdminEmails: parsedEmails,
     });
     showNotification('Configuracoes da loja salvas com sucesso!');
   };
@@ -563,7 +561,7 @@ export default function AdminDashboardPage() {
 
                         <td className="p-3.5">
                           <button
-                            onClick={() => updateProduct(prod.id, { isReadyDelivery: !prod.isReadyDelivery })}
+                            onClick={() => updateProduct(prod.id, { isReadyDelivery: !prod.isReadyDelivery }).catch(reportFailure)}
                             className={`text-[10px] font-black uppercase px-2 py-0.5 rounded transition ${
                               prod.isReadyDelivery
                                 ? 'bg-[#E8F8EE] text-[#008A3E]'
@@ -585,7 +583,7 @@ export default function AdminDashboardPage() {
 
                         <td className="p-3.5">
                           <button
-                            onClick={() => updateProduct(prod.id, { inStock: !prod.inStock })}
+                            onClick={() => updateProduct(prod.id, { inStock: !prod.inStock }).catch(reportFailure)}
                             className={`text-[10px] font-black uppercase px-2 py-0.5 rounded transition ${
                               prod.inStock
                                 ? 'bg-black text-white'
@@ -598,7 +596,7 @@ export default function AdminDashboardPage() {
 
                         <td className="p-3.5">
                           <button
-                            onClick={() => updateProduct(prod.id, { featured: !prod.featured })}
+                            onClick={() => updateProduct(prod.id, { featured: !prod.featured }).catch(reportFailure)}
                             className={`text-[10px] font-black uppercase px-2 py-0.5 rounded transition ${
                               prod.featured
                                 ? 'bg-[#FFD900] text-black font-black'
@@ -626,10 +624,9 @@ export default function AdminDashboardPage() {
                               <Edit3 size={15} />
                             </button>
                             <button
-                              onClick={() => {
+                              onClick={async () => {
                                 if (confirm(`Deseja excluir "${prod.name}"?`)) {
-                                  deleteProduct(prod.id);
-                                  showNotification('Camisa excluída com sucesso!');
+                                  await deleteProduct(prod.id).then(() => showNotification('Camisa excluída com sucesso!')).catch(reportFailure);
                                 }
                               }}
                               className="p-1.5 rounded text-red-600 hover:bg-red-50 transition"
@@ -651,7 +648,7 @@ export default function AdminDashboardPage() {
         {/* TAB 2: REGISTER / EDIT FORM */}
         {activeTab === 'new_product' && (
           <div className="mt-6">
-            <form onSubmit={handleSaveProduct} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <form onSubmit={e => handleSaveProduct(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
                 <h2 className="text-base font-black uppercase text-black">
                   {editingProductId ? 'Editar Manto' : 'Cadastrar Novo Manto'}
@@ -968,7 +965,7 @@ export default function AdminDashboardPage() {
           <div className="mt-6 space-y-6">
             
             {/* Category Form */}
-            <form onSubmit={handleSaveCategory} className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-4">
+            <form onSubmit={e => handleSaveCategory(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
                 <h2 className="text-base font-black uppercase text-black">
                   {editingCategoryId ? 'Editar Categoria / Campeonato' : 'Cadastrar Nova Categoria / Campeonato'}
@@ -1104,10 +1101,9 @@ export default function AdminDashboardPage() {
                   Todas as Categorias Cadastradas ({categories.length})
                 </h3>
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (confirm('Restaurar as categorias originais?')) {
-                      resetToDefaultCategories();
-                      showNotification('Categorias restauradas!');
+                      await resetToDefaultCategories().then(() => showNotification('Categorias restauradas!')).catch(reportFailure);
                     }
                   }}
                   className="text-[11px] text-neutral-600 hover:text-black font-bold uppercase underline"
@@ -1163,10 +1159,9 @@ export default function AdminDashboardPage() {
                               <Edit3 size={15} />
                             </button>
                             <button
-                              onClick={() => {
+                              onClick={async () => {
                                 if (confirm(`Deseja excluir a categoria "${c.name}"?`)) {
-                                  deleteCategory(c.id);
-                                  showNotification('Categoria excluída!');
+                                  await deleteCategory(c.id).then(() => showNotification('Categoria excluída!')).catch(reportFailure);
                                 }
                               }}
                               className="p-1.5 rounded text-red-600 hover:bg-red-50 transition"
@@ -1190,7 +1185,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'settings' && (
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8">
-              <form onSubmit={handleSaveConfig} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4">
+              <form onSubmit={e => handleSaveConfig(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4">
                 <h2 className="text-base font-black uppercase text-black pb-3 border-b border-neutral-100">
                   Configurações Gerais &amp; WhatsApp
                 </h2>
@@ -1260,32 +1255,6 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
-                {/* Segurança & Administradores */}
-                <div className="pt-4 border-t border-neutral-200 space-y-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-4 bg-[#FFD900] rounded-sm" />
-                    <h3 className="text-xs font-black uppercase text-black">
-                      Segurança &amp; Administradores Autorizados
-                    </h3>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                      E-mails de Administrador Autorizados:*
-                    </label>
-                    <input
-                      type="text"
-                      value={configAuthorizedEmails}
-                      onChange={(e) => setConfigAuthorizedEmails(e.target.value)}
-                      placeholder="admin@exemplo.com"
-                      className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-mono font-bold text-black focus:outline-none focus:border-black"
-                    />
-                    <p className="text-[10px] text-neutral-500 mt-1">
-                      Apenas contas Google com estes e-mails terão acesso ao painel admin (separados por vírgula).
-                    </p>
-                  </div>
-                </div>
-
                 <div className="pt-2 flex justify-end">
                   <button
                     type="submit"
@@ -1311,10 +1280,9 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (confirm('Restaurar o catálogo padrão de demonstração?')) {
-                      resetToDefaultProducts();
-                      showNotification('Catálogo restaurado com sucesso!');
+                      await resetToDefaultProducts().then(() => showNotification('Catálogo restaurado com sucesso!')).catch(reportFailure);
                     }
                   }}
                   className="w-full py-2 px-3 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold uppercase transition"

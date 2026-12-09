@@ -31,7 +31,7 @@ function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
 }
 
 export default function AdminLoginPage() {
-  const { loginWithGoogle, isAdmin } = useStore();
+  const { accessStatus, isAdmin } = useStore();
   const router = useRouter();
 
   const [error, setError] = useState('');
@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     if (isAdmin) {
-      router.push('/admin');
+      router.replace('/admin');
     }
   }, [isAdmin, router]);
 
@@ -56,18 +56,6 @@ export default function AdminLoginPage() {
         return;
       }
 
-      const authResult = loginWithGoogle({
-        email: result.user.email,
-        name: result.user.displayName,
-        picture: result.user.photoURL,
-        loginMethod: 'google',
-      });
-
-      if (authResult.success) {
-        router.push('/admin');
-      } else {
-        setError(authResult.error || 'Acesso negado. E-mail nao autorizado.');
-      }
     } catch (err: unknown) {
       console.error('Erro ao autenticar com Google', err);
       setError('Erro ao iniciar autenticacao com Google.');
@@ -75,6 +63,10 @@ export default function AdminLoginPage() {
       setLoading(false);
     }
   };
+
+  const message = error || (accessStatus === 'denied'
+    ? 'Esta conta não tem permissão de administrador.'
+    : accessStatus === 'unavailable' ? 'Aguardando conexão com o Firebase para validar seu acesso.' : '');
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 bg-[#0c0e10]">
@@ -105,10 +97,10 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        {error && (
+        {message && (
           <div className="p-3 bg-red-950/80 border border-red-500/60 text-red-200 text-xs font-bold flex items-start gap-2 rounded">
             <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
-            <span>{error}</span>
+            <span role="alert">{message}</span>
           </div>
         )}
 
