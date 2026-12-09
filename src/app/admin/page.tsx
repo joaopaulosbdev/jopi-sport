@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
 import OrdersPanel from '@/components/OrdersPanel';
 import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
@@ -151,8 +152,9 @@ export default function AdminDashboardPage() {
   };
 
   const handleAddImageUrl = () => {
-    if (imageUrl.trim()) {
-      setImageList((prev) => [...prev, imageUrl.trim()]);
+    const url = imageUrl.trim();
+    if (url) {
+      setImageList((prev) => prev.includes(url) ? prev : [...prev, url]);
       setImageUrl('');
     }
   };
@@ -162,9 +164,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleSetPresetImage = (url: string) => {
-    if (!imageList.includes(url)) {
-      setImageList((prev) => [...prev, url]);
-    }
+    setImageList((prev) => prev.includes(url) ? prev : [...prev, url]);
   };
 
   const resetProductForm = () => {
@@ -229,6 +229,8 @@ export default function AdminDashboardPage() {
     const parsedOriginalPrice = originalPrice.trim()
       ? parseFloat(originalPrice.replace(',', '.'))
       : undefined;
+    const pendingPhoto = imageUrl.trim();
+    const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
     const productPayload = {
       name: name.trim(),
@@ -238,7 +240,7 @@ export default function AdminDashboardPage() {
       price: parsedPrice,
       originalPrice: parsedOriginalPrice,
       description: description.trim() || `Camisa ${team} temporada ${season}. Confeccionada com materiais de alta qualidade e respirabilidade.`,
-      images: imageList.length > 0 ? imageList : (imageUrl.trim() ? [imageUrl.trim()] : []),
+      images,
       sizes: sizes.length > 0 ? sizes : ['P', 'M', 'G', 'GG'],
       type,
       season,
@@ -856,11 +858,13 @@ export default function AdminDashboardPage() {
 
               {/* Images */}
               <div className="space-y-3 pt-3 border-t border-neutral-100">
-                <label className="text-[11px] font-black uppercase text-neutral-700 block">
-                  Foto da Camisa (URL da imagem):
+                <CatalogPhotoPicker onSelect={handleSetPresetImage} />
+                <label htmlFor="product-photo-url" className="text-[11px] font-black uppercase text-neutral-700 block">
+                  Link externo da foto
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id="product-photo-url"
                     type="url"
                     placeholder="Cole o link da foto (ex: https://...)"
                     value={imageUrl}
