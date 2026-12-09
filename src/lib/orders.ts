@@ -12,11 +12,14 @@ export interface OrderLine {
 }
 export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 
-export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string) {
+export const FREE_SHIPPING_QUANTITY = 4;
+
+export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 = 2) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
   const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
   const discount = Math.round(subtotal * (coupon === 'JOPI10' ? 10 : payment === 'Pix' ? 5 : 0) / 100);
-  return { subtotal, discount, total: subtotal - discount, freeShipping: quantity >= 2 || subtotal >= 24900 };
+  const freeShipping = shippingPolicy === 1 ? quantity >= 2 || subtotal >= 24900 : quantity >= FREE_SHIPPING_QUANTITY;
+  return { quantity, subtotal, discount, total: subtotal - discount, freeShipping };
 }
 
 export function orderDatabase() {
@@ -52,7 +55,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   if (!(await getDocFromServer(receipt)).exists()) {
     const order = doc(db,'orders',id);
     const batch = writeBatch(db);
-    batch.set(order,{delivery,payment,coupon,status:'Recebido',createdAt:serverTimestamp()});
+    batch.set(order,{delivery,payment,coupon,shippingPolicy:2,status:'Recebido',createdAt:serverTimestamp()});
     batch.set(receipt,{createdAt:serverTimestamp()});
     lines.forEach((line,index) => batch.set(doc(collection(order,'items'),String(index)), line));
     try { await batch.commit(); }

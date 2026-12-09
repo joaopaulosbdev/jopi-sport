@@ -41,7 +41,8 @@ service cloud.firestore {
     }
     match /orders/{id} {
       allow read: if isAdmin();
-      allow create: if id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon'])
+      allow create: if id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy'])
+        && request.resource.data.shippingPolicy == 2
         && request.resource.data.createdAt == request.time && request.resource.data.status == 'Recebido'
         && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
         && validDelivery(request.resource.data.delivery)

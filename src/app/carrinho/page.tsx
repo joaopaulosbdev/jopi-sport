@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
@@ -37,9 +37,9 @@ export default function CartPage() {
   const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, couponApplied ? 'JOPI10' : '');
   const cartTotal = amounts.subtotal / 100;
 
-  const freeShippingThreshold = 249;
+  const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
   const freeShippingReached = amounts.freeShipping;
-  const progressPercent = Math.min(100, Math.round((cartTotal / freeShippingThreshold) * 100));
+  const progressPercent = Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
 
   const discountAmount = amounts.discount / 100;
   const finalTotal = amounts.total / 100;
@@ -123,7 +123,7 @@ export default function CartPage() {
           </Link>
           <div>
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-              MINHA SACOLA ({cart.length})
+              MINHA SACOLA ({amounts.quantity})
             </h1>
             <p className="text-xs text-[#c6c9ac] font-mono">
               Revise seus itens e finalize com atendimento direto
@@ -148,7 +148,7 @@ export default function CartPage() {
             {freeShippingReached ? (
               <span className="text-[#FFD900]">PARABÉNS! VOCÊ ATINGIU O FRETE GRÁTIS</span>
             ) : (
-              <span>FALTAM R$ {(freeShippingThreshold - cartTotal).toFixed(2).replace('.', ',')} PARA FRETE GRÁTIS</span>
+              <span>{remaining === 1 ? 'Falta 1 camisa' : `Faltam ${remaining} camisas`} para frete grátis</span>
             )}
           </span>
           <span className="text-[#FFD900]">{progressPercent}%</span>

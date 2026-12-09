@@ -168,7 +168,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
             </div>
             <div>
               <div className="text-xs font-bold uppercase text-white tracking-wider">Frete Grátis</div>
-              <div className="text-[11px] text-[#c6c9ac]">A partir de R$ 249</div>
+              <div className="text-[11px] text-[#c6c9ac]">A partir de 4 camisas</div>
             </div>
           </div>
 

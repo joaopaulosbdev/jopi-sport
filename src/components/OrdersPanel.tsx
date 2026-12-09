@@ -5,7 +5,7 @@ import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timesta
 import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderStatus, Payment } from '@/lib/orders';
 
-interface Order { id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
+interface Order { shippingPolicy?: 2; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
@@ -27,7 +27,7 @@ function OrderDetails({order}: {order:Order}) {
     finally { setSaving(false); }
   }
   const {delivery} = order;
-  const amounts = orderAmounts(lines,order.payment,order.coupon);
+  const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1);
   return <div className="space-y-3 border-t p-4">
     <p className="font-mono text-xs break-all">Pedido {order.id}</p>
     <p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p>
