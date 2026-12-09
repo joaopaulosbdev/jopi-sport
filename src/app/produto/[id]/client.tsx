@@ -1,4 +1,5 @@
 'use client';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
@@ -128,7 +129,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 </span>
               </div>
 
-              <img
+              <CatalogPhoto
                 src={image && image !== failedImage ? image : undefined}
                 alt={product.name}
                 onError={() => setFailedImage(image)}
@@ -149,7 +150,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                       activeImageIndex === idx ? 'border-[#FFD900] shadow-[0_0_10px_rgba(255, 217, 0,0.4)]' : 'border-[#333537] opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover" />
+                    <CatalogPhoto src={img} alt={`Foto ${idx + 1}`} loading="lazy" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

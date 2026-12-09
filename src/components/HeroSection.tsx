@@ -1,4 +1,5 @@
 'use client';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -125,7 +126,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                 </div>
 
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#0c0e10] border border-[#333537]/60 group">
-                  <img
+                  <CatalogPhoto
                     src={destaque.images[0] || undefined}
                     alt={destaque.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"

@@ -138,5 +138,16 @@ service cloud.firestore {
       allow get: if section in ['products', 'categories', 'settings'];
       allow create, update: if section in ['products', 'categories', 'settings'] && isAdmin();
     }
+
+    match /catalogPhotos/{id} {
+      allow get: if id.matches('[a-f0-9]{64}');
+      allow create: if isAdmin() && id.matches('[a-f0-9]{64}')
+        && request.resource.data.keys().hasOnly(['content', 'type'])
+        && request.resource.data.type in ['image/webp', 'image/avif']
+        && request.resource.data.content is bytes
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 262144;
+      allow update: if isAdmin() && request.resource.data == resource.data;
+    }
   }
 }

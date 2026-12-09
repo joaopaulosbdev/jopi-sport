@@ -1,4 +1,6 @@
 import type { Product } from '@/types';
+import { catalogPhotoId } from '@/lib/catalogPhotos';
+import { productUrl } from '@/utils/productUrl';
 
 function whatsappUrl(number: string, message: string) {
   const destination = number.replace(/\D/g, '');
@@ -20,5 +22,6 @@ export function openEncomenda(number: string, model?: string, size?: string, pho
 }
 
 export function encomendarProduto(number: string, product: Product, size: string) {
-  openEncomenda(number, product.name, size, product.images[0]);
+  const photo = product.images[0];
+  openEncomenda(number, product.name, size, catalogPhotoId(photo) ? productUrl(product.id) : photo);
 }

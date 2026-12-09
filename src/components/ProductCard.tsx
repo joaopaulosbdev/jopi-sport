@@ -1,4 +1,5 @@
 'use client';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
@@ -79,8 +80,9 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
 
           {/* Product Image */}
-          <img
+          <CatalogPhoto
             src={image && image !== failedImage ? image : undefined}
+            loading="lazy"
             alt={product.name}
             onError={() => setFailedImage(image)}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"

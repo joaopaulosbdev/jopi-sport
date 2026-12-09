@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import OrdersPanel from '@/components/OrdersPanel';
 import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
@@ -80,6 +81,8 @@ export default function AdminDashboardPage() {
   const [sizes, setSizes] = useState<string[]>(['P', 'M', 'G', 'GG', 'XG']);
   const [imageUrl, setImageUrl] = useState('');
   const [imageList, setImageList] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoFormKey, setPhotoFormKey] = useState(0);
   const [inStock, setInStock] = useState(true);
   const [featured, setFeatured] = useState(true);
   const [isNew, setIsNew] = useState(false);
@@ -168,6 +171,7 @@ export default function AdminDashboardPage() {
   };
 
   const resetProductForm = () => {
+    setPhotoFormKey((key) => key + 1);
     setEditingProductId(null);
     setName('');
     setTeam('');
@@ -219,6 +223,7 @@ export default function AdminDashboardPage() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingPhoto) return;
 
     if (!name.trim() || !team.trim()) {
       alert('Por favor, informe o nome da camisa e o time!');
@@ -551,8 +556,7 @@ export default function AdminDashboardPage() {
                           <div className="flex items-center gap-3">
                             <div className="w-12 h-12 rounded-lg bg-[#F8F9FA] overflow-hidden shrink-0 border border-neutral-200 flex items-center justify-center">
                               {prod.images && prod.images.length > 0 ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={prod.images[0]} alt={prod.name} className="w-full h-full object-cover" />
+                                <CatalogPhoto src={prod.images[0]} alt={prod.name} loading="lazy" className="w-full h-full object-cover" />
                               ) : (
                                 <span className="text-[10px] font-bold text-neutral-400 uppercase">Manto</span>
                               )}
@@ -858,7 +862,7 @@ export default function AdminDashboardPage() {
 
               {/* Images */}
               <div className="space-y-3 pt-3 border-t border-neutral-100">
-                <CatalogPhotoPicker onSelect={handleSetPresetImage} />
+                <CatalogPhotoPicker key={`${photoFormKey}:${editingProductId ?? 'new'}`} onSelect={handleSetPresetImage} setUploading={setUploadingPhoto} />
                 <label htmlFor="product-photo-url" className="text-[11px] font-black uppercase text-neutral-700 block">
                   Link externo da foto
                 </label>
@@ -900,8 +904,7 @@ export default function AdminDashboardPage() {
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-2">
                     {imageList.map((url, i) => (
                       <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-neutral-300 group">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={url} alt={`Camisa ${i}`} className="w-full h-full object-cover" />
+                        <CatalogPhoto src={url} alt={`Foto ${i + 1} da camisa`} className="w-full h-full object-cover" />
                         <button
                           type="button"
                           onClick={() => handleRemoveImageUrl(i)}
@@ -971,6 +974,7 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="submit"
+                  disabled={uploadingPhoto}
                   className="px-6 py-2.5 rounded-lg bg-[#FFD900] hover:bg-[#E6C300] text-black text-xs font-black uppercase shadow"
                 >
                   {editingProductId ? 'Salvar Alterações' : 'Cadastrar Camisa'}

@@ -1,4 +1,5 @@
 'use client';
+import CatalogPhoto from '@/components/CatalogPhoto';
 
 import React, { useState } from 'react';
 import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
@@ -183,7 +184,7 @@ export default function CartPage() {
             >
               {/* Thumbnail */}
               <div className="w-20 sm:w-24 aspect-[4/5] bg-[#0c0e10] border border-[#333537] overflow-hidden shrink-0">
-                <img
+                <CatalogPhoto
                   src={item.product.images?.[0] || undefined}
                   alt={item.product.name}
                   className="w-full h-full object-cover"
