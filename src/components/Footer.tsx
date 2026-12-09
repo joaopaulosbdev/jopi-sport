@@ -1,6 +1,4 @@
 'use client';
-import { recordFilter } from '@/lib/filterUsage';
-import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React from 'react';
@@ -14,10 +12,7 @@ import {
 } from 'lucide-react';
 
 export default function Footer() {
-  const { storeConfig, categories, isAdmin } = useStore();
-
-  const championships = categories.filter((c) => c.type === 'championship');
-  const nationalTeams = categories.filter((c) => c.type === 'national');
+  const { storeConfig, isAdmin } = useStore();
 
   const instagram = storeConfig.instagram?.trim() || '';
   const instagramMatch = instagram.match(/^(?:https?:\/\/(?:www\.)?instagram\.com\/)?@?([a-zA-Z0-9._]{1,30})\/?$/i);
@@ -39,7 +34,7 @@ export default function Footer() {
 
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 lg:px-12 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
@@ -71,40 +66,6 @@ export default function Footer() {
               </button>
               {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram da Jopi Sport" className="flex items-center gap-2 bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] text-[#FFD900] px-4 py-2 text-xs font-mono font-bold transition-colors"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>@{instagramMatch?.[1]}</span></a>}
             </div>
-          </div>
-
-          {/* Campeonatos */}
-          <div>
-            <h4 className="font-headline-sm text-xs uppercase tracking-wider text-[#FFD900] mb-4 pb-1 border-b border-[#333537] inline-block font-bold">
-              CAMPEONATOS
-            </h4>
-            <ul className="space-y-2 text-xs text-[#c6c9ac]">
-              {championships.slice(0, 6).map((c) => (
-                <li key={c.id}>
-                  <Link href={`/campeonatos/${c.slug}`} onClick={() => recordFilter(filterId('category', c.slug))} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
-                    <span>›</span>
-                    <span>{c.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Seleções */}
-          <div>
-            <h4 className="font-headline-sm text-xs uppercase tracking-wider text-[#FFD900] mb-4 pb-1 border-b border-[#333537] inline-block font-bold">
-              SELEÇÕES
-            </h4>
-            <ul className="space-y-2 text-xs text-[#c6c9ac]">
-              {nationalTeams.slice(0, 6).map((n) => (
-                <li key={n.id}>
-                  <Link href={`/selecoes/${n.slug}`} onClick={() => recordFilter(filterId('category', n.slug))} className="hover:text-[#FFD900] transition-colors flex items-center gap-1.5">
-                    <span>›</span>
-                    <span>{n.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* Atendimento & Segurança */}

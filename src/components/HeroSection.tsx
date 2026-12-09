@@ -11,6 +11,8 @@ import {
   MessageCircle, 
   Truck, 
   ShieldCheck, 
+  CreditCard,
+  QrCode,
   ArrowRight,
   Zap
 } from 'lucide-react';
@@ -169,7 +171,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
       {/* Trust Badges Bar */}
       <section className="bg-[#1e2021] border-b border-[#333537] py-6 px-4 lg:px-12">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-4">
           
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center shrink-0">
@@ -196,8 +198,25 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
               <MessageCircle size={20} />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase text-white tracking-wider">Suporte 24/7</div>
-              <div className="text-[11px] text-[#c6c9ac]">Encomendas pelo WhatsApp</div>
+              <div className="text-xs font-bold uppercase text-white tracking-wider">Encomendas</div>
+              <div className="text-[11px] text-[#c6c9ac]">Pelo WhatsApp</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center shrink-0">
+              <QrCode size={20} />
+            </div>
+            <div className="text-xs font-bold uppercase text-white tracking-wider">Pix</div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center shrink-0">
+              <CreditCard size={20} />
+            </div>
+            <div>
+              <div className="text-xs font-bold uppercase text-white tracking-wider">Cartão</div>
+              <div className="text-[11px] text-[#c6c9ac]">Até 3x sem juros</div>
             </div>
           </div>
 
