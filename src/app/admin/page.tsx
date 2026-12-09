@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
 import CatalogPhoto from '@/components/CatalogPhoto';
+import StockQuantityControl from '@/components/StockQuantityControl';
 import OrdersPanel from '@/components/OrdersPanel';
 import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
@@ -603,17 +604,11 @@ export default function AdminDashboardPage() {
                         </td>
 
                         <td className="p-3.5">
-                          <button type="button" className="text-xs font-bold underline" onClick={async () => {
-                            const current = stock[prod.id] ?? 0;
-                            const value = window.prompt('Quantidade em estoque de ' + prod.name, String(current));
-                            if (value === null) return;
-                            if (!/^\d+$/.test(value.trim())) {
-                              alert('Informe uma quantidade inteira a partir de zero.');
-                              return;
-                            }
-                            try { await setStockQuantity(prod.id, current, Number(value)); }
-                            catch (error) { alert(error instanceof Error ? error.message : 'Não foi possível atualizar o estoque.'); }
-                          }}>{stock[prod.id] ?? 0} un. · Ajustar</button>
+                          <StockQuantityControl
+                            key={`${prod.id}:${stock[prod.id] ?? 0}`}
+                            quantity={stock[prod.id] ?? 0}
+                            onChange={(expected, next) => setStockQuantity(prod.id, expected, next)}
+                          />
                         </td>
 
                         <td className="p-3.5">
