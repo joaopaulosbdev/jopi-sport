@@ -10,7 +10,6 @@ import {
   Trophy, 
   MessageCircle, 
   Truck, 
-  CreditCard, 
   ShieldCheck, 
   ArrowRight,
   Zap
@@ -69,7 +68,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                 </Link>
 
                 <Link
-                  href="/campeonatos"
+                  href="#camisas"
                   className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] font-bold uppercase text-sm tracking-wider px-6 py-3.5 transition-colors"
                 >
                   <Trophy size={16} />
@@ -86,7 +85,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
               </div>
 
               {/* Quick Trust Highlights */}
-              <div className="grid grid-cols-2 gap-2 pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
+              <div className="grid grid-cols-3 gap-2 pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
                 <div className="flex flex-col text-left">
                   <span className="text-[#FFD900] font-headline-sm font-black text-xl">100%</span>
                   <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">Qualidade Premium</span>
@@ -95,12 +94,16 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                   <span className="text-[#FFD900] font-headline-sm font-black text-xl">PIX</span>
                   <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">5% Desconto</span>
                 </div>
+                <div className="flex flex-col text-left border-l border-[#333537]/60 pl-3">
+                  <span className="text-[#FFD900] font-headline-sm font-black text-xl">Até 3x</span>
+                  <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">Sem juros no cartão</span>
+                </div>
               </div>
 
             </div>
 
             {/* Right Column: Hero Visual Showcase */}
-            {destaque && <div className="lg:col-span-5 relative flex justify-center">
+            {destaque && <div className="lg:col-span-5 relative flex min-w-0 justify-center">
               <Link href={productUrl(destaque.id)} aria-label={`Ver ${destaque.name}`}
                 className="group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
                 
@@ -121,18 +124,18 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-transparent to-transparent opacity-80" />
 
                   {/* Jersey Info Floating Bar */}
-                  <div className="absolute bottom-4 left-4 right-4 bg-[#121415]/95 border border-[#333537] p-3 flex items-center justify-between">
-                    <div>
+                  <div className="absolute bottom-4 left-4 right-4 bg-[#121415]/95 border border-[#333537] p-3 grid grid-cols-[minmax(0,1fr)_max-content] items-center gap-2">
+                    <div className="min-w-0">
                       <div className="text-[10px] font-mono text-[#FFD900] uppercase font-bold tracking-wider">
                         {destaque.version === 'jogador' ? 'Versão jogador' : 'Versão torcedor'}
                       </div>
-                      <div className="text-white font-headline-sm text-base font-bold uppercase truncate">
+                      <div className="text-white text-sm font-bold uppercase leading-tight line-clamp-2 break-words">
                         {destaque.name}
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right whitespace-nowrap">
                       {destaque.originalPrice && destaque.originalPrice > destaque.price ? <div className="text-[#c6c9ac] line-through text-[10px]">{destaque.originalPrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div> : null}
-                      <div className="text-[#FFD900] font-headline-sm font-bold text-lg">{destaque.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+                      <div className="text-[#FFD900] font-bold text-2xl leading-tight tabular-nums">{destaque.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
                     </div>
                   </div>
                 </div>
@@ -157,7 +160,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
       {/* Trust Badges Bar */}
       <section className="bg-[#1e2021] border-b border-[#333537] py-6 px-4 lg:px-12">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 gap-4">
           
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center shrink-0">
@@ -166,16 +169,6 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
             <div>
               <div className="text-xs font-bold uppercase text-white tracking-wider">Frete Grátis</div>
               <div className="text-[11px] text-[#c6c9ac]">A partir de R$ 249</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center shrink-0">
-              <CreditCard size={20} />
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase text-white tracking-wider">Parcele em até 12x</div>
-              <div className="text-[11px] text-[#c6c9ac]">Ou 5% de desconto no PIX</div>
             </div>
           </div>
 

@@ -317,7 +317,7 @@ export default function CartPage() {
                       : 'bg-[#0c0e10] text-[#c6c9ac] border border-[#333537] hover:border-[#FFD900]'
                   }`}
                 >
-                  <span>CARTÃO (ATÉ 12X)</span>
+                  <span>CARTÃO (ATÉ 3X SEM JUROS)</span>
                 </button>
               </div>
             </div>

@@ -210,3 +210,12 @@ body {
 .sharp {
   border-radius: 0px !important;
 }
+
+@keyframes announcement-right {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.announcement-run {
+  animation: announcement-right 36s linear infinite;
+}

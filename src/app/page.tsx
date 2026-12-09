@@ -2,27 +2,13 @@
 import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import TrendingFilters from '@/components/TrendingFilters';
-import { categoryFilters, productFilters, generalFilters, filterId } from '@/lib/catalogFilters';
+import { categoryFilters, productFilters, generalFilters } from '@/lib/catalogFilters';
 import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
-import CategoryCard from '@/components/CategoryCard';
 import { useStore } from '@/contexts/StoreContext';
-import { 
-  Trophy, 
-  Globe2, 
-  Flame, 
-  MessageCircle, 
-  ArrowRight, 
-  FilterX, 
-  Search, 
-  Sparkles, 
-  CheckCircle2,
-  Clock,
-  ShieldCheck
-} from 'lucide-react';
+import { MessageCircle, FilterX, Search } from 'lucide-react';
 
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories } = useStore();
@@ -42,9 +28,6 @@ export default function Home() {
     if (id !== 'all') recordFilter(id);
   };
 
-  const championships = categories.filter((c) => c.type === 'championship');
-  const nationalTeams = categories.filter((c) => c.type === 'national');
-
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
         if (searchFilter) return searchFilter.matches(p);
@@ -59,9 +42,6 @@ export default function Home() {
     : [];
 
   const shelfProducts = selected ? products.filter(selected.matches) : products;
-
-  const featuredProducts = products.filter((p) => p.featured);
-  const promoProducts = products.filter((p) => p.originalPrice && p.originalPrice > p.price);
 
   const customOrderUrl = pedidoPersonalizadoUrl(storeConfig.whatsappNumber);
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber, searchQuery || undefined);
@@ -135,122 +115,6 @@ export default function Home() {
         chooseFilter(id);
         document.getElementById('camisas')?.scrollIntoView({behavior:'smooth'});
       }} />} />
-
-      {/* 2. Visual Category Tiles (Stitch Design DNA) */}
-      <section className="max-w-7xl mx-auto px-4 lg:px-12">
-        <div className="flex items-end justify-between mb-8 pb-3 border-b border-[#333537]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-5 bg-[#FFD900]" />
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-                CATEGORIAS
-              </h2>
-            </div>
-            <p className="text-xs text-[#c6c9ac] mt-1 pl-4 font-mono">
-              Selecione por campeonato ou confederação
-            </p>
-          </div>
-          <Link
-            href="/campeonatos"
-            className="text-xs font-mono font-bold uppercase text-[#FFD900] hover:underline flex items-center gap-1"
-          >
-            <span>Ver Todas</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          
-          {/* Brasileirão Card */}
-          <Link
-            href="/campeonatos/brasileirao" onClick={() => recordFilter(filterId('category','brasileirao'))}
-            className="group relative h-48 sm:h-56 overflow-hidden bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all p-6 flex flex-col justify-end shadow-lg"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-[#0c0e10]/60 to-transparent z-10" />
-            <img
-              src="https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80"
-              alt="Clubes Brasileiros"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-40"
-            />
-            <div className="relative z-20 space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase text-[#FFD900] tracking-widest">
-                SÉRIE A 2025/26
-              </span>
-              <h3 className="text-xl font-bold uppercase text-white font-headline-sm">
-                Clubes Brasileiros
-              </h3>
-              <p className="text-xs text-[#c6c9ac]">Flamengo, Palmeiras, Corinthians, São Paulo...</p>
-            </div>
-          </Link>
-
-          {/* Gigantes Europeus */}
-          <Link
-            href="/campeonatos"
-            className="group relative h-48 sm:h-56 overflow-hidden bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all p-6 flex flex-col justify-end shadow-lg"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-[#0c0e10]/60 to-transparent z-10" />
-            <img
-              src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80"
-              alt="Gigantes Europeus"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-40"
-            />
-            <div className="relative z-20 space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase text-[#FFD900] tracking-widest">
-                UCL & LIGAS
-              </span>
-              <h3 className="text-xl font-bold uppercase text-white font-headline-sm">
-                Gigantes Europeus
-              </h3>
-              <p className="text-xs text-[#c6c9ac]">Real Madrid, Man. City, Barcelona, Arsenal...</p>
-            </div>
-          </Link>
-
-          {/* Seleções Mundiais */}
-          <Link
-            href="/selecoes"
-            className="group relative h-48 sm:h-56 overflow-hidden bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all p-6 flex flex-col justify-end shadow-lg"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-[#0c0e10]/60 to-transparent z-10" />
-            <img
-              src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80"
-              alt="Seleções Mundiais"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-40"
-            />
-            <div className="relative z-20 space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase text-[#FFD900] tracking-widest">
-                COPA DO MUNDO
-              </span>
-              <h3 className="text-xl font-bold uppercase text-white font-headline-sm">
-                Seleções Mundiais
-              </h3>
-              <p className="text-xs text-[#c6c9ac]">Brasil, Argentina, França, Alemanha...</p>
-            </div>
-          </Link>
-
-          {/* Lendas Retrô */}
-          <Link
-            href="/lancamentos"
-            className="group relative h-48 sm:h-56 overflow-hidden bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all p-6 flex flex-col justify-end shadow-lg"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-[#0c0e10]/60 to-transparent z-10" />
-            <img
-              src="https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80"
-              alt="Lendas Retrô"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-40"
-            />
-            <div className="relative z-20 space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase text-[#FFD900] tracking-widest">
-                HISTÓRICOS
-              </span>
-              <h3 className="text-xl font-bold uppercase text-white font-headline-sm">
-                Lendas & Retrô
-              </h3>
-              <p className="text-xs text-[#c6c9ac]">Mantos clássicos dos anos 90 e 2000</p>
-            </div>
-          </Link>
-
-        </div>
-      </section>
 
       {/* 3. Main Product Shelf with High-Tech Tab Filters */}
       <section id="camisas" className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">

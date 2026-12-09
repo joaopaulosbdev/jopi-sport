@@ -31,26 +31,18 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 shrink-0 w-full z-50 bg-[#121415]/95 backdrop-blur-xl border-b border-[#333537]/60 shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
-      {/* Top Banner Ticker */}
-      <div className="bg-[#0c0e10] py-1.5 px-4 lg:px-12 border-b border-[#333537]/40 text-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="font-label-sm text-[11px] uppercase font-bold text-[#FFD900] tracking-wider truncate px-2 text-center">
-            {storeConfig.bannerText}
-          </div>
-
-          <div className="hidden md:flex items-center gap-4 font-label-sm text-[11px] text-[#c6c9ac]">
-            <button 
-              onClick={handleWhatsAppContact}
-              className="hover:text-[#FFD900] transition-colors uppercase font-bold flex items-center gap-1"
-            >
-              <MessageCircle size={12} className="text-[#FFD900]" />
-              Encomendas
-            </button>
-            <span className="text-[#47464a]">|</span>
-            <span className="text-[#c6c9ac]">100% GARANTIA DE ENTREGA</span>
+      {storeConfig.bannerText && (
+        <div className="overflow-hidden bg-[#0c0e10] py-1.5 border-b border-[#333537]/40 text-[11px] font-bold uppercase tracking-wider text-[#FFD900]">
+          <span className="sr-only motion-reduce:not-sr-only motion-reduce:block motion-reduce:px-3 motion-reduce:text-center">{storeConfig.bannerText}</span>
+          <div aria-hidden="true" className="flex motion-reduce:hidden">
+            {[0, 1].map(group => (
+              <div key={group} className="announcement-run flex min-w-full shrink-0 justify-around whitespace-nowrap">
+                {[0, 1, 2].map(copy => <span key={copy} className="px-6">{storeConfig.bannerText}</span>)}
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Bar */}
       <div className="max-w-7xl mx-auto px-4 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-4">

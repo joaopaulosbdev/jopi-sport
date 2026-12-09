@@ -123,7 +123,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </span>
             </div>
             <div className="text-[11px] text-[#c6c9ac] pt-0.5">
-              ou até <span className="text-white font-bold">12x de R$ {(product.price / 12).toFixed(2).replace('.', ',')}</span>
+              ou até <span className="text-white font-bold">3x sem juros de R$ {(product.price / 3).toFixed(2).replace('.', ',')}</span>
             </div>
           </div>
 

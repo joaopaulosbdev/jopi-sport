@@ -215,7 +215,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                   </span>
                 </div>
                 <div className="text-xs text-[#c6c9ac] font-mono pt-1">
-                  ou parcele em até <strong className="text-white">12x de R$ {(totalPrice / 12).toFixed(2).replace('.', ',')}</strong>
+                  ou parcele em até <strong className="text-white">3x sem juros de R$ {(totalPrice / 3).toFixed(2).replace('.', ',')}</strong>
                 </div>
               </div>
             </div>

@@ -139,7 +139,7 @@ export default function Footer() {
           </div>
           <div className="flex items-center gap-3 text-[11px]">
             <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-white">PIX</span>
-            <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-white">CARTÃO 12X</span>
+            <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-white">CARTÃO 3X</span>
             <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-[#FFD900]">SSL 256-BIT</span>
           </div>
         </div>
