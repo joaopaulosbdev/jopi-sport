@@ -115,6 +115,19 @@ service cloud.firestore {
       allow get: if verifiedGoogleUser() && request.auth.token.email.lower() == email;
     }
 
+    match /customers/{uid} {
+      function owner() {
+        return verifiedGoogleUser() && request.auth.uid == uid;
+      }
+      allow get: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt'])
+        && shortText(request.resource.data.firstName, 1, 80)
+        && shortText(request.resource.data.lastName, 1, 100)
+        && request.resource.data.phone.matches('[1-9][0-9][0-9]{8,9}')
+        && request.resource.data.createdAt == request.time;
+    }
+
     match /jopiStore/{section} {
       allow get: if section in ['products', 'categories', 'settings'];
       allow create, update: if section in ['products', 'categories', 'settings'] && isAdmin();

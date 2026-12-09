@@ -1,0 +1,139 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
+import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
+
+type Profile = { firstName: string; lastName: string; phone: string };
+
+const inputStyle = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
+const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
+
+export default function AccountPage() {
+  const [available, setAvailable] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const auth = getCustomerAuth();
+    if (!auth) { setAvailable(false); return; }
+    let generation = 0;
+    const unsubscribe = onAuthStateChanged(auth, account => {
+      const current = ++generation;
+      setUser(account);
+      setProfile(null);
+      setProfileError('');
+      setLoading(Boolean(account));
+      if (!account) return;
+      if (!account.email || !account.emailVerified) {
+        setProfileError('Entre com uma conta Google que tenha um e-mail verificado.');
+        setLoading(false);
+        return;
+      }
+      const ref = doc(getFirestore(auth.app), 'customers', account.uid);
+      void getDocFromServer(ref).then(snapshot => {
+        if (current === generation) setProfile(snapshot.exists() ? snapshot.data() as Profile : null);
+      }).catch(() => {
+        if (current === generation) setProfileError('Não foi possível consultar seu cadastro.');
+      }).finally(() => {
+        if (current === generation) setLoading(false);
+      });
+    });
+    return () => { generation++; unsubscribe(); };
+  }, [attempt]);
+
+  async function enter() {
+    const auth = getCustomerAuth();
+    if (!auth || busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== 'auth/popup-closed-by-user') {
+        setError(code === 'auth/popup-blocked'
+          ? 'Permita a abertura da janela do Google e tente novamente.'
+          : 'Não foi possível entrar com o Google. Tente novamente.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const auth = getCustomerAuth();
+    if (!auth || !user?.emailVerified || busy) return;
+    const form = new FormData(event.currentTarget);
+    const firstName = String(form.get('firstName') ?? '').trim();
+    const lastName = String(form.get('lastName') ?? '').trim();
+    const digits = phone.replace(/\D/g, '');
+    if (!firstName || !lastName || !/^[1-9]\d{9,10}$/.test(digits)) {
+      setError('Preencha nome, sobrenome e um telefone com DDD.');
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const ref = doc(getFirestore(auth.app), 'customers', user.uid);
+      await setDoc(ref, { firstName, lastName, phone: digits, createdAt: serverTimestamp() });
+      setProfile({ firstName, lastName, phone: digits });
+    } catch {
+      setAttempt(value => value + 1);
+      setError('Não foi possível salvar o cadastro. Confira a conexão e tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [firstName, ...familyNames] = (user?.displayName ?? '').trim().split(/\s+/);
+  return (
+    <section className="mx-auto my-10 w-full max-w-md rounded-lg border border-neutral-700 bg-[#1e2021] p-6 text-white">
+      <h1 className="mb-4 text-2xl font-bold">Minha conta</h1>
+      {error && <p role="alert" className="mb-4 text-red-300">{error}</p>}
+      {!available ? <p role="alert">A conta está temporariamente indisponível.</p> : loading ? (
+        <p role="status">Carregando conta…</p>
+      ) : !user ? (
+        <button type="button" className={buttonStyle} disabled={busy} onClick={enter}>{busy ? 'Conectando…' : 'Continuar com Google'}</button>
+      ) : profileError ? (
+        <div className="space-y-3">
+          <p role="alert">{profileError}</p>
+          {user.emailVerified && <button type="button" className={buttonStyle} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>}
+        </div>
+      ) : profile ? (
+        <div className="space-y-3">
+          <p>Olá, {profile.firstName} {profile.lastName}.</p>
+          <p>{user.email}</p>
+          <p>{formatCustomerPhone(profile.phone)}</p>
+          <Link className="inline-block text-[#FFD900] underline" href="/">Voltar à loja</Link>
+        </div>
+      ) : (
+        <form onSubmit={save} className="space-y-4">
+          <h2 className="font-bold">Complete seu cadastro</h2>
+          <p className="break-words text-sm text-neutral-300">{user.email}</p>
+          <label className="block">Nome<input name="firstName" required maxLength={80} defaultValue={firstName} autoComplete="given-name" className={inputStyle} /></label>
+          <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
+          <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" value={phone} onChange={event => setPhone(formatCustomerPhone(event.target.value))} className={inputStyle} /></label>
+          <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : 'Concluir cadastro'}</button>
+        </form>
+      )}
+      {user && <button type="button" disabled={busy} className="mt-5 text-sm underline" onClick={async () => {
+        const auth = getCustomerAuth();
+        if (!auth) return;
+        try { await signOut(auth); setError(''); setPhone(''); }
+        catch { setError('Não foi possível sair da conta. Tente novamente.'); }
+      }}>Sair da conta</button>}
+    </section>
+  );
+}

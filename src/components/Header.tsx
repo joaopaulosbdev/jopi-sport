@@ -9,7 +9,8 @@ import { usePathname } from 'next/navigation';
 import { useStore } from '@/contexts/StoreContext';
 import BrandLogo from '@/components/BrandLogo';
 import { 
-  ShoppingBag, 
+  ShoppingBag,
+  UserRound,
   Search, 
   Menu, 
   X, 
@@ -45,11 +46,11 @@ export default function Header() {
       )}
 
       {/* Main Bar */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-1 sm:gap-4">
         
         {/* Brand Logo - Official Jopi Sport Shop */}
-        <Link href="/" className="flex items-center gap-3 shrink-0 group">
-          <div className="w-10 h-10 md:w-11 md:h-11 overflow-hidden shrink-0 shadow-[0_0_15px_rgba(255,217,0,0.3)] group-hover:scale-105 transition-transform">
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 overflow-hidden shrink-0 shadow-[0_0_15px_rgba(255,217,0,0.3)] group-hover:scale-105 transition-transform">
             <BrandLogo variant="icon" className="w-full h-full object-cover" />
           </div>
           <div className="flex flex-col">
@@ -193,11 +194,14 @@ export default function Header() {
         </div>
 
         {/* Action Buttons: Cart & Mobile Menu */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
+          <Link href="/conta/" aria-label="Minha conta" title="Minha conta" className="shrink-0 p-2 text-white hover:text-[#FFD900]">
+            <UserRound size={20} />
+          </Link>
           {/* Cart Button */}
           <Link
             href="/carrinho"
-            className="relative flex items-center gap-2.5 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
+            className="relative flex items-center gap-2.5 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-2 sm:px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
           >
             <ShoppingBag size={18} className="stroke-[2.5]" />
             <span className="hidden sm:inline text-xs font-black">Sacola</span>
