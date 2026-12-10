@@ -48,17 +48,21 @@ def read_credential(label):
 
 def credentials(register):
     path = CONFIG / "aplicativo.json"
+    client_id = None
     if not register:
         if path.exists():
             pair = json.loads(path.read_text())
-            return pair["client_id"], pair["client_secret"]
-        files = [CONFIG / "client-id", CONFIG / "client-secret"]
-        if all(f.exists() for f in files):
-            values = [f.read_text().strip() for f in files]
-            if all(values):
-                return values
-    client_id = read_credential("Client ID")
-    secret = read_credential("Client Secret")
+            client_id = pair["client_id"]
+            if client_id and pair.get("client_secret"):
+                return client_id, pair["client_secret"]
+        else:
+            files = [CONFIG / "client-id", CONFIG / "client-secret"]
+            if all(f.exists() for f in files):
+                values = [f.read_text().strip() for f in files]
+                if all(values):
+                    return values
+    client_id = client_id or read_credential("Client ID")
+    secret = read_credential(f"Client Secret do ID {client_id}")
     CONFIG.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=CONFIG, delete=False) as saved:
         json.dump({"client_id": client_id, "client_secret": secret}, saved)
