@@ -3,12 +3,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
 
 import CustomerOrders from '@/components/CustomerOrders';
 
-type Profile = { firstName: string; lastName: string; phone: string };
+type Address = { address: string; city: string; cep: string };
+type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address };
 
 const inputStyle = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
 const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
@@ -85,16 +86,23 @@ export default function AccountPage() {
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
     const digits = phone.replace(/\D/g, '');
+    const address = String(form.get('address') ?? '').trim();
+    const city = String(form.get('city') ?? '').trim();
+    const cep = String(form.get('cep') ?? '').replace(/\D/g, '');
     if (!firstName || !lastName || !/^[1-9]\d{9,10}$/.test(digits)) {
       setError('Preencha nome, sobrenome e um telefone com DDD.');
+      return;
+    }
+    if ((address || city || cep) && (address.length < 5 || city.length < 2 || !/^\d{8}$/.test(cep))) {
+      setError('Confira o endereço, a cidade/UF e o CEP com oito dígitos.');
       return;
     }
     setError('');
     setBusy(true);
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
-      const details = { firstName, lastName, phone: digits };
-      if (profile) await updateDoc(ref, details);
+      const details = { firstName, lastName, phone: digits, ...(address ? { defaultAddress: { address, city, cep } } : {}) };
+      if (profile) await updateDoc(ref, { ...details, defaultAddress: details.defaultAddress ?? deleteField() });
       else await setDoc(ref, { ...details, createdAt: serverTimestamp() });
       setProfile(details);
       setEditing(false);
@@ -130,6 +138,7 @@ export default function AccountPage() {
           <p>Olá, {profile.firstName} {profile.lastName}.</p>
           <p>{user.email}</p>
           <p>{formatCustomerPhone(profile.phone)}</p>
+          <div><p className="font-bold">Endereço padrão</p>{profile.defaultAddress ? <p>{profile.defaultAddress.address}, {profile.defaultAddress.city} — CEP {profile.defaultAddress.cep}</p> : <p className="text-neutral-300">Nenhum endereço cadastrado.</p>}</div>
           <button type="button" className={buttonStyle} onClick={() => {
             setPhone(formatCustomerPhone(profile.phone));
             setEditing(true);
@@ -143,6 +152,11 @@ export default function AccountPage() {
           <label className="block">Nome<input name="firstName" required maxLength={80} defaultValue={profile?.firstName ?? firstName} autoComplete="given-name" className={inputStyle} /></label>
           <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={profile?.lastName ?? familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
           <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" value={phone} onChange={event => setPhone(formatCustomerPhone(event.target.value))} className={inputStyle} /></label>
+          <fieldset className="space-y-3"><legend className="font-bold">Endereço padrão</legend>
+            <label className="block">Rua, número, bairro e complemento<input name="address" maxLength={240} defaultValue={profile?.defaultAddress?.address ?? ''} autoComplete="street-address" className={inputStyle} /></label>
+            <label className="block">Cidade / UF<input name="city" maxLength={120} defaultValue={profile?.defaultAddress?.city ?? ''} autoComplete="address-level2" className={inputStyle} /></label>
+            <label className="block">CEP<input name="cep" inputMode="numeric" maxLength={9} defaultValue={profile?.defaultAddress?.cep ?? ''} autoComplete="postal-code" className={inputStyle} /></label>
+          </fieldset>
           <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : profile ? 'Salvar alterações' : 'Concluir cadastro'}</button>
           {profile && <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Cancelar</button>}
         </form>

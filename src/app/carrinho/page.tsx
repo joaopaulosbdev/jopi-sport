@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
@@ -32,9 +33,21 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [savedAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
   React.useEffect(() => {
     const auth = getCustomerAuth();
-    if (auth) return onAuthStateChanged(auth, account => setSignedIn(Boolean(account?.emailVerified)));
+    if (!auth) return;
+    let generation = 0;
+    const unsubscribe = onAuthStateChanged(auth, account => {
+      const current = ++generation;
+      setSignedIn(Boolean(account?.emailVerified));
+      setSavedAddress(null);
+      if (!account?.emailVerified) return;
+      void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
+        if (current === generation) setSavedAddress(snapshot.data()?.defaultAddress ?? null);
+      }).catch(() => {});
+    });
+    return () => { generation++; unsubscribe(); };
   }, []);
   const [receipt, setReceipt] = useState('');
   const submitting = React.useRef(false);
@@ -302,6 +315,7 @@ export default function CartPage() {
               />
             </div>
 
+            {savedAddress && <button type="button" onClick={() => { setCustomerAddress(savedAddress.address); setCustomerCity(savedAddress.city); setCep(savedAddress.cep); }} className="text-sm font-bold text-[#FFD900] underline">Usar meu endereço padrão</button>}
             <div className="grid gap-3 sm:grid-cols-2">
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
               <label>CEP<input form="delivery-order" required inputMode="numeric" autoComplete="postal-code" maxLength={9} value={cep} onChange={e=>setCep(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>

@@ -125,13 +125,18 @@ service cloud.firestore {
       function validProfile(data) {
         return shortText(data.firstName, 1, 80)
           && shortText(data.lastName, 1, 100)
-          && data.phone.matches('[1-9][0-9][0-9]{8,9}');
+          && data.phone.matches('[1-9][0-9][0-9]{8,9}')
+          && (!('defaultAddress' in data) || (data.defaultAddress is map
+            && data.defaultAddress.keys().hasOnly(['address', 'city', 'cep'])
+            && shortText(data.defaultAddress.address, 5, 240)
+            && shortText(data.defaultAddress.city, 2, 120)
+            && data.defaultAddress.cep.matches('[0-9]{8}')));
       }
       allow create: if owner() && validProfile(request.resource.data)
-        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt', 'defaultAddress'])
         && request.resource.data.createdAt == request.time;
       allow update: if owner() && validProfile(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'defaultAddress']);
     }
 
     match /jopiStore/{section} {
