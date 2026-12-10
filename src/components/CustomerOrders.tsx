@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import type { OrderStatus } from '@/lib/orders';
+import { displayOrderNumber } from '@/lib/orderNumber';
 
 type CustomerOrder = { id: string; status: OrderStatus; createdAt: Timestamp };
 
@@ -33,7 +34,7 @@ export default function CustomerOrders({ uid }: { uid: string }) {
             <span>{order.createdAt.toDate().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</span>
             <strong className="text-[#FFD900]">{order.status}</strong>
           </div>
-          <p className="mt-2 break-all text-xs text-neutral-300">Pedido {order.id}</p>
+          <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
         </li>
       ))}
     </ul>

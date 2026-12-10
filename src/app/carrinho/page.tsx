@@ -1,5 +1,6 @@
 'use client';
 import CatalogPhoto from '@/components/CatalogPhoto';
+import { displayOrderNumber } from '@/lib/orderNumber';
 import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
@@ -105,7 +106,7 @@ export default function CartPage() {
   if (receipt) return <section className="max-w-xl mx-auto py-16 px-5 space-y-4">
     <h1 className="text-3xl font-black">Pedido recebido</h1>
     <p>Guarde o número para consultar sua entrega com a loja.</p>
-    <p className="font-mono text-[#FFD900] break-all">{receipt}</p>
+    <p className="font-mono text-[#FFD900] break-words">{displayOrderNumber(receipt)}</p>
     <p>O pagamento está pendente. A loja entrará em contato pelo telefone informado para combinar o pagamento e o envio.</p>
     <Link className="underline" href="/">Voltar à loja</Link>
   </section>;

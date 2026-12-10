@@ -77,9 +77,12 @@ service cloud.firestore {
       allow update: if request.resource.data.quantity is int && request.resource.data.quantity >= 0
         && ((isAdmin() && request.resource.data.keys().hasOnly(['quantity'])) || validStockUpdate(product));
     }
+    function numberedOrder(id) {
+      return id.matches('JOP-[0-9]{4}-[0-9]{4}-[0-9]{4}');
+    }
     match /orders/{id} {
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','customerUid'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','customerUid'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.address == request.resource.data.delivery.address
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.city == request.resource.data.delivery.city
@@ -102,9 +105,12 @@ service cloud.firestore {
       }
     }
     match /orderReceipts/{id} {
-      allow get: if id.matches('[a-f0-9-]{36}');
+      allow get: if id.matches('[a-f0-9-]{36}') || (numberedOrder(id) && verifiedGoogleUser());
       allow create: if !exists(orderPath(id)) && existsAfter(orderPath(id))
-        && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && ((numberedOrder(id) && request.resource.data.keys().hasOnly(['createdAt','attempt'])
+          && request.resource.data.attempt.matches('[a-f0-9-]{36}'))
+          || (id.matches('[a-f0-9-]{36}') && request.resource.data.keys().hasOnly(['createdAt'])));
     }
 
     match /filterUsage/{filter} {

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderStatus, Payment } from '@/lib/orders';
+import { displayOrderNumber } from '@/lib/orderNumber';
 
 interface Order { archived?: boolean; shippingPolicy?: 2; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
 
@@ -12,6 +13,7 @@ function OrderDetails({order}: {order:Order}) {
   const [error,setError] = useState('');
   const [saving,setSaving] = useState(false);
   const [attempt,setAttempt] = useState(0);
+  const [copyMessage, setCopyMessage] = useState('');
   useEffect(() => {
     let active = true;
     getDocsFromServer(collection(orderDatabase(),'orders',order.id,'items')).then(snap => {
@@ -28,10 +30,19 @@ function OrderDetails({order}: {order:Order}) {
   }
   const {delivery} = order;
   const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1);
-  return <div className="space-y-3 border-t p-4">
-    <p className="font-mono text-xs break-all">Pedido {order.id}</p>
-    <p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p>
+  return <div className="space-y-4 border-t border-neutral-200 p-4 text-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="rounded border border-neutral-300 px-3 py-1.5 font-medium" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(displayOrderNumber(order.id));
+          setCopyMessage('Número copiado.');
+        } catch { setCopyMessage('Selecione o número do pedido acima para copiá-lo.'); }
+      }}>Copiar número</button>
+      <span role="status" className="text-xs text-neutral-600">{copyMessage}</span>
+    </div>
+    <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
     {lines.length > 0 ? <>
+      <h3 className="font-bold">Itens do pedido</h3>
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada
         {(l.customName || l.customNumber) && <div>Personalização: {l.customName} {l.customNumber}</div>}{l.includePatch && <div>Com patch</div>}</li>)}</ul>
       <p>Subtotal {money(amounts.subtotal)} · Desconto {money(amounts.discount)}{order.coupon && ' (' + order.coupon + ')'}<br/>
@@ -57,22 +68,43 @@ export default function OrdersPanel() {
   const [error,setError] = useState(false);
   const [selected,setSelected] = useState('');
   const [showArchived,setShowArchived] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   useEffect(()=>onSnapshot(query(collection(orderDatabase(),'orders'), orderBy('createdAt','desc')), {includeMetadataChanges:true}, snap=>{
     if (snap.metadata.fromCache) return;
     setOrders(snap.docs.map(d=>({...d.data(), id:d.id} as Order)));
     setLoading(false);
   },()=>{setOrders([]);setError(true);setLoading(false);}),[]);
-  return <section className="my-6 space-y-3 text-black">
+  const term = search.trim().toLocaleLowerCase('pt-BR');
+  const compactTerm = term.replaceAll('-', '').replaceAll(' ', '');
+  const visibleOrders = orders.filter(order => {
+    if (Boolean(order.archived) !== showArchived || (statusFilter && order.status !== statusFilter)) return false;
+    return order.delivery.name.toLocaleLowerCase('pt-BR').includes(term)
+      || [order.id, displayOrderNumber(order.id)].some(value => value.toLowerCase().replaceAll('-', '').includes(compactTerm));
+  });
+  return <section className="my-6 space-y-4 text-black">
     <h2 className="text-2xl font-bold">Pedidos de pronta entrega</h2>
     <div className="flex gap-2">
       <button type="button" aria-pressed={!showArchived} onClick={() => { setShowArchived(false); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-white text-black' : 'px-3 py-2 border rounded bg-black text-white'}>Pedidos ativos</button>
       <button type="button" aria-pressed={showArchived} onClick={() => { setShowArchived(true); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-black text-white' : 'px-3 py-2 border rounded bg-white text-black'}>Arquivados</button>
     </div>
+    <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <label className="grid gap-1 text-xs font-bold">Buscar pedido
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Número do pedido ou nome do cliente" className="rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal" />
+      </label>
+      <label className="grid gap-1 text-xs font-bold">Andamento
+        <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal">
+          <option value="">Todos</option>{statuses.map(status=><option key={status}>{status}</option>)}
+        </select>
+      </label>
+    </div>
     {loading && <p>Consultando pedidos…</p>}{error && <p role="alert">Não foi possível consultar os pedidos. Reabra a aba para tentar novamente.</p>}
-    {!loading && !error && !orders.some(order => Boolean(order.archived) === showArchived) && <p>{showArchived ? 'Nenhum pedido arquivado.' : 'Nenhum pedido ativo.'}</p>}
-    {orders.filter(order => Boolean(order.archived) === showArchived).map(order=><article key={order.id} className="rounded border bg-white">
-      <button aria-expanded={selected===order.id} className="w-full p-4 flex flex-wrap justify-between gap-2 text-left" onClick={()=>setSelected(selected===order.id ? '' : order.id)}>
-        <strong>{order.delivery.name}</strong><span>{order.createdAt.toDate().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span><span>{order.status}</span>
+    {!loading && !error && !visibleOrders.length && <p>{term || statusFilter ? 'Nenhum pedido corresponde à busca.' : showArchived ? 'Nenhum pedido arquivado.' : 'Nenhum pedido ativo.'}</p>}
+    {visibleOrders.map(order=><article key={order.id} className="rounded-lg border border-neutral-300 bg-white">
+      <button aria-expanded={selected===order.id} className="w-full p-4 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-neutral-50" onClick={()=>setSelected(selected===order.id ? '' : order.id)}>
+        <span><strong className="block break-words font-mono text-sm">{displayOrderNumber(order.id)}</strong><span className="text-sm text-neutral-700">{order.delivery.name}</span></span>
+        <span className="text-xs text-neutral-600">{order.createdAt?.toDate().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold">{order.status}</span>
       </button>
       {selected===order.id && <OrderDetails order={order}/>}
     </article>)}

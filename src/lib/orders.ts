@@ -1,6 +1,7 @@
 import { collection, doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { getCustomerAuth } from './customerAuth';
 import { getFirebaseApp } from './firebase';
+import { newOrderNumber } from './orderNumber';
 import type { CartItem, Product } from '@/types';
 
 export const statuses = ['Recebido', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
@@ -56,14 +57,26 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   const bytes = new TextEncoder().encode(JSON.stringify(request));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2,'0')).join('');
   const key = 'jopi_pending_' + hash;
-  const id = localStorage.getItem(key) || crypto.randomUUID();
-  localStorage.setItem(key,id);
-  const receipt = doc(db,'orderReceipts',id);
-  if (!(await getDocFromServer(receipt)).exists()) {
+  const pending = localStorage.getItem(key);
+  const [previousId, previousAttempt] = (pending ?? '').split(':');
+  const legacy = /^[a-f0-9-]{36}$/.test(previousId);
+  const attemptId = previousAttempt || crypto.randomUUID();
+  let id = previousId || newOrderNumber();
+  for (let tries = 0; tries < 5; tries++) {
+    localStorage.setItem(key, legacy ? id : id + ':' + attemptId);
+    const matchesAttempt = await reserveOrder(id, legacy ? undefined : attemptId);
+    if (matchesAttempt) return {id, pendingKey:key};
+    id = newOrderNumber();
+  }
+  throw new Error('Não foi possível gerar o número do pedido. Tente novamente.');
+
+  async function reserveOrder(id: string, attempt: string | undefined) {
+    const receipt = doc(db,'orderReceipts',id);
     const order = doc(db,'orders',id);
     try {
-      await runTransaction(db, async transaction => {
-        if ((await transaction.get(receipt)).exists()) return;
+      return await runTransaction(db, async transaction => {
+        const prior = await transaction.get(receipt);
+        if (prior.exists()) return prior.data().attempt === attempt;
         const groups = new Map<string, number[]>();
         lines.forEach((line, index) => {
           const group = groups.get(line.productId) ?? [];
@@ -96,10 +109,14 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           delivery, payment, coupon, shippingPolicy: 2, status: 'Recebido', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
-        transaction.set(receipt,{createdAt:serverTimestamp()});
+        transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});
+        return true;
       });
     }
-    catch (error) { if (!(await getDocFromServer(receipt)).exists()) throw error; }
+    catch (error) {
+      const prior = await getDocFromServer(receipt);
+      if (!prior.exists()) throw error;
+      return prior.data().attempt === attempt;
+    }
   }
-  return {id, pendingKey:key};
 }
