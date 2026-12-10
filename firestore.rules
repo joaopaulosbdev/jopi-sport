@@ -129,9 +129,13 @@ service cloud.firestore {
           && shortText(data.lastName, 1, 100)
           && data.phone.matches('[1-9][0-9][0-9]{8,9}')
           && (!('defaultAddress' in data) || (data.defaultAddress is map
-            && data.defaultAddress.keys().hasOnly(['address', 'city', 'cep'])
+            && data.defaultAddress.keys().hasOnly(['address', 'city', 'cep', 'street', 'number', 'neighborhood', 'complement'])
             && shortText(data.defaultAddress.address, 5, 240)
             && shortText(data.defaultAddress.city, 2, 120)
+            && (!('street' in data.defaultAddress) || (shortText(data.defaultAddress.street, 1, 120)
+              && shortText(data.defaultAddress.number, 1, 30)
+              && shortText(data.defaultAddress.neighborhood, 1, 100)
+              && shortText(data.defaultAddress.complement, 0, 100)))
             && data.defaultAddress.cep.matches('[0-9]{8}')));
       }
       allow create: if owner() && validProfile(request.resource.data)

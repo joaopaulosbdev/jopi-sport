@@ -2,12 +2,15 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 
-export type Address = { address: string; city: string; cep: string };
+export type Address = { address: string; city: string; cep: string; street?: string; neighborhood?: string; number?: string; complement?: string };
 const style = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
 
 export default function AddressForm({ initial, busy, onSave, onCancel }: { initial?: Address; busy: boolean; onSave: (address: Address) => Promise<void>; onCancel?: () => void }) {
   const [cep, setCep] = useState(initial?.cep ?? '');
-  const [address, setAddress] = useState(initial?.address ?? '');
+  const [street, setStreet] = useState(initial?.street ?? initial?.address ?? '');
+  const [neighborhood, setNeighborhood] = useState(initial?.neighborhood ?? '');
+  const [number, setNumber] = useState(initial?.number ?? '');
+  const [complement, setComplement] = useState(initial?.complement ?? '');
   const [city, setCity] = useState(initial?.city ?? '');
   const [message, setMessage] = useState('');
   const request = useRef(0);
@@ -25,7 +28,8 @@ export default function AddressForm({ initial, busy, onSave, onCancel }: { initi
       const data = await response.json();
       if (sequence !== request.current) return;
       if (data.erro) { setMessage('CEP não encontrado. Confira ou preencha o endereço manualmente.'); return; }
-      setAddress([data.logradouro, data.bairro].filter(Boolean).join(', '));
+      setStreet(data.logradouro || '');
+      setNeighborhood(data.bairro || '');
       setCity([data.localidade, data.uf].filter(Boolean).join(' / '));
       setMessage('Confira os dados e acrescente número e complemento.');
     } catch {
@@ -35,9 +39,14 @@ export default function AddressForm({ initial, busy, onSave, onCancel }: { initi
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = { cep, address: address.trim(), city: city.trim() };
-    if (!/^\d{8}$/.test(data.cep) || data.address.length < 5 || data.city.length < 2) {
-      setMessage('Confira o CEP, o endereço e a cidade.');
+    const cleanStreet = street.trim();
+    const cleanNeighborhood = neighborhood.trim();
+    const cleanNumber = number.trim();
+    const cleanComplement = complement.trim();
+    const data = { cep, street: cleanStreet, neighborhood: cleanNeighborhood, number: cleanNumber, complement: cleanComplement,
+      address: [cleanStreet, cleanNumber, cleanNeighborhood, cleanComplement].filter(Boolean).join(', '), city: city.trim() };
+    if (!/^\d{8}$/.test(data.cep) || !cleanStreet || !cleanNeighborhood || !cleanNumber || data.address.length < 5 || data.address.length > 240 || data.city.length < 2) {
+      setMessage('Confira o CEP, rua, número, bairro e cidade. O endereço completo deve ter até 240 caracteres.');
       return;
     }
     await onSave(data);
@@ -46,7 +55,11 @@ export default function AddressForm({ initial, busy, onSave, onCancel }: { initi
   return <form onSubmit={submit} className="space-y-4">
     <label className="block">CEP<input required inputMode="numeric" autoComplete="postal-code" value={cep} onChange={event => void lookup(event.target.value)} maxLength={8} className={style} /></label>
     {message && <p role="status" className="text-sm text-neutral-300">{message}</p>}
-    <label className="block">Rua, número, bairro e complemento<input required minLength={5} maxLength={240} autoComplete="street-address" value={address} onChange={event => { request.current++; setAddress(event.target.value); }} className={style} /></label>
+    {initial && !initial.street && <p className="text-sm text-neutral-300">Seu endereço anterior aparece no campo Rua. Confira e distribua os dados nos campos antes de salvar.</p>}
+    <label className="block">Rua<input required maxLength={120} autoComplete="address-line1" value={street} onChange={event => { request.current++; setStreet(event.target.value); }} className={style} /></label>
+    <label className="block">Número<input required maxLength={30} placeholder="Número ou S/N" value={number} onChange={event => setNumber(event.target.value)} className={style} /></label>
+    <label className="block">Bairro<input required maxLength={100} value={neighborhood} onChange={event => { request.current++; setNeighborhood(event.target.value); }} className={style} /></label>
+    <label className="block">Complemento <span className="text-neutral-300">(opcional)</span><input maxLength={100} autoComplete="address-line2" value={complement} onChange={event => setComplement(event.target.value)} className={style} /></label>
     <label className="block">Cidade / UF<input required minLength={2} maxLength={120} autoComplete="address-level2" value={city} onChange={event => { request.current++; setCity(event.target.value); }} className={style} /></label>
     <button disabled={busy} className="rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50">{busy ? 'Salvando…' : 'Salvar endereço'}</button>
     {onCancel && <button type="button" onClick={onCancel} disabled={busy} className="ml-3 underline">Cancelar</button>}
