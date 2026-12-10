@@ -3,12 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
+import AddressForm, { type Address } from '@/components/AddressForm';
 
 import CustomerOrders from '@/components/CustomerOrders';
 
-type Address = { address: string; city: string; cep: string };
 type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address };
 
 const inputStyle = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
@@ -24,7 +24,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<'profile' | 'orders'>('profile');
+  const [tab, setTab] = useState<'profile' | 'address' | 'orders'>('profile');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function AccountPage() {
       setUser(account);
       setProfile(null);
       setEditing(false);
-      setTab('profile');
+      setTab(new URLSearchParams(window.location.search).get('endereco') === '1' ? 'address' : 'profile');
       setProfileError('');
       setLoading(Boolean(account));
       if (!account) return;
@@ -86,25 +86,18 @@ export default function AccountPage() {
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
     const digits = phone.replace(/\D/g, '');
-    const address = String(form.get('address') ?? '').trim();
-    const city = String(form.get('city') ?? '').trim();
-    const cep = String(form.get('cep') ?? '').replace(/\D/g, '');
     if (!firstName || !lastName || !/^[1-9]\d{9,10}$/.test(digits)) {
       setError('Preencha nome, sobrenome e um telefone com DDD.');
-      return;
-    }
-    if ((address || city || cep) && (address.length < 5 || city.length < 2 || !/^\d{8}$/.test(cep))) {
-      setError('Confira o endereço, a cidade/UF e o CEP com oito dígitos.');
       return;
     }
     setError('');
     setBusy(true);
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
-      const details = { firstName, lastName, phone: digits, ...(address ? { defaultAddress: { address, city, cep } } : {}) };
-      if (profile) await updateDoc(ref, { ...details, defaultAddress: details.defaultAddress ?? deleteField() });
+      const details = { firstName, lastName, phone: digits };
+      if (profile) await updateDoc(ref, details);
       else await setDoc(ref, { ...details, createdAt: serverTimestamp() });
-      setProfile(details);
+      setProfile({ ...profile, ...details });
       setEditing(false);
     } catch {
       setError('Não foi possível salvar o cadastro. Confira a conexão e tente novamente.');
@@ -113,12 +106,26 @@ export default function AccountPage() {
     }
   }
 
+  async function saveAddress(address: Address) {
+    const auth = getCustomerAuth();
+    if (!auth || !user || !profile || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await updateDoc(doc(getFirestore(auth.app), 'customers', user.uid), { defaultAddress: address });
+      setProfile({ ...profile, defaultAddress: address });
+      setEditing(false);
+    } catch { setError('Não foi possível salvar o endereço. Tente novamente.'); }
+    finally { setBusy(false); }
+  }
+
   const [firstName, ...familyNames] = (user?.displayName ?? '').trim().split(/\s+/);
   return (
     <section className="mx-auto my-10 w-full max-w-md rounded-lg border border-neutral-700 bg-[#1e2021] p-6 text-white">
       <h1 className="mb-4 text-2xl font-bold">Minha conta</h1>
       {profile && <nav aria-label="Minha conta" className="mb-4 flex gap-4 border-b border-neutral-600">
         <button type="button" className={tab === 'profile' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'profile'} disabled={busy} onClick={() => { setTab('profile'); setEditing(false); setError(''); }}>Perfil</button>
+        <button type="button" className={tab === 'address' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'address'} disabled={busy} onClick={() => { setTab('address'); setEditing(false); setError(''); }}>Endereço</button>
         <button type="button" className={tab === 'orders' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'orders'} disabled={busy} onClick={() => { setTab('orders'); setEditing(false); setError(''); }}>Pedidos</button>
       </nav>}
       {error && <p role="alert" className="mb-4 text-red-300">{error}</p>}
@@ -133,12 +140,16 @@ export default function AccountPage() {
         </div>
       ) : profile && tab === 'orders' ? (
         <CustomerOrders key={user.uid} uid={user.uid} />
+      ) : profile && tab === 'address' ? (
+        <div className="space-y-4"><h2 className="font-bold">Endereço padrão</h2>
+          {editing || !profile.defaultAddress ? <AddressForm initial={profile.defaultAddress} busy={busy} onSave={saveAddress} onCancel={profile.defaultAddress ? () => setEditing(false) : undefined} /> : <><p>{profile.defaultAddress.address}<br />{profile.defaultAddress.city}<br />CEP {profile.defaultAddress.cep}</p><button type="button" className={buttonStyle} onClick={() => setEditing(true)}>Editar endereço</button></>}
+          <Link href="/carrinho/" className="block text-[#FFD900] underline">Ir para a sacola</Link>
+        </div>
       ) : profile && !editing ? (
         <div className="space-y-3">
           <p>Olá, {profile.firstName} {profile.lastName}.</p>
           <p>{user.email}</p>
           <p>{formatCustomerPhone(profile.phone)}</p>
-          <div><p className="font-bold">Endereço padrão</p>{profile.defaultAddress ? <p>{profile.defaultAddress.address}, {profile.defaultAddress.city} — CEP {profile.defaultAddress.cep}</p> : <p className="text-neutral-300">Nenhum endereço cadastrado.</p>}</div>
           <button type="button" className={buttonStyle} onClick={() => {
             setPhone(formatCustomerPhone(profile.phone));
             setEditing(true);
@@ -152,11 +163,6 @@ export default function AccountPage() {
           <label className="block">Nome<input name="firstName" required maxLength={80} defaultValue={profile?.firstName ?? firstName} autoComplete="given-name" className={inputStyle} /></label>
           <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={profile?.lastName ?? familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
           <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" value={phone} onChange={event => setPhone(formatCustomerPhone(event.target.value))} className={inputStyle} /></label>
-          <fieldset className="space-y-3"><legend className="font-bold">Endereço padrão</legend>
-            <label className="block">Rua, número, bairro e complemento<input name="address" maxLength={240} defaultValue={profile?.defaultAddress?.address ?? ''} autoComplete="street-address" className={inputStyle} /></label>
-            <label className="block">Cidade / UF<input name="city" maxLength={120} defaultValue={profile?.defaultAddress?.city ?? ''} autoComplete="address-level2" className={inputStyle} /></label>
-            <label className="block">CEP<input name="cep" inputMode="numeric" maxLength={9} defaultValue={profile?.defaultAddress?.cep ?? ''} autoComplete="postal-code" className={inputStyle} /></label>
-          </fieldset>
           <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : profile ? 'Salvar alterações' : 'Concluir cadastro'}</button>
           {profile && <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Cancelar</button>}
         </form>

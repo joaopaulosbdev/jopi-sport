@@ -50,6 +50,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   const auth = getCustomerAuth();
   await auth?.authStateReady();
   const customerUid = auth?.currentUser?.emailVerified ? auth.currentUser.uid : undefined;
+  if (!customerUid) throw new Error('Entre na sua conta e cadastre um endereço para finalizar o pedido.');
   const db = customerUid && auth ? getFirestore(auth.app) : orderDatabase();
   const request = customerUid ? [delivery, payment, coupon, lines, customerUid] : [delivery, payment, coupon, lines];
   const bytes = new TextEncoder().encode(JSON.stringify(request));

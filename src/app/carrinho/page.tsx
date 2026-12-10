@@ -23,29 +23,28 @@ export default function CartPage() {
   const { cart: savedCart, products, stock, removeFromCart, updateQuantity, clearCart } = useStore();
 
   const [customerName, setCustomerName] = useState('');
-  const [customerCity, setCustomerCity] = useState('');
-  const [customerAddress, setCustomerAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'Pix' | 'Cartao'>('Pix');
   const [coupon, setCoupon] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
   const [phone, setPhone] = useState('');
-  const [cep, setCep] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [savedAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
+  const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   React.useEffect(() => {
     const auth = getCustomerAuth();
-    if (!auth) return;
+    if (!auth) { setSignedIn(false); setAddressStatus('error'); return; }
     let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, account => {
       const current = ++generation;
       setSignedIn(Boolean(account?.emailVerified));
       setSavedAddress(null);
-      if (!account?.emailVerified) return;
+      setAddressStatus('loading');
+      if (!account?.emailVerified) { setAddressStatus('ready'); return; }
       void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
-        if (current === generation) setSavedAddress(snapshot.data()?.defaultAddress ?? null);
-      }).catch(() => {});
+        if (current === generation) { setSavedAddress(snapshot.data()?.defaultAddress ?? null); setAddressStatus('ready'); }
+      }).catch(() => { if (current === generation) setAddressStatus('error'); });
     });
     return () => { generation++; unsubscribe(); };
   }, []);
@@ -85,8 +84,9 @@ export default function CartPage() {
     setBusy(true);
     setError('');
     try {
-      const delivery = {name:customerName.trim(), city:customerCity.trim(), address:customerAddress.trim(),
-        phone:phone.replace(/\D/g,''), cep:cep.replace(/\D/g,'')};
+      if (!signedIn || addressStatus !== 'ready' || !savedAddress) throw new Error('Entre na sua conta e cadastre um endereço padrão para continuar.');
+      const delivery = {name:customerName.trim(), city:savedAddress.city, address:savedAddress.address,
+        phone:phone.replace(/\D/g,''), cep:savedAddress.cep};
       if (delivery.name.length < 2 || delivery.city.length < 2 || delivery.address.length < 5 || !/^[0-9]{8}$/.test(delivery.cep) || !/^[0-9]{10,13}$/.test(delivery.phone))
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
@@ -292,33 +292,11 @@ export default function CartPage() {
                   className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-1">Cidade / UF</label>
-                <input
-                  type="text"
-                  placeholder="Ex: São Paulo / SP"
-                  form="delivery-order" aria-label="Cidade e estado" required minLength={2} maxLength={120} value={customerCity}
-                  onChange={(e) => setCustomerCity(e.target.value)}
-                  className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
-                />
-              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-1">Rua, número, bairro e complemento</label>
-              <input
-                type="text"
-                placeholder="Rua, número, bairro e complemento"
-                form="delivery-order" aria-label="Endereço" required minLength={5} maxLength={240} value={customerAddress}
-                onChange={(e) => setCustomerAddress(e.target.value)}
-                className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
-              />
-            </div>
-
-            {savedAddress && <button type="button" onClick={() => { setCustomerAddress(savedAddress.address); setCustomerCity(savedAddress.city); setCep(savedAddress.cep); }} className="text-sm font-bold text-[#FFD900] underline">Usar meu endereço padrão</button>}
+            {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white"><p className="font-bold">Endereço de entrega</p><p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
             <div className="grid gap-3 sm:grid-cols-2">
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
-              <label>CEP<input form="delivery-order" required inputMode="numeric" autoComplete="postal-code" maxLength={9} value={cep} onChange={e=>setCep(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
             {/* Payment Method Selector */}
             <div className="pt-2">
@@ -416,7 +394,7 @@ export default function CartPage() {
               <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={busy || exceedsStock} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
+              <button disabled={busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
             </form>
 
             {/* Security note */}
