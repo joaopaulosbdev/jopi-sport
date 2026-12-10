@@ -1,5 +1,6 @@
 """Cotação de teste executada pelo lojista em uma sessão SSH na Oracle."""
 
+import argparse
 import getpass
 import http.client
 import json
@@ -112,18 +113,27 @@ def show_rates(rates):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--token-do-painel", action="store_true",
+                        help="Solicita um token do Sandbox no terminal para testar somente a cotação.")
+    args = parser.parse_args()
     if not sys.stdin.isatty():
         raise ValueError("Execute este teste em uma sessão SSH interativa.")
     print("Sandbox | Uma camisa de 250 g | Maceió (57074-500) → São Paulo (01001-000)")
-    client_id = credential("client-id", "Client ID")
-    secret = credential("client-secret", "Client Secret")
     contact = input("E-mail de suporte cadastrado no aplicativo: ").strip()
     if not contact.isascii() or not re.fullmatch(r"[^\s@()]+@[^\s@()]+\.[^\s@()]+", contact):
         raise ValueError("Informe um e-mail de suporte válido.")
     value = input("Valor segurado usado na calculadora, em reais (ex.: 99,90): ").strip()
     if not re.fullmatch(r"[0-9]{1,7}([.,][0-9]{1,2})?", value):
         raise ValueError("Informe o valor segurado em reais, sem o símbolo R$.")
-    token = authorize(contact, client_id, secret)
+    if args.token_do_painel:
+        token = getpass.getpass("Cole o token de cotação do painel Sandbox e pressione Enter (oculto): ").strip()
+        if not token or not token.isascii() or not token.isprintable() or re.search(r"\s", token):
+            raise ValueError("Copie o token completo gerado em Permissões de Acesso do Sandbox.")
+    else:
+        client_id = credential("client-id", "Client ID")
+        secret = credential("client-secret", "Client Secret")
+        token = authorize(contact, client_id, secret)
     rates = quote(contact, token, Decimal(value.replace(",", ".")))
     if not show_rates(rates):
         raise ValueError("Nenhuma modalidade disponível. Confira os serviços habilitados no Sandbox.")
