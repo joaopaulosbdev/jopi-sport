@@ -3,9 +3,11 @@
 import getpass
 import http.client
 import json
+import os
 import re
 import secrets
 import sys
+import tempfile
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
@@ -36,11 +38,22 @@ def post(path, payload, contact, token=None):
         conn.close()
 
 
-def authorize(contact):
-    client_id = (CONFIG / "client-id").read_text().strip()
-    secret = (CONFIG / "client-secret").read_text().strip()
-    if not client_id or not secret:
-        raise ValueError("Confira os arquivos client-id e client-secret do Sandbox.")
+def credential(filename, label):
+    path = CONFIG / filename
+    value = path.read_text().strip() if path.exists() else ""
+    if value and value.isascii() and value.isprintable() and not re.search(r"\s", value):
+        return value
+    value = getpass.getpass(f"Cole o {label} ATUAL do aplicativo Sandbox e pressione Enter (oculto): ").strip()
+    if not value or not value.isascii() or not value.isprintable() or re.search(r"\s", value):
+        raise ValueError(f"{label} vazio ou inválido. Execute o teste novamente.")
+    CONFIG.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=CONFIG, delete=False) as saved:
+        saved.write(value + "\n")
+    os.replace(saved.name, path)
+    return value
+
+
+def authorize(contact, client_id, secret):
     state = secrets.token_urlsafe(32)
     params = urlencode({
         "client_id": client_id, "redirect_uri": CALLBACK, "response_type": "code",
@@ -102,13 +115,15 @@ def main():
     if not sys.stdin.isatty():
         raise ValueError("Execute este teste em uma sessão SSH interativa.")
     print("Sandbox | Uma camisa de 250 g | Maceió (57074-500) → São Paulo (01001-000)")
+    client_id = credential("client-id", "Client ID")
+    secret = credential("client-secret", "Client Secret")
     contact = input("E-mail de suporte cadastrado no aplicativo: ").strip()
     if not contact.isascii() or not re.fullmatch(r"[^\s@()]+@[^\s@()]+\.[^\s@()]+", contact):
         raise ValueError("Informe um e-mail de suporte válido.")
     value = input("Valor segurado usado na calculadora, em reais (ex.: 99,90): ").strip()
     if not re.fullmatch(r"[0-9]{1,7}([.,][0-9]{1,2})?", value):
         raise ValueError("Informe o valor segurado em reais, sem o símbolo R$.")
-    token = authorize(contact)
+    token = authorize(contact, client_id, secret)
     rates = quote(contact, token, Decimal(value.replace(",", ".")))
     if not show_rates(rates):
         raise ValueError("Nenhuma modalidade disponível. Confira os serviços habilitados no Sandbox.")
