@@ -1,6 +1,7 @@
 'use client';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
+import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
 import { productUrl } from '@/utils/productUrl';
@@ -17,6 +18,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { addToCart, stock, cart, storeConfig } = useStore();
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes?.[0] || 'M');
   const [added, setAdded] = useState(false);
+  const [stockWarning, setStockWarning] = useState('');
   const [failedImage, setFailedImage] = useState('');
 
   const discount = product.originalPrice
@@ -26,6 +28,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleQuickAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const available = stock[product.id] ?? 0;
+    const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
+    if (inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
+    setStockWarning('');
     addToCart({
       product,
       size: selectedSize,
@@ -162,7 +168,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="p-4 pt-0 grid gap-2">
         {product.isReadyDelivery && product.inStock ? <button
           onClick={handleQuickAddToCart}
-                disabled={cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0) >= stock[product.id]}
+          disabled={(stock[product.id] ?? 0) <= 0}
           className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
             added
               ? 'bg-emerald-500 text-white'
@@ -187,6 +193,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <MessageCircle size={14} className="text-[#FFD900]" />
           <span>Encomendar pelo WhatsApp</span>
         </button>}
+        {stockWarning && <p role="status" className="text-xs leading-relaxed text-[#FFD900]">{stockWarning}</p>}
       </div>
 
     </div>

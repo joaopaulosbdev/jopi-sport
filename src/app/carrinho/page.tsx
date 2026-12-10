@@ -1,5 +1,6 @@
 'use client';
 import CatalogPhoto from '@/components/CatalogPhoto';
+import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
 import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
@@ -29,6 +30,7 @@ export default function CartPage() {
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stockWarning, setStockWarning] = useState<{ productId: string; message: string } | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [savedAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
   const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -246,7 +248,7 @@ export default function CartPage() {
                 <div className="flex items-center justify-between pt-3 border-t border-[#333537]/50 mt-3">
                   <div className="flex items-center border border-[#333537] bg-[#0c0e10]">
                     <button
-                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                      onClick={() => { setStockWarning(null); updateQuantity(item.id, item.quantity - 1); }}
                       className="w-8 h-8 flex items-center justify-center text-[#c6c9ac] hover:text-white"
                     >
                       <Minus size={13} />
@@ -255,8 +257,13 @@ export default function CartPage() {
                       {item.quantity}
                     </span>
                     <button
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      disabled={cart.filter(line => line.product.id === item.product.id).reduce((total, line) => total + line.quantity, 0) >= (stock[item.product.id] ?? 0)}
+                      onClick={() => {
+                        const available = stock[item.product.id] ?? 0;
+                        const inCart = cart.filter(line => line.product.id === item.product.id).reduce((total, line) => total + line.quantity, 0);
+                        if (inCart >= available) { setStockWarning({ productId: item.product.id, message: stockLimitMessage(available) }); return; }
+                        setStockWarning(null);
+                        updateQuantity(item.id, item.quantity + 1);
+                      }}
                       className="w-8 h-8 flex items-center justify-center text-[#c6c9ac] hover:text-white"
                     >
                       <Plus size={13} />
@@ -269,6 +276,7 @@ export default function CartPage() {
                     </span>
                   </div>
                 </div>
+                {stockWarning?.productId === item.product.id && <p role="status" className="mt-2 text-xs text-[#FFD900]">{stockWarning.message}</p>}
 
               </div>
             </div>

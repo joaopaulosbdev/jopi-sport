@@ -1,4 +1,5 @@
 'use client';
+import { stockLimitMessage } from '@/lib/stockMessage';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 
@@ -25,6 +26,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const product = products.find((p) => p.id === id);
 
   const [chosenSize, setSelectedSize] = useState('');
+  const [stockWarning, setStockWarning] = useState('');
   const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : product?.sizes[0] || '';
   const [customName, setCustomName] = useState('');
   const [customNumber, setCustomNumber] = useState('');
@@ -65,6 +67,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const totalPrice = product.price + customizationFee + patchFee;
 
   const handleAddToCart = () => {
+    const available = stock[product.id] ?? 0;
+    const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
+    if (inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
+    setStockWarning('');
     addToCart({
       product,
       size: selectedSize,
@@ -335,7 +341,6 @@ export default function ProductDetailPage({ id }: {id:string}) {
             <div className="space-y-3 pt-2">
               {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? <button
                 onClick={handleAddToCart}
-                disabled={cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0) >= stock[product.id]}
                 className={`w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
                   added
                     ? 'bg-emerald-500 text-white'
@@ -360,6 +365,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 <MessageCircle size={18} className="text-[#FFD900]" />
                 <span>Encomendar pelo WhatsApp</span>
         </button>}
+              {stockWarning && <p role="status" className="text-sm text-[#FFD900]">{stockWarning}</p>}
             </div>
 
             {/* Guarantees */}
