@@ -39,19 +39,31 @@ def post(path, payload, contact, token=None):
         conn.close()
 
 
-def credential(filename, label):
-    path = CONFIG / filename
-    value = path.read_text().strip() if path.exists() else ""
-    if value and value.isascii() and value.isprintable() and not re.search(r"\s", value):
-        return value
+def read_credential(label):
     value = getpass.getpass(f"Cole o {label} ATUAL do aplicativo Sandbox e pressione Enter (oculto): ").strip()
     if not value or not value.isascii() or not value.isprintable() or re.search(r"\s", value):
         raise ValueError(f"{label} vazio ou inválido. Execute o teste novamente.")
+    return value
+
+
+def credentials(register):
+    path = CONFIG / "aplicativo.json"
+    if not register:
+        if path.exists():
+            pair = json.loads(path.read_text())
+            return pair["client_id"], pair["client_secret"]
+        files = [CONFIG / "client-id", CONFIG / "client-secret"]
+        if all(f.exists() for f in files):
+            values = [f.read_text().strip() for f in files]
+            if all(values):
+                return values
+    client_id = read_credential("Client ID")
+    secret = read_credential("Client Secret")
     CONFIG.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=CONFIG, delete=False) as saved:
-        saved.write(value + "\n")
+        json.dump({"client_id": client_id, "client_secret": secret}, saved)
     os.replace(saved.name, path)
-    return value
+    return client_id, secret
 
 
 def authorize(contact, client_id, secret):
@@ -61,7 +73,10 @@ def authorize(contact, client_id, secret):
         "scope": "shipping-calculate", "state": state,
     })
     print(f"Abra este link no navegador e autorize a cotação:\nhttps://{HOST}/oauth/authorize?{params}")
-    receipt = json.loads(getpass.getpass("Cole o retorno do Firebase aqui e pressione Enter (ele fica oculto): "))
+    reply = getpass.getpass("Ao ver a página da Jopi Sport, copie o retorno e cole aqui. Se o Sandbox der erro, pressione Enter para encerrar: ")
+    if not reply.strip():
+        raise ValueError("Autorização encerrada antes da troca de credenciais.")
+    receipt = json.loads(reply)
     if not isinstance(receipt, dict) or receipt.get("state") != state:
         raise ValueError("Este retorno não corresponde à sessão atual. Inicie o teste novamente.")
     code = receipt.get("code")
@@ -114,26 +129,20 @@ def show_rates(rates):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--token-do-painel", action="store_true",
-                        help="Solicita um token do Sandbox no terminal para testar somente a cotação.")
+    parser.add_argument("--recadastrar", action="store_true",
+                        help="Salva o Client ID e o Client Secret informados nesta sessão.")
     args = parser.parse_args()
     if not sys.stdin.isatty():
         raise ValueError("Execute este teste em uma sessão SSH interativa.")
     print("Sandbox | Uma camisa de 250 g | Maceió (57074-500) → São Paulo (01001-000)")
-    contact = input("E-mail de suporte cadastrado no aplicativo: ").strip()
+    client_id, secret = credentials(args.recadastrar)
+    contact = input("E-mail de suporte [jopisportshop@gmail.com]: ").strip() or "jopisportshop@gmail.com"
     if not contact.isascii() or not re.fullmatch(r"[^\s@()]+@[^\s@()]+\.[^\s@()]+", contact):
         raise ValueError("Informe um e-mail de suporte válido.")
+    token = authorize(contact, client_id, secret)
     value = input("Valor segurado usado na calculadora, em reais (ex.: 99,90): ").strip()
     if not re.fullmatch(r"[0-9]{1,7}([.,][0-9]{1,2})?", value):
         raise ValueError("Informe o valor segurado em reais, sem o símbolo R$.")
-    if args.token_do_painel:
-        token = getpass.getpass("Cole o token de cotação do painel Sandbox e pressione Enter (oculto): ").strip()
-        if not token or not token.isascii() or not token.isprintable() or re.search(r"\s", token):
-            raise ValueError("Copie o token completo gerado em Permissões de Acesso do Sandbox.")
-    else:
-        client_id = credential("client-id", "Client ID")
-        secret = credential("client-secret", "Client Secret")
-        token = authorize(contact, client_id, secret)
     rates = quote(contact, token, Decimal(value.replace(",", ".")))
     if not show_rates(rates):
         raise ValueError("Nenhuma modalidade disponível. Confira os serviços habilitados no Sandbox.")
