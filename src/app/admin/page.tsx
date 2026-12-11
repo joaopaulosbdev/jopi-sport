@@ -457,10 +457,10 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={() => setActiveTab('categories')}
-            className={`pb-3 px-4 text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
+            className={`py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
               activeTab === 'categories'
                 ? 'border-black text-black'
-                : 'border-transparent text-neutral-500 hover:text-black'
+                : 'border-transparent hover:bg-[#ffe64d]'
             }`}
           >
             <Trophy size={16} />
@@ -469,10 +469,10 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={() => setActiveTab('settings')}
-            className={`pb-3 px-4 text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
+            className={`py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
               activeTab === 'settings'
                 ? 'border-black text-black'
-                : 'border-transparent text-neutral-500 hover:text-black'
+                : 'border-transparent hover:bg-[#ffe64d]'
             }`}
           >
             <Settings size={16} />
