@@ -82,8 +82,17 @@ def confirm(order_id, data):
     result = request(API+"/payment_check",{"X-Api-Key":KEY},lookup)
     if result.get("success") is not True or result.get("paid") is not True or result.get("amount") != row[0] or result.get("paid_amount",0) < row[0] or result.get("capture_method") != row[1]:
         raise ValueError("Pagamento sem confirmação.")
-    request(BASE+"/orders/"+order_id+"?updateMask.fieldPaths=paymentState&currentDocument.exists=true",
-            {"Authorization":"Bearer "+bearer()}, {"fields":{"paymentState":{"stringValue":"Pago"}}},"PATCH")
+    url = BASE+"/orders/"+order_id+"?currentDocument.exists=true&updateMask.fieldPaths=paymentState"
+    headers = {"Authorization":"Bearer "+bearer()}
+    paid = {"stringValue":"Pago"}
+    try:
+        request(url+"&updateMask.fieldPaths=status", headers,
+                {"fields":{"paymentState":paid,"status":paid}}, "PATCH")
+    except HTTPError as error:
+        if error.code != 403:
+            raise
+        # As regras preservam um andamento posterior, inclusive em avisos repetidos.
+        request(url, headers, {"fields":{"paymentState":paid}}, "PATCH")
     return {"success":True}
 
 

@@ -123,9 +123,13 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'custom'
         && resource.data.paymentState in ['Aguardando pagamento','Pago']
         && request.resource.data.paymentState == 'Pago'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState'])
+          || (resource.data.status in ['Processando','Recebido']
+            && request.resource.data.status == 'Pago'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState','status'])));
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived','trackingCode'])
-        && request.resource.data.status in ['Processando','Recebido','Em separação','Enviado','Entregue','Cancelado']
+        && request.resource.data.status in ['Processando','Recebido','Pago','Em separação','Enviado','Entregue','Cancelado']
+        && (request.resource.data.status != 'Pago' || resource.data.get('paymentState','') == 'Pago')
         && request.resource.data.get('trackingCode','').matches('([A-Z]{2}[0-9]{9}[A-Z]{2})?')
         && request.resource.data.get('archived', false) is bool;
 

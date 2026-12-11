@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
-import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
+import { orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
@@ -71,7 +71,7 @@ function OrderDetails({order}: {order:Order}) {
       <p role="status">{notice}</p>
     </form>}
     <label>Andamento <select className="border border-neutral-400 bg-white text-black p-2 rounded" value={order.status} disabled={saving} onChange={e=>changeStatus(e.target.value as OrderStatus)}>
-      {statuses.map(status=><option className="bg-white text-black" key={status}>{status}</option>)}</select></label>
+      {statuses.map(status=><option className="bg-white text-black" key={status} disabled={status === 'Pago' && order.paymentState !== 'Pago'}>{status}</option>)}</select></label>
     <button type="button" disabled={saving} className="ml-3 border border-neutral-400 rounded px-3 py-2 disabled:opacity-50" onClick={async () => {
       setSaving(true);
       setError('');
@@ -93,7 +93,7 @@ export default function OrdersPanel() {
   const [statusFilter, setStatusFilter] = useState('');
   useEffect(()=>onSnapshot(query(collection(orderDatabase(),'orders'), orderBy('createdAt','desc')), {includeMetadataChanges:true}, snap=>{
     if (snap.metadata.fromCache) return;
-    setOrders(snap.docs.map(d=>({...d.data(), status:d.data().status === 'Recebido' ? 'Processando' : d.data().status, id:d.id} as Order)));
+    setOrders(snap.docs.map(d=>({...d.data(), status:orderProgress(d.data().status, d.data().paymentState), id:d.id} as Order)));
     setLoading(false);
   },()=>{setOrders([]);setError(true);setLoading(false);}),[]);
   const term = search.trim().toLocaleLowerCase('pt-BR');

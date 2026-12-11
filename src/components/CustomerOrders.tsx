@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
-import { money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import { orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { paymentLink } from '@/lib/paymentLink';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
@@ -47,7 +47,7 @@ export default function CustomerOrders({ uid }: { uid: string }) {
     const ownOrders = query(collection(getFirestore(auth.app), 'orders'), where('customerUid', '==', uid));
     return onSnapshot(ownOrders, { includeMetadataChanges: true }, snapshot => {
       if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
-      setOrders(snapshot.docs.map(order => ({ ...order.data(), status:order.data().status === 'Recebido' ? 'Processando' : order.data().status, id: order.id } as CustomerOrder))
+      setOrders(snapshot.docs.map(order => ({ ...order.data(), status:orderProgress(order.data().status, order.data().paymentState), id: order.id } as CustomerOrder))
         .sort((first, second) => second.createdAt.toMillis() - first.createdAt.toMillis()));
     }, () => setError(true));
   }, [uid]);

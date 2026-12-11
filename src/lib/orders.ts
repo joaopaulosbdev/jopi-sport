@@ -4,8 +4,15 @@ import { getFirebaseApp } from './firebase';
 import { newOrderNumber } from './orderNumber';
 import type { CartItem, Product } from '@/types';
 
-export const statuses = ['Processando', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
+export const statuses = ['Processando', 'Pago', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
 export type OrderStatus = typeof statuses[number];
+
+export function orderProgress(status: OrderStatus | 'Recebido', paymentState?: string): OrderStatus {
+  if (status === 'Recebido' || status === 'Processando') {
+    return paymentState === 'Pago' ? 'Pago' : 'Processando';
+  }
+  return status;
+}
 export type Payment = 'Pix' | 'Cartao';
 export interface OrderShipping { name: string; cents: number; days: number | null }
 export interface Delivery { name: string; phone: string; city: string; address: string; cep: string }
