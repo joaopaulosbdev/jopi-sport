@@ -15,7 +15,7 @@ export function orderProgress(status: OrderStatus | 'Recebido', paymentState?: s
 }
 export type Payment = 'Pix' | 'Cartao';
 export interface OrderShipping { name: string; cents: number; days: number | null }
-export interface Delivery { name: string; phone: string; city: string; address: string; cep: string }
+export interface Delivery { cpf?: string; name: string; phone: string; city: string; address: string; cep: string }
 export interface OrderLine {
   catalogIndex: number; productId: string; name: string; size: string; quantity: number;
   unitCents: number; customName: string; customNumber: string; includePatch: boolean;
@@ -54,7 +54,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
   });
 }
 
-export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string, shipping: OrderShipping) {
+export async function placeOrder(lines: OrderLine[], delivery: Delivery & {cpf: string}, payment: Payment, coupon: string, shipping: OrderShipping) {
   if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
   const auth = getCustomerAuth();
   await auth?.authStateReady();

@@ -1,4 +1,5 @@
 'use client';
+import { formatCpf, validCpf } from '@/lib/cpf';
 import { paymentLink } from '@/lib/paymentLink';
 import { shippingPreview, fetchShippingOptions, useShippingOptions } from '@/lib/shippingPreview';
 import CatalogPhoto from '@/components/CatalogPhoto';
@@ -30,6 +31,7 @@ export default function CartPage() {
   const [paymentMethod, setPaymentMethod] = useState<'Pix' | 'Cartao'>('Pix');
   const [coupon, setCoupon] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
+  const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -93,8 +95,10 @@ export default function CartPage() {
     setError('');
     try {
       if (!signedIn || addressStatus !== 'ready' || !savedAddress) throw new Error('Entre na sua conta e cadastre um endereço padrão para continuar.');
+      const cpfDigits = cpf.replace(/\D/g, '');
+      if (!validCpf(cpfDigits)) throw new Error('Confira o CPF do destinatário.');
       const delivery = {name:customerName.trim(), city:savedAddress.city, address:savedAddress.address,
-        phone:phone.replace(/\D/g,''), cep:savedAddress.cep};
+        cpf:cpfDigits, phone:phone.replace(/\D/g,''), cep:savedAddress.cep};
       if (delivery.name.length < 2 || delivery.city.length < 2 || delivery.address.length < 5 || !/^[0-9]{8}$/.test(delivery.cep) || !/^[0-9]{10,13}$/.test(delivery.phone))
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
@@ -320,6 +324,7 @@ export default function CartPage() {
 
             {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white"><p className="font-bold">Endereço de entrega</p><p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
             <div className="grid gap-3 sm:grid-cols-2">
+              <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
             {(shippingPreview || savedAddress) && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">

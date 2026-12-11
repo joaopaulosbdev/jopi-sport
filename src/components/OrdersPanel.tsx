@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
+import { formatCpf } from '@/lib/cpf';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
 interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
@@ -43,7 +44,7 @@ function OrderDetails({order}: {order:Order}) {
       <span role="status" className="text-xs text-neutral-600">{copyMessage}</span>
     </div>
     {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && Date.now() >= order.createdAt.toMillis() + 3600000 && ' · Prazo encerrado. Confira a venda na InfinitePay antes de liberar o estoque.'}</p>}
-    <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
+    <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}{delivery.cpf && <><br/>CPF do destinatário · {formatCpf(delivery.cpf)}</>}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
     {lines.length > 0 ? <>
       <h3 className="font-bold">Itens do pedido</h3>
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada

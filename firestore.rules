@@ -19,7 +19,8 @@ service cloud.firestore {
       return value is string && value.size() >= min && value.size() <= max;
     }
     function validDelivery(d) {
-      return d.keys().hasOnly(['name','phone','city','address','cep'])
+      return d.keys().hasOnly(['name','phone','city','address','cep','cpf'])
+        && d.cpf.matches('[0-9]{11}')
         && shortText(d.name,2,120) && shortText(d.city,2,120)
         && shortText(d.address,5,240) && d.cep.matches('[0-9]{8}')
         && d.phone.matches('[0-9]{10,13}');
