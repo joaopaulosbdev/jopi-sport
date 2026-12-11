@@ -37,7 +37,10 @@ export default function CartPage() {
   const [error, setError] = useState('');
   const [stockWarning, setStockWarning] = useState<{ productId: string; message: string } | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [savedAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
+  const [defaultAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
+  const [secondaryAddress,setSecondaryAddress] = useState<typeof defaultAddress>(null);
+  const [useSecondary,setUseSecondary] = useState(false);
+  const savedAddress = useSecondary ? secondaryAddress : defaultAddress;
   const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   React.useEffect(() => {
     const auth = getCustomerAuth();
@@ -46,11 +49,11 @@ export default function CartPage() {
     const unsubscribe = onAuthStateChanged(auth, account => {
       const current = ++generation;
       setSignedIn(Boolean(account?.emailVerified));
-      setSavedAddress(null);
+      setSavedAddress(null); setSecondaryAddress(null); setUseSecondary(false); setCpf('');
       setAddressStatus('loading');
       if (!account?.emailVerified) { setAddressStatus('ready'); return; }
       void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
-        if (current === generation) { setSavedAddress(snapshot.data()?.defaultAddress ?? null); setAddressStatus('ready'); }
+        if (current === generation) { setSavedAddress(snapshot.data()?.defaultAddress ?? null); setSecondaryAddress(snapshot.data()?.secondaryAddress ?? null); setAddressStatus('ready'); }
       }).catch(() => { if (current === generation) setAddressStatus('error'); });
     });
     return () => { generation++; unsubscribe(); };
@@ -71,6 +74,7 @@ export default function CartPage() {
   const [testCep, setTestCep] = useState<string | null>(null);
   const cep = testCep ?? savedAddress?.cep ?? '';
   const freight = useShippingOptions(cep, amounts.quantity);
+  const localDelivery = freight.selected?.name === 'Entrega local em Maceió';
   const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
   const freeShippingReached = amounts.freeShipping || freight.selected?.cents === 0;
   const progressPercent = freeShippingReached ? 100 : Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
@@ -96,9 +100,9 @@ export default function CartPage() {
     try {
       if (!signedIn || addressStatus !== 'ready' || !savedAddress) throw new Error('Entre na sua conta e cadastre um endereço padrão para continuar.');
       const cpfDigits = cpf.replace(/\D/g, '');
-      if (!validCpf(cpfDigits)) throw new Error('Confira o CPF do destinatário.');
+      if (!localDelivery && !validCpf(cpfDigits)) throw new Error('Confira o CPF do destinatário.');
       const delivery = {name:customerName.trim(), city:savedAddress.city, address:savedAddress.address,
-        cpf:cpfDigits, phone:phone.replace(/\D/g,''), cep:savedAddress.cep};
+        ...(localDelivery ? {} : {cpf:cpfDigits}), phone:phone.replace(/\D/g,''), cep:savedAddress.cep};
       if (delivery.name.length < 2 || delivery.city.length < 2 || delivery.address.length < 5 || !/^[0-9]{8}$/.test(delivery.cep) || !/^[0-9]{10,13}$/.test(delivery.phone))
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
@@ -322,9 +326,12 @@ export default function CartPage() {
               </div>
             </div>
 
-            {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white"><p className="font-bold">Endereço de entrega</p><p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
+            {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white">{secondaryAddress && defaultAddress ? <label className="block font-bold">Endereço de entrega
+                <select className="block w-full rounded bg-black p-2 text-white" value={useSecondary ? 'secondary' : 'default'} disabled={busy} onChange={e=>setUseSecondary(e.target.value === 'secondary')}>
+                  <option value="default">Padrão · {defaultAddress.address}</option><option value="secondary">Secundário · {secondaryAddress.address}</option>
+                </select></label> : <p className="font-bold">Endereço de entrega</p>}<p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>
+              {freight.selected && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
             {(shippingPreview || savedAddress) && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">

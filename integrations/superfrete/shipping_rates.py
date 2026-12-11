@@ -30,10 +30,10 @@ def quote(cep, quantity, token, *, production=False):
         raise ValueError("Informe os oito dígitos do CEP.")
     if type(quantity) is not int or not 1 <= quantity <= 594:
         raise ValueError("Quantidade inválida.")
-    if quantity >= 4:
-        return [{"name": "Frete grátis", "cents": 0, "days": None}]
     if is_local(cep):
         return [{"name": "Entrega local em Maceió", "cents": 0, "days": None}]
+    if quantity >= 4:
+        return [{"name": "Frete grátis", "cents": 0, "days": None}]
     host = "api.superfrete.com" if production else "sandbox.superfrete.com"
     rows = fetch_json(f"https://{host}/api/v0/calculator", {
         "from": {"postal_code": "57074500"}, "to": {"postal_code": cep},

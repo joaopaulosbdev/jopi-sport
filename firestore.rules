@@ -18,9 +18,17 @@ service cloud.firestore {
     function shortText(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
     }
+    function matchesAddress(d, a) {
+      return a is map && a.address == d.address && a.city == d.city && a.cep == d.cep;
+    }
+    function matchesCustomerAddress(d) {
+      let profile = get(/databases/$(database)/documents/customers/$(request.auth.uid)).data;
+      return matchesAddress(d,profile.get('defaultAddress',null))
+        || matchesAddress(d,profile.get('secondaryAddress',null));
+    }
     function validDelivery(d) {
       return d.keys().hasOnly(['name','phone','city','address','cep','cpf'])
-        && d.cpf.matches('[0-9]{11}')
+        && ((request.resource.data.shipping.name == 'Entrega local em Maceió' && !('cpf' in d)) || d.get('cpf','').matches('[0-9]{11}'))
         && shortText(d.name,2,120) && shortText(d.city,2,120)
         && shortText(d.address,5,240) && d.cep.matches('[0-9]{8}')
         && d.phone.matches('[0-9]{10,13}');
@@ -110,9 +118,7 @@ service cloud.firestore {
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
       allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
-        && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.address == request.resource.data.delivery.address
-        && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.city == request.resource.data.delivery.city
-        && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.cep == request.resource.data.delivery.cep
+        && matchesCustomerAddress(request.resource.data.delivery)
         && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
@@ -171,21 +177,25 @@ service cloud.firestore {
         return shortText(data.firstName, 1, 80)
           && shortText(data.lastName, 1, 100)
           && data.phone.matches('[1-9][0-9][0-9]{8,9}')
-          && (!('defaultAddress' in data) || (data.defaultAddress is map
-            && data.defaultAddress.keys().hasOnly(['address', 'city', 'cep', 'street', 'number', 'neighborhood', 'complement'])
-            && shortText(data.defaultAddress.address, 5, 240)
-            && shortText(data.defaultAddress.city, 2, 120)
-            && (!('street' in data.defaultAddress) || (shortText(data.defaultAddress.street, 1, 120)
-              && shortText(data.defaultAddress.number, 1, 30)
-              && shortText(data.defaultAddress.neighborhood, 1, 100)
-              && shortText(data.defaultAddress.complement, 0, 100)))
-            && data.defaultAddress.cep.matches('[0-9]{8}')));
+          && (!('defaultAddress' in data) || validAddress(data.defaultAddress))
+          && (!('secondaryAddress' in data) || ('defaultAddress' in data && validAddress(data.secondaryAddress)));
+      }
+      function validAddress(a) {
+        return a is map
+            && a.keys().hasOnly(['address', 'city', 'cep', 'street', 'number', 'neighborhood', 'complement'])
+            && shortText(a.address, 5, 240)
+            && shortText(a.city, 2, 120)
+            && (!('street' in a) || (shortText(a.street, 1, 120)
+              && shortText(a.number, 1, 30)
+              && shortText(a.neighborhood, 1, 100)
+              && shortText(a.complement, 0, 100)))
+            && a.cep.matches('[0-9]{8}');
       }
       allow create: if owner() && validProfile(request.resource.data)
-        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt', 'defaultAddress'])
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'phone', 'createdAt', 'defaultAddress','secondaryAddress'])
         && request.resource.data.createdAt == request.time;
       allow update: if owner() && validProfile(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'defaultAddress']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'defaultAddress','secondaryAddress']);
     }
 
     match /jopiStore/{section} {

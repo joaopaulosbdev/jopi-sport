@@ -54,7 +54,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
   });
 }
 
-export async function placeOrder(lines: OrderLine[], delivery: Delivery & {cpf: string}, payment: Payment, coupon: string, shipping: OrderShipping) {
+export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string, shipping: OrderShipping) {
   if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
   const auth = getCustomerAuth();
   await auth?.authStateReady();

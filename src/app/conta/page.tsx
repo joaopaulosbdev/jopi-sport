@@ -9,7 +9,7 @@ import AddressForm, { type Address } from '@/components/AddressForm';
 
 import CustomerOrders from '@/components/CustomerOrders';
 
-type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address };
+type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address; secondaryAddress?: Address };
 
 const inputStyle = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
 const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
@@ -23,6 +23,7 @@ export default function AccountPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
+  const [addressSlot,setAddressSlot] = useState<'defaultAddress' | 'secondaryAddress'>('defaultAddress');
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<'profile' | 'address' | 'orders'>('profile');
   const [attempt, setAttempt] = useState(0);
@@ -33,6 +34,7 @@ export default function AccountPage() {
     let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, account => {
       const current = ++generation;
+      setAddressSlot('defaultAddress');
       setUser(account);
       setProfile(null);
       setEditing(false);
@@ -113,8 +115,8 @@ export default function AccountPage() {
     setBusy(true);
     setError('');
     try {
-      await updateDoc(doc(getFirestore(auth.app), 'customers', user.uid), { defaultAddress: address });
-      setProfile({ ...profile, defaultAddress: address });
+      await updateDoc(doc(getFirestore(auth.app), 'customers', user.uid), { [addressSlot]: address });
+      setProfile({ ...profile, [addressSlot]: address });
       setEditing(false);
     } catch { setError('Não foi possível salvar o endereço. Tente novamente.'); }
     finally { setBusy(false); }
@@ -126,7 +128,7 @@ export default function AccountPage() {
       <h1 className="mb-4 text-2xl font-bold">Minha conta</h1>
       {profile && <nav aria-label="Minha conta" className="mb-4 flex gap-4 border-b border-neutral-600">
         <button type="button" className={tab === 'profile' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'profile'} disabled={busy} onClick={() => { setTab('profile'); setEditing(false); setError(''); }}>Perfil</button>
-        <button type="button" className={tab === 'address' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'address'} disabled={busy} onClick={() => { setTab('address'); setEditing(false); setError(''); }}>Endereço</button>
+        <button type="button" className={tab === 'address' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'address'} disabled={busy} onClick={() => { setTab('address'); setEditing(false); setError(''); }}>Endereços</button>
         <button type="button" className={tab === 'orders' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'orders'} disabled={busy} onClick={() => { setTab('orders'); setEditing(false); setError(''); }}>Pedidos</button>
       </nav>}
       {error && <p role="alert" className="mb-4 text-red-300">{error}</p>}
@@ -142,9 +144,17 @@ export default function AccountPage() {
       ) : profile && tab === 'orders' ? (
         <CustomerOrders key={user.uid} uid={user.uid} />
       ) : profile && tab === 'address' ? (
-        <div className="space-y-4"><h2 className="font-bold">Endereço padrão</h2>
-          {editing || !profile.defaultAddress ? <AddressForm initial={profile.defaultAddress} busy={busy} onSave={saveAddress} onCancel={profile.defaultAddress ? () => setEditing(false) : undefined} /> : <><p>{profile.defaultAddress.address}<br />{profile.defaultAddress.city}<br />CEP {profile.defaultAddress.cep}</p><button type="button" className={buttonStyle} onClick={() => setEditing(true)}>Editar endereço</button></>}
-          <Link href="/carrinho/" className="block text-[#FFD900] underline">Ir para a sacola</Link>
+        <div className="space-y-4">{(['defaultAddress','secondaryAddress'] as const).map(slot => {
+          if (slot === 'secondaryAddress' && !profile.defaultAddress) return null;
+          const address = profile[slot];
+          return <section key={slot} className="space-y-2">
+            <h2 className="font-bold">{slot === 'defaultAddress' ? 'Endereço padrão' : 'Endereço secundário'}</h2>
+            {(editing && addressSlot === slot) || (!profile.defaultAddress && slot === 'defaultAddress') ?
+              <AddressForm initial={address} busy={busy} onSave={saveAddress} onCancel={profile.defaultAddress ? () => setEditing(false) : undefined}/> :
+              <>{address && <p>{address.address}<br/>{address.city} · CEP {address.cep}</p>}
+              <button type="button" disabled={busy} className={buttonStyle} onClick={()=>{setAddressSlot(slot);setEditing(true);setError('');}}>{address ? 'Editar endereço' : 'Adicionar endereço secundário'}</button></>}
+          </section>;
+        })}          <Link href="/carrinho/" className="block text-[#FFD900] underline">Ir para a sacola</Link>
         </div>
       ) : profile && !editing ? (
         <div className="space-y-3">
