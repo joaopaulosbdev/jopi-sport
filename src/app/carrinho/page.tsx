@@ -1,4 +1,5 @@
 'use client';
+import { paymentLink } from '@/lib/paymentLink';
 import { shippingPreview, fetchShippingOptions, useShippingOptions } from '@/lib/shippingPreview';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { displayOrderNumber } from '@/lib/orderNumber';
@@ -106,10 +107,12 @@ export default function CartPage() {
         throw new Error('A cotação mudou. Confira a entrega e o novo total antes de confirmar.');
       }
       const result = await placeOrder(lines, delivery, paymentMethod, couponApplied ? 'JOPI10' : '', selected);
+
       clearCart();
       localStorage.removeItem('jopi_cart');
       setReceipt(result.id);
       localStorage.removeItem(result.pendingKey);
+      window.location.assign(await paymentLink(result.id));
     } catch (err) {
       setError(err instanceof Error && !('code' in err) ? err.message : 'O pedido não foi confirmado. Confira a conexão, os preços e a disponibilidade e tente novamente.');
     } finally { submitting.current = false; setBusy(false); }
@@ -119,8 +122,8 @@ export default function CartPage() {
     <h1 className="text-3xl font-black">Pedido recebido</h1>
     <p>Guarde o número para consultar sua entrega com a loja.</p>
     <p className="font-mono text-[#FFD900] break-words">{displayOrderNumber(receipt)}</p>
-    <p>O pagamento está pendente. A loja entrará em contato pelo telefone informado para combinar o pagamento e o envio.</p>
-    <Link className="underline" href="/">Voltar à loja</Link>
+    <p>Acompanhe o pagamento em Minha conta → Pedidos.</p>
+    <Link className="underline" href="/conta/?pedidos=1">Ver pedido e continuar pagamento</Link>
   </section>;
 
   if (cart.length === 0) {
@@ -430,10 +433,10 @@ export default function CartPage() {
 
             <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
               {signedIn === false && <p className="text-sm"><Link className="text-[#FFD900] underline" href="/conta/">Entre com Google</Link> para acompanhar este pedido na sua conta.</p>}
-              <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
+              <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={shippingPreview || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
+              <button disabled={shippingPreview || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
             </form>
 
             {/* Security note */}

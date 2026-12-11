@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import { paymentLink } from '@/lib/paymentLink';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; trackingCode?: string; delivery: Delivery; payment: Payment; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
 
 function PurchaseDetails({order}: {order: CustomerOrder}) {
   const [lines,setLines] = useState<OrderLine[]>();
@@ -36,6 +37,7 @@ function PurchaseDetails({order}: {order: CustomerOrder}) {
   </details>;
 }
 export default function CustomerOrders({ uid }: { uid: string }) {
+  const [payError,setPayError] = useState('');
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -55,6 +57,7 @@ export default function CustomerOrders({ uid }: { uid: string }) {
   if (!orders.length) return <p>Você ainda não tem pedidos nesta conta.</p>;
   return (
     <ul className="space-y-3">
+      {payError && <li role="alert">{payError}</li>}
       {orders.map(order => (
         <li key={order.id} className="rounded border border-neutral-600 p-3">
           <div className="flex flex-wrap justify-between gap-2">
@@ -62,6 +65,9 @@ export default function CustomerOrders({ uid }: { uid: string }) {
             <strong className="text-[#FFD900]">{order.status}</strong>
           </div>
           <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
+          {order.paymentState && <p className="mt-2">Pagamento · {order.paymentState}
+            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() >= order.createdAt.toMillis() + 3600000 && <span> · Prazo encerrado. Consulte a loja.</span>}
+            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() < order.createdAt.toMillis() + 3600000 && <button className="ml-3 underline text-[#FFD900]" onClick={async()=>{try {window.location.assign(await paymentLink(order.id));} catch {setPayError('Não foi possível abrir o pagamento. Confira o prazo com a loja.');}}}>Pagar pedido</button>}</p>}
           {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
           {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>

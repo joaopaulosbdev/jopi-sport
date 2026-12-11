@@ -6,7 +6,7 @@ import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
+interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
@@ -42,6 +42,7 @@ function OrderDetails({order}: {order:Order}) {
       }}>Copiar número</button>
       <span role="status" className="text-xs text-neutral-600">{copyMessage}</span>
     </div>
+    {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && Date.now() >= order.createdAt.toMillis() + 3600000 && ' · Prazo encerrado. Confira a venda na InfinitePay antes de liberar o estoque.'}</p>}
     <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
     {lines.length > 0 ? <>
       <h3 className="font-bold">Itens do pedido</h3>

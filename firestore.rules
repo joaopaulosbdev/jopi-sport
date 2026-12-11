@@ -107,17 +107,23 @@ service cloud.firestore {
     }
     match /orders/{id} {
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.address == request.resource.data.delivery.address
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.city == request.resource.data.delivery.city
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.cep == request.resource.data.delivery.cep
+        && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
         && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
+      allow update: if request.auth != null && request.auth.uid == 'infinitepay-oracle-v1'
+        && request.auth.token.firebase.sign_in_provider == 'custom'
+        && resource.data.paymentState in ['Aguardando pagamento','Pago']
+        && request.resource.data.paymentState == 'Pago'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived','trackingCode'])
         && request.resource.data.status in ['Processando','Recebido','Em separação','Enviado','Entregue','Cancelado']
         && request.resource.data.get('trackingCode','').matches('([A-Z]{2}[0-9]{9}[A-Z]{2})?')

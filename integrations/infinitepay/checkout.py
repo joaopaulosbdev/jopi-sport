@@ -1,0 +1,135 @@
+"""Checkout da loja. Somente a Oracle lê a credencial da InfinitePay."""
+import json
+import re
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from urllib.error import HTTPError
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+
+from firebase_session import bearer
+
+SITE = "https://jopisportshop.web.app"
+BASE = "https://firestore.googleapis.com/v1/projects/jopisportshop/databases/(default)/documents"
+API = "https://api.checkout.infinitepay.io"
+KEY = (Path.home()/".config/jopi-sport/infinitepay/api-key").read_text().strip()
+DATABASE = "/var/lib/jopi-pagamento/checkout.sqlite"
+lock = Lock()
+
+
+def request(url, headers, data=None, method=None):
+    body = None if data is None else json.dumps(data).encode()
+    req = Request(url, body, {**headers, "Content-Type": "application/json", "User-Agent":"JopiSport/1.0"}, method=method)
+    with urlopen(req, timeout=12) as response:
+        return json.load(response)
+
+
+def unpack(value):
+    kind, data = next(iter(value.items()))
+    if kind == "mapValue":
+        return {k:unpack(v) for k,v in data["fields"].items()}
+    return int(data) if kind == "integerValue" else data
+
+
+def read_order(path, auth):
+    fields = request(BASE+"/orders/"+path, {"Authorization":auth})["fields"]
+    return {k:unpack(v) for k,v in fields.items()}
+
+
+def checkout(order_id, auth):
+    if not auth.startswith("Bearer "):
+        raise ValueError("Entre na conta para pagar.")
+    order = read_order(order_id,auth)
+    if order.get("paymentState") != "Aguardando pagamento" or order["status"] == "Cancelado":
+        raise ValueError("Este pedido não está disponível para pagamento.")
+    expiry = datetime.fromisoformat(order["createdAt"].replace("Z","+00:00")) + timedelta(hours=1)
+    if datetime.now(timezone.utc) >= expiry:
+        raise ValueError("Prazo de pagamento encerrado. Consulte a loja.")
+    with lock, sqlite3.connect(DATABASE) as db:
+        row = db.execute("select url from payments where id=?", (order_id,)).fetchone()
+        if row and row[0]:
+            return {"url":row[0]}
+        lines = [read_order(order_id+"/items/"+str(i),auth) for i in range(order["lineCount"])]
+        subtotal = sum(l["quantity"] * l["unitCents"] for l in lines)
+        pix = order["payment"] == "Pix"
+        percent = 10 if order["coupon"] == "JOPI10" else 5 if pix else 0
+        total = subtotal - (subtotal*percent+50)//100 + order["shipping"]["cents"]
+        method = "pix" if pix else "credit_card"
+        db.execute("insert or ignore into payments(id,cents,method) values(?,?,?)",(order_id,total,method))
+        db.commit()
+        payload = {"handle":"jopisportshop","order_nsu":order_id,
+                   "items":[{"quantity":1,"price":total,"description":"Pedido "+order_id+" com entrega"}],
+                   "redirect_url":SITE+"/conta/","webhook_url":"https://163.176.5.170/pagamento/confirmar",
+                   "options":{"single_payment":True,"valid_until":expiry.isoformat(timespec="seconds"),
+                              "assured_installments":3,"require_delivery_address":False,"payment_methods_enabled":[method]}}
+        link = request(API+"/links",{"X-Api-Key":KEY},payload)["url"]
+        parsed = urlparse(link)
+        if parsed.scheme != "https" or parsed.hostname not in {"checkout.infinitepay.io","pay.infinitepay.io","link.infinitepay.io"}:
+            raise ValueError("Endereço de pagamento inesperado.")
+        db.execute("update payments set url=? where id=?",(link,order_id))
+        return {"url":link}
+
+
+def confirm(order_id, data):
+    with sqlite3.connect(DATABASE) as db:
+        row = db.execute("select cents, method from payments where id=?", (order_id,)).fetchone()
+    if not row:
+        raise ValueError("Pedido desconhecido.")
+    lookup = {"handle":"jopisportshop","order_nsu":order_id,"slug":data["invoice_slug"],"transaction_nsu":data["transaction_nsu"]}
+    result = request(API+"/payment_check",{"X-Api-Key":KEY},lookup)
+    if result.get("success") is not True or result.get("paid") is not True or result.get("amount") != row[0] or result.get("paid_amount",0) < row[0] or result.get("capture_method") != row[1]:
+        raise ValueError("Pagamento sem confirmação.")
+    request(BASE+"/orders/"+order_id+"?updateMask.fieldPaths=paymentState&currentDocument.exists=true",
+            {"Authorization":"Bearer "+bearer()}, {"fields":{"paymentState":{"stringValue":"Pago"}}},"PATCH")
+    return {"success":True}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self,status,data):
+        self.send_response(status)
+        if self.headers.get("Origin") in {SITE,"https://jopisportshop.firebaseapp.com"}:
+            self.send_header("Access-Control-Allow-Origin",self.headers["Origin"])
+        self.send_header("Access-Control-Allow-Headers","Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Methods","POST, OPTIONS")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Type","application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+
+    def do_OPTIONS(self):
+        self.reply(200,{})
+
+    def do_POST(self):
+        try:
+            size = int(self.headers.get("Content-Length",0))
+            if not 0 < size <= 16384:
+                raise ValueError()
+            data = json.loads(self.rfile.read(size))
+            oid = data["order_nsu"]
+            if not re.fullmatch(r"JOP-[0-9]{4}-[0-9]{4}-[0-9]{4}",oid):
+                raise ValueError()
+            if self.path == "/pagamento/checkout":
+                result = checkout(oid,self.headers.get("Authorization",""))
+            elif self.path == "/pagamento/confirmar":
+                result = confirm(oid,data)
+            else:
+                return self.reply(404,{})
+            self.reply(200,result)
+        except (TypeError, ValueError, KeyError):
+            self.reply(400,{"error":"Confira o pedido e o prazo de pagamento."})
+        except HTTPError as err:
+            self.reply(403 if err.code in (401,403) else 503,{"error":"Não foi possível concluir a solicitação."})
+        except Exception:
+            self.reply(503,{"error":"Serviço temporariamente indisponível."})
+
+    def log_message(self,*args):
+        pass
+
+
+if __name__ == "__main__":
+    with sqlite3.connect(DATABASE) as db:
+        db.execute("create table if not exists payments(id text primary key,cents integer not null,method text not null,url text)")
+    ThreadingHTTPServer(("127.0.0.1",8767), Handler).serve_forever()

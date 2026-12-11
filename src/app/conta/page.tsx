@@ -36,7 +36,8 @@ export default function AccountPage() {
       setUser(account);
       setProfile(null);
       setEditing(false);
-      setTab(new URLSearchParams(window.location.search).get('endereco') === '1' ? 'address' : 'profile');
+      const params = new URLSearchParams(window.location.search);
+      setTab(params.has('order_nsu') || params.has('pedidos') ? 'orders' : params.has('endereco') ? 'address' : 'profile');
       setProfileError('');
       setLoading(Boolean(account));
       if (!account) return;

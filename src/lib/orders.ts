@@ -109,7 +109,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           });
         }
         transaction.set(order, {
-          delivery, payment, coupon, shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', createdAt: serverTimestamp(),
+          delivery, payment, coupon, shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});
