@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import { collection, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
-import type { OrderStatus } from '@/lib/orders';
+import { money, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; status: OrderStatus; createdAt: Timestamp };
+type CustomerOrder = { id: string; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
 
 export default function CustomerOrders({ uid }: { uid: string }) {
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
@@ -35,6 +35,8 @@ export default function CustomerOrders({ uid }: { uid: string }) {
             <strong className="text-[#FFD900]">{order.status}</strong>
           </div>
           <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
+          {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
+            {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
         </li>
       ))}
     </ul>

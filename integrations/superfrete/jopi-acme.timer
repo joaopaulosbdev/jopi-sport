@@ -1,0 +1,10 @@
+[Unit]
+Description=Verificar diariamente a renovação do certificado de frete
+
+[Timer]
+OnCalendar=*-*-* 03,15:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

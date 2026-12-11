@@ -1,0 +1,20 @@
+[Unit]
+Description=Cotação SuperFrete da Jopi Sport
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=opc
+ExecStart=/usr/bin/python3 /opt/jopi-frete/production.py
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+StateDirectory=jopi-frete
+StateDirectoryMode=0700
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

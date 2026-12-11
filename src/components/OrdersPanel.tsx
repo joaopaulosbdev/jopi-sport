@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
-import type { Delivery, OrderLine, OrderStatus, Payment } from '@/lib/orders';
+import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { archived?: boolean; shippingPolicy?: 2; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
+interface Order { archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
@@ -46,7 +46,9 @@ function OrderDetails({order}: {order:Order}) {
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada
         {(l.customName || l.customNumber) && <div>Personalização: {l.customName} {l.customNumber}</div>}{l.includePatch && <div>Com patch</div>}</li>)}</ul>
       <p>Subtotal {money(amounts.subtotal)} · Desconto {money(amounts.discount)}{order.coupon && ' (' + order.coupon + ')'}<br/>
-      <strong>{amounts.freeShipping ? 'Total' : 'Total sem frete'} {money(amounts.total)}</strong> · Frete {amounts.freeShipping ? 'grátis' : 'a combinar'}<br/>
+      <strong>{order.shipping || amounts.freeShipping ? 'Total' : 'Total sem frete'} {money(amounts.total + (order.shipping?.cents ?? 0))}</strong> · Frete {order.shipping ? (
+        <>{order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}{order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</>
+      ) : amounts.freeShipping ? 'grátis' : 'a combinar'}<br/>
       Forma de pagamento solicitada: {order.payment === 'Pix' ? 'Pix' : 'Cartão'}</p>
     </> : !error && <p>Carregando itens…</p>}
     <label>Andamento <select className="border border-neutral-400 bg-white text-black p-2 rounded" value={order.status} disabled={saving} onChange={e=>changeStatus(e.target.value as OrderStatus)}>

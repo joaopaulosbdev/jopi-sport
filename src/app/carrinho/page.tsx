@@ -1,10 +1,11 @@
 'use client';
+import { shippingPreview, fetchShippingOptions, useShippingOptions } from '@/lib/shippingPreview';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { displayOrderNumber } from '@/lib/orderNumber';
 import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
-import { FREE_SHIPPING_QUANTITY, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { FREE_SHIPPING_QUANTITY, money, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
@@ -64,12 +65,15 @@ export default function CartPage() {
   const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, couponApplied ? 'JOPI10' : '');
   const cartTotal = amounts.subtotal / 100;
 
+  const [testCep, setTestCep] = useState<string | null>(null);
+  const cep = testCep ?? savedAddress?.cep ?? '';
+  const freight = useShippingOptions(cep, amounts.quantity);
   const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
-  const freeShippingReached = amounts.freeShipping;
-  const progressPercent = Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
+  const freeShippingReached = amounts.freeShipping || freight.selected?.cents === 0;
+  const progressPercent = freeShippingReached ? 100 : Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
 
   const discountAmount = amounts.discount / 100;
-  const finalTotal = amounts.total / 100;
+  const finalTotal = (amounts.total + (freight.selected?.cents ?? 0)) / 100;
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +86,7 @@ export default function CartPage() {
 
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (submitting.current) return;
+    if (shippingPreview || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -93,7 +97,15 @@ export default function CartPage() {
       if (delivery.name.length < 2 || delivery.city.length < 2 || delivery.address.length < 5 || !/^[0-9]{8}$/.test(delivery.cep) || !/^[0-9]{10,13}$/.test(delivery.phone))
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
-      const result = await placeOrder(lines,delivery,paymentMethod,couponApplied ? 'JOPI10' : '');
+      if (!freight.selected) throw new Error('Selecione uma opção de entrega.');
+      const current = await fetchShippingOptions(delivery.cep, amounts.quantity);
+      const selected = current.find(option => option.name === freight.selected.name &&
+        option.cents === freight.selected.cents && option.days === freight.selected.days);
+      if (!selected) {
+        freight.retry();
+        throw new Error('A cotação mudou. Confira a entrega e o novo total antes de confirmar.');
+      }
+      const result = await placeOrder(lines, delivery, paymentMethod, couponApplied ? 'JOPI10' : '', selected);
       clearCart();
       localStorage.removeItem('jopi_cart');
       setReceipt(result.id);
@@ -307,6 +319,24 @@ export default function CartPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
+            {(shippingPreview || savedAddress) && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
+              <legend className="font-bold">{shippingPreview ? 'Simular entrega' : 'Forma de entrega'}</legend>
+              {shippingPreview && <label className="block">CEP de destino
+                <input inputMode="numeric" value={cep} placeholder="00000-000"
+                  onChange={event => setTestCep(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                  className="mt-1 block w-full bg-black border border-neutral-600 p-2" />
+              </label>}
+              <div aria-live="polite">
+                {freight.loading && <p>Consultando entrega…</p>}
+                {freight.error && <p>{freight.error} <button type="button" onClick={freight.retry} className="underline">Tentar novamente</button></p>}
+              </div>
+              {freight.options.map(option => <label key={option.name} className="flex items-center gap-2">
+                <input type="radio" name="shipping" checked={option.name === freight.selected?.name}
+                  onChange={() => freight.select(option.name)} />
+                {option.name} · {option.cents ? money(option.cents) : 'Grátis'}
+                {option.days !== null && ` · ${option.days} ${option.days === 1 ? 'dia útil' : 'dias úteis'}`}
+              </label>)}
+            </fieldset>}
             {/* Payment Method Selector */}
             <div className="pt-2">
               <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-2">Forma de Pagamento</label>
@@ -386,12 +416,12 @@ export default function CartPage() {
               <div className="flex justify-between">
                 <span>Frete:</span>
                 <span className={freeShippingReached ? 'text-[#FFD900] font-bold' : 'text-white'}>
-                  {freeShippingReached ? 'GRÁTIS' : 'A calcular'}
+                  {freeShippingReached ? 'GRÁTIS' : freight.selected ? money(freight.selected.cents) : 'A calcular'}
                 </span>
               </div>
 
               <div className="border-t border-[#333537] pt-3 flex justify-between items-baseline">
-                <span className="font-headline-sm text-base text-white font-bold uppercase">{freeShippingReached ? 'Total' : 'Total sem frete'}</span>
+                <span className="font-headline-sm text-base text-white font-bold uppercase">{freeShippingReached || freight.selected ? 'Total' : 'Total sem frete'}</span>
                 <span className="text-[#FFD900] font-headline-sm text-3xl font-black">
                   R$ {finalTotal.toFixed(2).replace('.', ',')}
                 </span>
@@ -403,7 +433,7 @@ export default function CartPage() {
               <p className="text-sm text-neutral-300">O pagamento será combinado após a confirmação do pedido.</p>
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
+              <button disabled={shippingPreview || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Confirmar pedido'}</button>
             </form>
 
             {/* Security note */}

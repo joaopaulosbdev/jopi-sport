@@ -29,7 +29,7 @@ service cloud.firestore {
       let custom = line.customName != '' || line.customNumber != '';
       let extra = custom ? math.round(p.get('customizationPrice',20) * 100) : 0;
       let patch = line.includePatch ? math.round(p.get('patchPrice',15) * 100) : 0;
-      return line.keys().hasOnly(['catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch','stockBefore','stockAfter','previousLine','nextLine'])
+      return line.keys().hasOnly(['catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch','stockBefore','stockAfter','previousLine','nextLine','unitsThroughLine'])
         && line.catalogIndex is int && line.catalogIndex >= 0
         && p.id == line.productId && p.name == line.name && p.inStock && p.isReadyDelivery
         && line.size in p.sizes && line.quantity is int && line.quantity >= 1 && line.quantity <= 99
@@ -80,14 +80,39 @@ service cloud.firestore {
     function numberedOrder(id) {
       return id.matches('JOP-[0-9]{4}-[0-9]{4}-[0-9]{4}');
     }
+    match /shippingRates/{rate} {
+      allow create, update: if request.auth != null
+        && request.auth.uid == 'superfrete-oracle-v1'
+        && request.auth.token.firebase.sign_in_provider == 'custom'
+        && rate.matches('[0-9]{8}-[0-9]{1,3}')
+        && request.resource.data.keys().hasOnly(['expires','options'])
+        && request.resource.data.options is list && request.resource.data.options.size() in [1,2]
+        && request.resource.data.expires > request.time
+        && request.resource.data.expires < request.time + duration.value(1, 'h');
+    }
+    function validShipping(order, id) {
+      let key = order.delivery.cep + '-' + string(order.units);
+      let rates = get(/databases/$(database)/documents/shippingRates/$(key)).data;
+      return order.lineCount is int && order.lineCount >= 1 && order.lineCount <= 6
+        && order.units is int && order.units >= 1 && order.units <= 594
+        && getAfter(orderItem(id,string(order.lineCount - 1))).data.unitsThroughLine == order.units
+        && request.time < rates.expires && order.shipping in rates.options;
+    }
+    function validShippingLine(id, lineId, line) {
+      let order = getAfter(orderPath(id)).data;
+      let index = int(lineId);
+      return string(index) == lineId && index < order.lineCount
+        && line.unitsThroughLine == line.quantity + (index == 0 ? 0 :
+          getAfter(orderItem(id,string(index - 1))).data.unitsThroughLine);
+    }
     match /orders/{id} {
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','customerUid'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.address == request.resource.data.delivery.address
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.city == request.resource.data.delivery.city
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.cep == request.resource.data.delivery.cep
-        && request.resource.data.shippingPolicy == 2
+        && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status == 'Recebido'
         && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
         && validDelivery(request.resource.data.delivery)
@@ -101,7 +126,7 @@ service cloud.firestore {
         allow read: if isAdmin();
         allow create: if !exists(orderPath(id)) && existsAfter(orderPath(id))
           && lineId.matches('[0-9]{1,3}') && validLine(request.resource.data)
-          && validDebitLine(id, lineId, request.resource.data);
+          && validDebitLine(id, lineId, request.resource.data) && validShippingLine(id,lineId,request.resource.data);
       }
     }
     match /orderReceipts/{id} {

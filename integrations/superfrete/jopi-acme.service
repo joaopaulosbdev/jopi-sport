@@ -1,0 +1,9 @@
+[Unit]
+Description=Renovar HTTPS do frete
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lego run --path /etc/jopi-acme --email jopisportshop@gmail.com --domains 163.176.5.170 --http --http.webroot /usr/share/nginx/html --profile shortlived --key-type EC256
+ExecStartPost=/usr/sbin/nginx -t
+ExecStartPost=/usr/bin/systemctl reload nginx

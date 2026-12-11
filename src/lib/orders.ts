@@ -7,6 +7,7 @@ import type { CartItem, Product } from '@/types';
 export const statuses = ['Recebido', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
 export type OrderStatus = typeof statuses[number];
 export type Payment = 'Pix' | 'Cartao';
+export interface OrderShipping { name: string; cents: number; days: number | null }
 export interface Delivery { name: string; phone: string; city: string; address: string; cep: string }
 export interface OrderLine {
   catalogIndex: number; productId: string; name: string; size: string; quantity: number;
@@ -16,7 +17,7 @@ export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {s
 
 export const FREE_SHIPPING_QUANTITY = 4;
 
-export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 = 2) {
+export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
   const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
   const discount = Math.round(subtotal * (coupon === 'JOPI10' ? 10 : payment === 'Pix' ? 5 : 0) / 100);
@@ -46,14 +47,16 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
   });
 }
 
-export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string) {
+export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string, shipping: OrderShipping) {
   if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
   const auth = getCustomerAuth();
   await auth?.authStateReady();
   const customerUid = auth?.currentUser?.emailVerified ? auth.currentUser.uid : undefined;
   if (!customerUid) throw new Error('Entre na sua conta e cadastre um endereço para finalizar o pedido.');
   const db = customerUid && auth ? getFirestore(auth.app) : orderDatabase();
-  const request = customerUid ? [delivery, payment, coupon, lines, customerUid] : [delivery, payment, coupon, lines];
+  const request = [delivery, payment, coupon, lines, customerUid, shipping];
+  let units = 0;
+  const cumulativeUnits = lines.map(line => (units += line.quantity));
   const bytes = new TextEncoder().encode(JSON.stringify(request));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2,'0')).join('');
   const key = 'jopi_pending_' + hash;
@@ -96,7 +99,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
             remaining -= line.quantity;
             if (remaining < 0) throw new Error('Estoque insuficiente para ' + line.name + '. Ajuste a sacola.');
             transaction.set(doc(collection(order, 'items'), String(index)), {
-              ...line, stockBefore, stockAfter: remaining,
+              ...line, stockBefore, stockAfter: remaining, unitsThroughLine: cumulativeUnits[index],
               previousLine: position === 0 ? '' : String(entry.indexes[position - 1]),
               nextLine: position === entry.indexes.length - 1 ? '' : String(entry.indexes[position + 1]),
             });
@@ -106,7 +109,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           });
         }
         transaction.set(order, {
-          delivery, payment, coupon, shippingPolicy: 2, status: 'Recebido', createdAt: serverTimestamp(),
+          delivery, payment, coupon, shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Recebido', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});
