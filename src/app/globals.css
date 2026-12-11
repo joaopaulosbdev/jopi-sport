@@ -217,7 +217,7 @@ body {
 }
 
 .announcement-run {
-  animation: announcement-right 36s linear infinite;
+  animation: announcement-right 36s linear infinite reverse;
 }
 
 @keyframes featured-slide-in {

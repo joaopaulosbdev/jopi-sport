@@ -1,4 +1,5 @@
 'use client';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
@@ -8,7 +9,6 @@ import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
   ShoppingBag, 
-  MessageCircle, 
   ChevronRight, 
   Check, 
   ShieldCheck, 
@@ -362,7 +362,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 onClick={handleWhatsAppBuy}
                 className="w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle size={18} className="text-[#FFD900]" />
+                <WhatsAppIcon size={18} className="text-[#FFD900]" />
                 <span>Encomendar pelo WhatsApp</span>
         </button>}
               {stockWarning && <p role="status" className="text-sm text-[#FFD900]">{stockWarning}</p>}

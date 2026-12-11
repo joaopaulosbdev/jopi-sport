@@ -1,4 +1,5 @@
 'use client';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
@@ -8,7 +9,7 @@ import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
-import { MessageCircle, FilterX, Search } from 'lucide-react';
+import { FilterX, Search } from 'lucide-react';
 
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
@@ -105,7 +106,7 @@ export default function Home() {
                 onClick={handleWhatsAppContact}
                 className="px-4 py-2.5 bg-[#FFD900] text-[#121415] hover:bg-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5"
               >
-                <MessageCircle size={15} /> Encomendar pelo WhatsApp
+                <WhatsAppIcon size={15} /> Encomendar pelo WhatsApp
               </button>
             </div>
           </div>
@@ -238,7 +239,7 @@ export default function Home() {
                 href={customOrderUrl} target="_blank" rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 bg-[#FFD900] text-[#121415] hover:bg-white font-black uppercase text-xs tracking-wider px-6 py-4 shadow-[0_0_20px_rgba(255, 217, 0,0.3)] transition-all"
               >
-                <MessageCircle size={18} />
+                <WhatsAppIcon size={18} />
                 <span>Fazer pedido personalizado</span>
               </a> : <p>Encomendas pelo WhatsApp temporariamente indisponíveis.</p>}
             </div>

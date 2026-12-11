@@ -1,4 +1,5 @@
 'use client';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { recordFilter } from '@/lib/filterUsage';
 import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
@@ -15,8 +16,7 @@ import {
   Menu, 
   X, 
   ChevronDown,
-  MessageCircle,
-} from 'lucide-react';
+  } from 'lucide-react';
 
 export default function Header() {
   const { storeConfig, cartCount, cartTotal, searchQuery, setSearchQuery, categories } = useStore();
@@ -290,7 +290,7 @@ export default function Header() {
               className="w-full text-left px-3 py-2 bg-[#FFD900] text-[#121415] font-black uppercase flex items-center justify-between"
             >
               <span>Encomendar pelo WhatsApp</span>
-              <MessageCircle size={16} />
+              <WhatsAppIcon size={16} />
             </button>
           </div>
         </div>

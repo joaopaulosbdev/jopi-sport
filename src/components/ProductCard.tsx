@@ -1,4 +1,5 @@
 'use client';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 import { stockLimitMessage } from '@/lib/stockMessage';
@@ -8,7 +9,7 @@ import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { Product } from '@/types';
 import { useStore } from '@/contexts/StoreContext';
-import { MessageCircle, ShoppingBag, Check, Zap } from 'lucide-react';
+import { ShoppingBag, Check, Zap } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -190,7 +191,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           onClick={handleWhatsAppBuy}
           className="flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
         >
-          <MessageCircle size={14} className="text-[#FFD900]" />
+          <WhatsAppIcon size={14} className="text-[#FFD900]" />
           <span>Encomendar pelo WhatsApp</span>
         </button>}
         {stockWarning && <p role="status" className="text-xs leading-relaxed text-[#FFD900]">{stockWarning}</p>}

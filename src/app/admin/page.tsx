@@ -427,16 +427,16 @@ export default function AdminDashboardPage() {
 
         {/* Tabs */}
         <div className="flex border-b border-neutral-300 mt-6 gap-2 sm:gap-4 overflow-x-auto">
-          <button className={'pb-3 px-4 text-xs font-black uppercase border-b-2 ' + (activeTab === 'orders' ? 'border-black' : 'border-transparent')} onClick={() => setActiveTab('orders')}>Pedidos</button>
+          <button className={'py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase border-b-2 ' + (activeTab === 'orders' ? 'border-black' : 'border-transparent')} onClick={() => setActiveTab('orders')}>Pedidos</button>
           <button
             onClick={() => {
               setActiveTab('products');
               resetProductForm();
             }}
-            className={`pb-3 px-4 text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
+            className={`py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
               activeTab === 'products'
                 ? 'border-black text-black'
-                : 'border-transparent text-neutral-500 hover:text-black'
+                : 'border-transparent hover:bg-[#ffe64d]'
             }`}
           >
             <Package size={16} />
@@ -445,10 +445,10 @@ export default function AdminDashboardPage() {
 
           <button
             onClick={() => { resetProductForm(); setActiveTab('new_product'); }}
-            className={`pb-3 px-4 text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
+            className={`py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
               activeTab === 'new_product'
                 ? 'border-black text-black'
-                : 'border-transparent text-neutral-500 hover:text-black'
+                : 'border-transparent hover:bg-[#ffe64d]'
             }`}
           >
             <PlusCircle size={16} />
