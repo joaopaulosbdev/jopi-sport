@@ -6,11 +6,13 @@ import { money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
+interface Order { trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
   const [error,setError] = useState('');
+  const [tracking,setTracking] = useState(order.trackingCode ?? '');
+  const [notice,setNotice] = useState('');
   const [saving,setSaving] = useState(false);
   const [attempt,setAttempt] = useState(0);
   const [copyMessage, setCopyMessage] = useState('');
@@ -51,6 +53,18 @@ function OrderDetails({order}: {order:Order}) {
       ) : amounts.freeShipping ? 'grátis' : 'a combinar'}<br/>
       Forma de pagamento solicitada: {order.payment === 'Pix' ? 'Pix' : 'Cartão'}</p>
     </> : !error && <p>Carregando itens…</p>}
+    {order.shipping?.name !== 'Entrega local em Maceió' && <form className="space-y-2" onSubmit={async e=>{
+      e.preventDefault(); setSaving(true); setNotice('');
+      try { await updateDoc(doc(orderDatabase(),'orders',order.id),{trackingCode:tracking}); setNotice('Rastreamento atualizado.'); }
+      catch { setNotice('Não foi possível salvar o rastreamento.'); }
+      finally { setSaving(false); }
+    }}>
+      <label className="block">Código de rastreio dos Correios
+        <input className="block rounded border p-2" value={tracking} onChange={e=>{setTracking(e.target.value.trim().toUpperCase());setNotice('');}} pattern="[A-Z]{2}[0-9]{9}[A-Z]{2}" placeholder="AA123456789BR" maxLength={13}/>
+      </label>
+      <button disabled={saving} className="rounded border px-3 py-2">Salvar rastreio</button>
+      <p role="status">{notice}</p>
+    </form>}
     <label>Andamento <select className="border border-neutral-400 bg-white text-black p-2 rounded" value={order.status} disabled={saving} onChange={e=>changeStatus(e.target.value as OrderStatus)}>
       {statuses.map(status=><option className="bg-white text-black" key={status}>{status}</option>)}</select></label>
     <button type="button" disabled={saving} className="ml-3 border border-neutral-400 rounded px-3 py-2 disabled:opacity-50" onClick={async () => {
@@ -74,7 +88,7 @@ export default function OrdersPanel() {
   const [statusFilter, setStatusFilter] = useState('');
   useEffect(()=>onSnapshot(query(collection(orderDatabase(),'orders'), orderBy('createdAt','desc')), {includeMetadataChanges:true}, snap=>{
     if (snap.metadata.fromCache) return;
-    setOrders(snap.docs.map(d=>({...d.data(), id:d.id} as Order)));
+    setOrders(snap.docs.map(d=>({...d.data(), status:d.data().status === 'Recebido' ? 'Processando' : d.data().status, id:d.id} as Order)));
     setLoading(false);
   },()=>{setOrders([]);setError(true);setLoading(false);}),[]);
   const term = search.trim().toLocaleLowerCase('pt-BR');

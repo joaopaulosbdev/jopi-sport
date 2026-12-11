@@ -1,13 +1,40 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { collection, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
+import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
-import { money, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import { money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+type CustomerOrder = { id: string; trackingCode?: string; delivery: Delivery; payment: Payment; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
 
+function PurchaseDetails({order}: {order: CustomerOrder}) {
+  const [lines,setLines] = useState<OrderLine[]>();
+  const [failed,setFailed] = useState(false);
+  async function load() {
+    const auth = getCustomerAuth();
+    if (!auth || lines) return;
+    setFailed(false);
+    try {
+      const result = await getDocsFromServer(collection(getFirestore(auth.app),'orders',order.id,'items'));
+      setLines(result.docs.map(d=>d.data() as OrderLine));
+    } catch { setFailed(true); }
+  }
+  const amounts = lines && orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1);
+  const freight = order.shipping?.cents ?? (amounts?.freeShipping ? 0 : undefined);
+  return <details className="mt-3 border-t border-neutral-700 pt-3" onToggle={e=>{if(e.currentTarget.open) void load();}}>
+    <summary className="cursor-pointer font-semibold">Detalhes da compra</summary>
+    <div className="mt-3 space-y-3 text-sm">
+      <p><strong>Endereço da entrega</strong><br/>{order.delivery.address}<br/>{order.delivery.city} · CEP {order.delivery.cep}</p>
+      {lines && amounts ? <>
+        <ul className="divide-y divide-neutral-700">{lines.map((line,i)=><li key={i} className="py-2">{line.quantity} × {line.name} · tamanho {line.size} · {money(line.unitCents)} cada
+          {(line.customName || line.customNumber) && <p>{line.customName} {line.customNumber}</p>}{line.includePatch && <p>Com patch</p>}</li>)}</ul>
+        <p>Produtos · {money(amounts.subtotal)}<br/>Desconto · {money(amounts.discount)}<br/>Frete · {freight === undefined ? 'A combinar' : freight === 0 ? 'Grátis' : money(freight)}</p>
+        <p className="font-bold">{freight === undefined ? 'Total sem frete' : 'Total'} · {money(amounts.total + (freight ?? 0))}</p>
+      </> : failed ? <button onClick={load}>Falha ao carregar itens. Tentar novamente</button> : <p>Carregando itens…</p>}
+    </div>
+  </details>;
+}
 export default function CustomerOrders({ uid }: { uid: string }) {
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [error, setError] = useState(false);
@@ -18,7 +45,7 @@ export default function CustomerOrders({ uid }: { uid: string }) {
     const ownOrders = query(collection(getFirestore(auth.app), 'orders'), where('customerUid', '==', uid));
     return onSnapshot(ownOrders, { includeMetadataChanges: true }, snapshot => {
       if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
-      setOrders(snapshot.docs.map(order => ({ ...order.data(), id: order.id } as CustomerOrder))
+      setOrders(snapshot.docs.map(order => ({ ...order.data(), status:order.data().status === 'Recebido' ? 'Processando' : order.data().status, id: order.id } as CustomerOrder))
         .sort((first, second) => second.createdAt.toMillis() - first.createdAt.toMillis()));
     }, () => setError(true));
   }, [uid]);
@@ -37,6 +64,9 @@ export default function CustomerOrders({ uid }: { uid: string }) {
           <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
           {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
+          {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>
+            <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href={'https://rastreamento.correios.com.br/app/index.php?objetos='+encodeURIComponent(order.trackingCode)}>Rastrear pedido</a></div>}
+          <PurchaseDetails order={order}/>
         </li>
       ))}
     </ul>

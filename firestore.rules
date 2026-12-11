@@ -113,17 +113,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.city == request.resource.data.delivery.city
         && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.defaultAddress.cep == request.resource.data.delivery.cep
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
-        && request.resource.data.createdAt == request.time && request.resource.data.status == 'Recebido'
+        && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
         && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived'])
-        && request.resource.data.status in ['Recebido','Em separação','Enviado','Entregue','Cancelado']
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived','trackingCode'])
+        && request.resource.data.status in ['Processando','Recebido','Em separação','Enviado','Entregue','Cancelado']
+        && request.resource.data.get('trackingCode','').matches('([A-Z]{2}[0-9]{9}[A-Z]{2})?')
         && request.resource.data.get('archived', false) is bool;
 
       match /items/{lineId} {
-        allow read: if isAdmin();
+        allow read: if isAdmin() || (verifiedGoogleUser() && get(orderPath(id)).data.customerUid == request.auth.uid);
         allow create: if !exists(orderPath(id)) && existsAfter(orderPath(id))
           && lineId.matches('[0-9]{1,3}') && validLine(request.resource.data)
           && validDebitLine(id, lineId, request.resource.data) && validShippingLine(id,lineId,request.resource.data);

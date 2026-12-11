@@ -4,7 +4,7 @@ import { getFirebaseApp } from './firebase';
 import { newOrderNumber } from './orderNumber';
 import type { CartItem, Product } from '@/types';
 
-export const statuses = ['Recebido', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
+export const statuses = ['Processando', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
 export type OrderStatus = typeof statuses[number];
 export type Payment = 'Pix' | 'Cartao';
 export interface OrderShipping { name: string; cents: number; days: number | null }
@@ -109,7 +109,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           });
         }
         transaction.set(order, {
-          delivery, payment, coupon, shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Recebido', createdAt: serverTimestamp(),
+          delivery, payment, coupon, shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});
