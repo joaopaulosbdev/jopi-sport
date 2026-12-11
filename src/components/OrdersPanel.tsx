@@ -55,7 +55,11 @@ function OrderDetails({order}: {order:Order}) {
     </> : !error && <p>Carregando itens…</p>}
     {order.shipping?.name !== 'Entrega local em Maceió' && <form className="space-y-2" onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setNotice('');
-      try { await updateDoc(doc(orderDatabase(),'orders',order.id),{trackingCode:tracking}); setNotice('Rastreamento atualizado.'); }
+      try {
+        const changes = tracking ? {trackingCode: tracking, status: 'Enviado'} : {trackingCode: ''};
+        await updateDoc(doc(orderDatabase(),'orders',order.id), changes);
+        setNotice(tracking ? 'Rastreio salvo. Pedido marcado como enviado.' : 'Código de rastreio removido.');
+      }
       catch { setNotice('Não foi possível salvar o rastreamento.'); }
       finally { setSaving(false); }
     }}>
