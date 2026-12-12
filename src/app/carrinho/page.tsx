@@ -53,7 +53,7 @@ export default function CartPage() {
       setAddressStatus('loading');
       if (!account?.emailVerified) { setAddressStatus('ready'); return; }
       void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
-        if (current === generation) { setSavedAddress(snapshot.data()?.defaultAddress ?? null); setSecondaryAddress(snapshot.data()?.secondaryAddress ?? null); setAddressStatus('ready'); }
+        if (current === generation) { setCpf(formatCpf(snapshot.data()?.cpf ?? '')); setSavedAddress(snapshot.data()?.defaultAddress ?? null); setSecondaryAddress(snapshot.data()?.secondaryAddress ?? null); setAddressStatus('ready'); }
       }).catch(() => { if (current === generation) setAddressStatus('error'); });
     });
     return () => { generation++; unsubscribe(); };

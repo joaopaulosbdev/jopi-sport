@@ -4,13 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ContactRound, Package, MapPin, LogOut } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
+import { formatCpf, validCpf } from '@/lib/cpf';
 import AddressForm, { type Address } from '@/components/AddressForm';
 
 import CustomerOrders from '@/components/CustomerOrders';
 
-type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address; secondaryAddress?: Address };
+type Profile = { firstName: string; lastName: string; phone: string; cpf?: string; defaultAddress?: Address; secondaryAddress?: Address };
 
 const inputStyle = 'mt-2 w-full rounded border border-[#484b4d] bg-[#121415] px-3 py-3 text-white focus:border-[#FFD900] focus:outline-none';
 const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
@@ -92,6 +93,11 @@ export default function AccountPage() {
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
     const digits = String(form.get('phone') ?? '').replace(/\D/g, '');
+    const cpf = String(form.get('cpf') ?? '').replace(/\D/g, '');
+    if (cpf && !validCpf(cpf)) {
+      setError('Confira o CPF informado ou deixe o campo em branco.');
+      return;
+    }
     if (!firstName || !lastName || !/^[1-9]\d{9,10}$/.test(digits)) {
       setError('Preencha nome, sobrenome e um telefone com DDD.');
       return;
@@ -102,9 +108,9 @@ export default function AccountPage() {
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
       const details = { firstName, lastName, phone: digits };
-      if (profile) await updateDoc(ref, details);
-      else await setDoc(ref, { ...details, createdAt: serverTimestamp() });
-      setProfile({ ...profile, ...details });
+      if (profile) await updateDoc(ref, { ...details, cpf: cpf || deleteField() });
+      else await setDoc(ref, { ...details, ...(cpf && { cpf }), createdAt: serverTimestamp() });
+      setProfile({ ...profile, ...details, cpf });
       setNotice('Cadastro salvo.');
       setEditing(false);
     } catch {
@@ -194,7 +200,13 @@ export default function AccountPage() {
           <label className="block">Nome<input name="firstName" required maxLength={80} defaultValue={profile?.firstName ?? firstName} autoComplete="given-name" className={inputStyle} /></label>
           <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={profile?.lastName ?? familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
           <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" defaultValue={formatCustomerPhone(profile?.phone ?? '')} onChange={event => { event.currentTarget.value = formatCustomerPhone(event.currentTarget.value); }} className={inputStyle} /></label>
-          <label className="block">E-mail do Google<input type="email" readOnly value={user.email ?? ''} className={inputStyle + ' text-neutral-300'} /></label>
+          <div>
+            <label htmlFor="perfil-cpf">CPF (opcional)</label>
+            <input id="perfil-cpf" name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" aria-describedby="cpf-ajuda"
+              defaultValue={formatCpf(profile?.cpf ?? '')} onChange={event => { event.currentTarget.value = formatCpf(event.currentTarget.value); }} className={inputStyle} />
+            <p id="cpf-ajuda" className="mt-2 text-sm text-neutral-300">Salve seu CPF para preencher os dados de envio quando seu pedido for entregue pelos Correios.</p>
+          </div>
+          <dl className="sm:col-span-2"><dt className="text-sm text-neutral-300">E-mail da conta Google</dt><dd className="mt-1 break-words">{user.email}</dd></dl>
           <div className="mt-2 flex justify-end border-t border-[#383a3c] pt-4 sm:col-span-2">
             <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : profile ? 'Salvar alterações' : 'Concluir cadastro'}</button>
           </div>
@@ -203,6 +215,10 @@ export default function AccountPage() {
       {user && !profile && <button type="button" onClick={leave} disabled={busy} className="mt-4 text-sm underline">Sair da conta</button>}
         </div>
       </div>
+      <aside className="mt-6 rounded-lg border border-[#333537] bg-[#1e2021] px-5 py-4 text-sm leading-relaxed">
+        <strong className="text-[#FFD900]">Códigos de RASTREAMENTO:</strong>{' '}
+        Informamos o código na manhã seguinte ao envio. Para pedidos enviados na sexta-feira, o código será informado na segunda-feira pela manhã.
+      </aside>
     </section>
   );
 }
