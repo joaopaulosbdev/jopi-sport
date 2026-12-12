@@ -1,6 +1,7 @@
 'use client';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
+import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 
@@ -111,7 +112,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
             
             <div className="relative aspect-[4/5] bg-[#0c0e10] border border-[#333537] overflow-hidden shadow-2xl">
               {/* Badges */}
-              <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+              <div className="absolute top-4 left-4 right-4 flex flex-wrap items-start gap-2 z-10">
                 {discount > 0 && (
                   <span className="bg-[#FFD900] text-[#121415] text-xs font-black uppercase px-2.5 py-1 tracking-wider shadow">
                     -{discount}% OFF
@@ -122,17 +123,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     LANÇAMENTO
                   </span>
                 )}
-                <span className="bg-[#1e2021] text-white border border-[#333537] text-[10px] font-mono uppercase px-2 py-0.5">
-                  {product.version === 'jogador' ? 'ED. MATCH ISSUE' : 'ED. TORCEDOR'}
-                </span>
-              </div>
-
-              {/* Ready Delivery Badge */}
-              <div className="absolute top-4 right-4 z-10">
-                <span className="flex items-center gap-1.5 bg-[#0c0e10]/90 border border-[#333537] text-[#FFD900] text-xs font-bold uppercase px-3 py-1">
-                  <span className="w-2 h-2 rounded-full bg-[#FFD900] animate-pulse" />
-                  {product.isReadyDelivery ? (product.inStock && stock[product.id] > 0 ? 'Pronta entrega' : 'Fora de estoque') : 'Sob encomenda'}
-                </span>
+                <VersionBadge version={product.version} />
+                <AvailabilityBadge product={product} quantity={stock[product.id]} />
               </div>
 
               <CatalogPhoto

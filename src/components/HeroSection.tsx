@@ -1,4 +1,5 @@
 'use client';
+import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { openEncomenda } from '@/lib/encomenda';
 
@@ -131,12 +132,10 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
                   {/* Overlay Vignette */}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e10] via-transparent to-transparent opacity-80" />
 
-                  {/* Jersey Info Floating Bar */}
+                  <div className="absolute top-3 left-3"><VersionBadge version={destaque.version} /></div>
                   <div className="absolute bottom-4 left-4 right-4 bg-[#121415]/95 border border-[#333537] p-3 grid grid-cols-[minmax(0,1fr)_max-content] items-center gap-2">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-mono text-[#FFD900] uppercase font-bold tracking-wider">
-                        {destaque.version === 'jogador' ? 'Versão jogador' : 'Versão torcedor'}
-                      </div>
+
                       <div className="text-white text-sm font-bold uppercase leading-tight line-clamp-2 break-words">
                         {destaque.name}
                       </div>
@@ -150,10 +149,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
                 {/* Sub-bar stats */}
                 <div className="flex items-center justify-between text-[11px] text-[#c6c9ac] font-bold uppercase tracking-wider pt-3">
-                  <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900]" />
-                    {destaque.isReadyDelivery ? (destaque.inStock && stock[destaque.id] > 0 ? 'Pronta entrega' : 'Fora de estoque') : 'Sob encomenda'}
-                  </span>
+                  <AvailabilityBadge product={destaque} quantity={stock[destaque.id]} />
                   <span>Ver camisa <ArrowRight aria-hidden size={13} className="inline" /></span>
                 </div>
 

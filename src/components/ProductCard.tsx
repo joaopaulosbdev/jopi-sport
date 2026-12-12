@@ -1,5 +1,6 @@
 'use client';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
+import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { encomendarProduto } from '@/lib/encomenda';
 import { stockLimitMessage } from '@/lib/stockMessage';
@@ -54,7 +55,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         <Link href={productUrl(product.id)} className="relative block aspect-[4/5] bg-[#0c0e10] overflow-hidden border-b border-[#333537]/60">
           
           {/* Micro-Chips & Badges */}
-          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
+          <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start gap-1.5 z-10">
             {discount > 0 && (
               <span className="bg-[#FFD900] text-[#121415] text-[10px] font-black uppercase px-2 py-0.5 tracking-wider shadow">
                 -{discount}% OFF
@@ -65,25 +66,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 LANÇAMENTO
               </span>
             )}
-            {product.version === 'jogador' && (
-              <span className="bg-[#333537] text-white text-[9px] font-mono uppercase px-1.5 py-0.5 tracking-widest border border-white/20">
-                MATCH ISSUE
-              </span>
-            )}
-          </div>
-
-          {/* Availability Indicator */}
-          <div className="absolute top-2.5 right-2.5 z-10">
-            {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? (
-              <span className="flex items-center gap-1.5 bg-[#0c0e10]/90 border border-[#333537] text-[#FFD900] text-[10px] font-bold uppercase px-2 py-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FFD900] animate-pulse" />
-                Pronta Entrega
-              </span>
-            ) : (
-              <span className="bg-[#0c0e10]/90 border border-[#333537] text-[#c6c9ac] text-[10px] uppercase px-2 py-0.5">
-                {product.isReadyDelivery ? 'Fora de estoque' : 'Sob encomenda'}
-              </span>
-            )}
+            <AvailabilityBadge product={product} quantity={stock[product.id]} />
           </div>
 
           {/* Product Image */}
@@ -108,7 +91,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span>{product.season || '2024/25'}</span>
           </div>
 
-          {/* Product Name */}
+          <VersionBadge version={product.version} />
           <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
             <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2">
               {product.name}
