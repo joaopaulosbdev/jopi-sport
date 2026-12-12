@@ -46,7 +46,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
     if (!p?.isReadyDelivery || !p.inStock || !p.sizes.includes(item.size)) throw new Error('Remova o item indisponível para pronta entrega: ' + item.product.name);
     const customName = (item.customName || '').trim(), customNumber = (item.customNumber || '').trim();
     const personalized = Boolean(customName || customNumber);
-    if ((personalized && p.hasCustomizationOption === false) || (item.includePatch && p.hasPatchOption === false)) throw new Error('Revise a personalização de ' + p.name);
+    if ((personalized && p.hasCustomizationOption === false) || (item.includePatch && (p.hasPatchOption === false || p.hasCustomizationOption === false))) throw new Error('Revise a personalização de ' + p.name);
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) throw new Error('Use de 1 a 99 unidades por item.');
     const unitCents = Math.round(p.price*100) + (personalized ? Math.round((p.customizationPrice ?? 20)*100) : 0) + (item.includePatch ? Math.round((p.patchPrice ?? 15)*100) : 0);
     return { catalogIndex, productId:p.id, name:p.name, size:item.size, quantity:item.quantity,

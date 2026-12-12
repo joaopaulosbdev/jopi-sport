@@ -1,5 +1,6 @@
 'use client';
 
+import leagueClubs from '@/data/league-clubs.json';
 import React, { useState } from 'react';
 import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
 import CatalogPhoto from '@/components/CatalogPhoto';
@@ -69,12 +70,14 @@ export default function AdminDashboardPage() {
 
   // Form states for New / Edit Product
   const [name, setName] = useState('');
+  const [manualClub, setManualClub] = useState(false);
   const [team, setTeam] = useState('');
   const [category, setCategory] = useState<'championship' | 'national'>('championship');
   const [subcategory, setSubcategory] = useState('brasileirao');
   const [type, setType] = useState<'home' | 'away' | 'third' | 'special'>('home');
   const [season, setSeason] = useState('2025/26');
-  const [gender, setGender] = useState<'Masculino' | 'Feminino' | ''>('');
+  const clubDivisions = category === 'championship' ? (leagueClubs as Record<string, string[][]>)[subcategory] : undefined;
+  const [gender, setGender] = useState<'Masculino' | 'Feminino' | ''>('Masculino');
   const [version, setVersion] = useState<'torcedor' | 'jogador'>('torcedor');
   const [isReadyDelivery, setIsReadyDelivery] = useState(true);
   const [price, setPrice] = useState('159.90');
@@ -176,12 +179,13 @@ export default function AdminDashboardPage() {
     setPhotoFormKey((key) => key + 1);
     setEditingProductId(null);
     setName('');
+    setManualClub(false);
     setTeam('');
     setCategory('championship');
     setSubcategory('brasileirao');
     setType('home');
     setSeason('2025/26');
-    setGender('');
+    setGender('Masculino');
     setVersion('torcedor');
     setIsReadyDelivery(true);
     setPrice('159.90');
@@ -202,6 +206,7 @@ export default function AdminDashboardPage() {
   const startEditProduct = (prod: Product) => {
     setEditingProductId(prod.id);
     setName(prod.name);
+    setManualClub(false);
     setTeam(prod.team);
     setCategory(prod.category);
     setSubcategory(prod.subcategory);
@@ -700,20 +705,6 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    Time / Clube / Seleção:*
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Real Madrid"
-                    value={team}
-                    onChange={(e) => setTeam(e.target.value)}
-                    className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-bold text-black focus:outline-none focus:border-black uppercase"
-                    required
-                  />
-                </div>
-
                 {/* Versão: Torcedor ou Jogador */}
                 <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
@@ -767,6 +758,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => {
                       const cat = e.target.value as any;
                       setCategory(cat);
+                      setTeam(''); setManualClub(false);
                       const matching = categories.find((c) => c.type === cat);
                       if (matching) setSubcategory(matching.slug);
                     }}
@@ -783,7 +775,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <select
                     value={subcategory}
-                    onChange={(e) => setSubcategory(e.target.value)}
+                    onChange={(e) => { setSubcategory(e.target.value); setTeam(''); setManualClub(false); }}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black font-bold"
                   >
                     {categories
@@ -794,6 +786,26 @@ export default function AdminDashboardPage() {
                   </select>
                 </div>
 
+                <div>
+                  <label htmlFor="product-team" className="block mb-1 text-[11px] font-black uppercase text-neutral-700">Time / Clube / Seleção:*</label>
+                  {clubDivisions && <select id="product-team" required value={manualClub ? '__other' : team}
+                    onChange={event => {
+                      const other = event.target.value === '__other';
+                      setManualClub(other);
+                      setTeam(other ? '' : event.target.value);
+                    }}
+                    className="w-full rounded-lg border border-neutral-300 bg-[#F8F9FA] px-3.5 py-2 text-xs font-bold text-black">
+                    <option value="" disabled>Selecione o clube</option>
+                    {team && !manualClub && !clubDivisions.flat().includes(team) && <option value={team}>{team}</option>}
+                    {clubDivisions.map((clubs, index) => <optgroup key={index} label={index === 0 ? 'Primeira divisão' : 'Segunda divisão'}>
+                      {clubs.map(club => <option key={club} value={club}>{club}</option>)}
+                    </optgroup>)}
+                    <option value="__other">Outro clube</option>
+                  </select>}
+                  {(!clubDivisions || manualClub) && <input id={clubDivisions ? 'other-club' : 'product-team'} aria-label="Nome do clube ou seleção"
+                    value={team} required onChange={event => setTeam(event.target.value)} placeholder="Nome do clube ou seleção"
+                    className="w-full rounded-lg border border-neutral-300 bg-[#F8F9FA] px-3.5 py-2 text-xs font-bold text-black" />}
+                </div>
                 <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
                     Tipo de Camisa:

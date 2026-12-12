@@ -62,7 +62,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
   }
 
   const canCustomize = product.hasCustomizationOption !== false;
-  const canAddPatch = product.hasPatchOption !== false;
+  const canAddPatch = canCustomize && product.hasPatchOption !== false;
   const customizationFee = canCustomize && (customName.trim() || customNumber.trim())
     ? product.customizationPrice ?? 20
     : 0;

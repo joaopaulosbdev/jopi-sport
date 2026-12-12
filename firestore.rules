@@ -48,7 +48,7 @@ service cloud.firestore {
         && line.size in p.sizes && line.quantity is int && line.quantity >= 1 && line.quantity <= 99
         && shortText(line.customName,0,50) && line.customNumber.matches('[0-9]{0,3}')
         && (!custom || p.get('hasCustomizationOption',true))
-        && line.includePatch is bool && (!line.includePatch || p.get('hasPatchOption',true))
+        && line.includePatch is bool && (!line.includePatch || (p.get('hasPatchOption',true) && p.get('hasCustomizationOption',true)))
         && line.unitCents is int && line.unitCents >= 0
         && line.unitCents == math.round(p.price * 100) + extra + patch;
     }
