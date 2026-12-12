@@ -4,7 +4,10 @@ import { recordFilter } from '@/lib/filterUsage';
 import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
+import { getCustomerAuth } from '@/lib/customerAuth';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStore } from '@/contexts/StoreContext';
@@ -24,6 +27,24 @@ export default function Header() {
   const [championshipsDropdown, setChampionshipsDropdown] = useState(false);
   const [nationalDropdown, setNationalDropdown] = useState(false);
   const pathname = usePathname();
+  const [account, setAccount] = useState<{ name: string } | null | undefined>(undefined);
+
+  useEffect(() => {
+    const auth = getCustomerAuth();
+    if (!auth) { setAccount(null); return; }
+    let stopProfile: (() => void) | undefined;
+    const stopAuth = onAuthStateChanged(auth, user => {
+      stopProfile?.();
+      if (!user) { setAccount(null); return; }
+      const fallback = user.displayName?.trim().split(/\s+/)[0] || '';
+      setAccount({ name: fallback });
+      stopProfile = onSnapshot(doc(getFirestore(auth.app), 'customers', user.uid), snapshot => {
+        if (auth.currentUser?.uid !== user.uid) return;
+        setAccount({ name: snapshot.data()?.firstName?.trim() || fallback });
+      }, () => {});
+    });
+    return () => { stopAuth(); stopProfile?.(); };
+  }, []);
 
   const championships = categories.filter((c) => c.type === 'championship');
   const nationalTeams = categories.filter((c) => c.type === 'national');
@@ -49,7 +70,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-1 sm:gap-4">
         
         {/* Brand Logo - Official Jopi Sport Shop */}
-        <Link href="/" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
+        <Link href="/" aria-label="Jopi Sport Shop" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
           <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 overflow-hidden shrink-0 shadow-[0_0_15px_rgba(255,217,0,0.3)] group-hover:scale-105 transition-transform">
             <BrandLogo variant="icon" className="w-full h-full object-cover" />
           </div>
@@ -58,11 +79,11 @@ export default function Header() {
               <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white font-headline-sm">
                 JOPI
               </span>
-              <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-[#FFD900] ml-1.5 font-headline-sm">
+              <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-[#FFD900] ml-1.5 font-headline-sm max-[440px]:hidden">
                 SPORT SHOP
               </span>
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5">
+            <div className="flex items-center gap-1.5 mt-0.5 max-[440px]:hidden">
               <span className="h-0.5 w-3 bg-[#FFD900]" />
               <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#c6c9ac]">
                 A LOJA DO TORCEDOR
@@ -72,7 +93,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-bold uppercase tracking-wider text-[#c6c9ac]">
+        <nav className="hidden xl:flex items-center gap-5 text-xs font-bold uppercase tracking-wider text-[#c6c9ac]">
           <Link 
             href="/" 
             className={`transition-colors py-1 ${pathname === '/' ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
@@ -195,8 +216,14 @@ export default function Header() {
 
         {/* Action Buttons: Cart & Mobile Menu */}
         <div className="flex items-center gap-1 sm:gap-3">
-          <Link href="/conta/" aria-label="Minha conta" title="Minha conta" className="shrink-0 p-2 text-white hover:text-[#FFD900]">
-            <UserRound size={20} />
+          <Link href="/conta/" className="flex shrink-0 items-center gap-1.5 p-1 text-white hover:text-[#FFD900] sm:gap-2 sm:p-2">
+            <UserRound aria-hidden="true" size={24} className="shrink-0 rounded-full border border-current p-0.5" />
+            <span className="flex flex-col text-left leading-tight">
+              <span className="max-w-28 truncate text-xs font-bold sm:text-sm">
+                {account?.name ? `Olá, ${account.name}` : account === undefined ? 'Minha conta' : 'Olá,'}
+              </span>
+              {account !== undefined && <span className="text-[11px] text-neutral-300">{account ? 'Minha conta' : 'Entre ou Cadastre-se'}</span>}
+            </span>
           </Link>
           {/* Cart Button */}
           <Link
@@ -213,7 +240,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-white bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-colors"
+            className="xl:hidden p-2 text-white bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-colors"
             aria-label="Abrir Menu"
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -245,7 +272,7 @@ export default function Header() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#121415] border-b border-[#333537] px-4 py-4 space-y-3">
+        <div className="xl:hidden bg-[#121415] border-b border-[#333537] px-4 py-4 space-y-3">
           <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-wider">
             <Link
               href="/"
