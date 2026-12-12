@@ -9,7 +9,64 @@ import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
-import { FilterX, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FilterX, Search } from 'lucide-react';
+import type { Product } from '@/types';
+
+const pageSize = 12;
+
+function seasonRank(season: string) {
+  const match = season.trim().match(/^(\d{2}|\d{4})(?:\/(?:\d{2}|\d{4}))?$/);
+  if (!match) return 0;
+  const year = Number(match[1]) + (match[1].length === 2 ? 2000 : 0);
+  return year * 2 + Number(season.includes('/'));
+}
+
+function newestFirst(a: Product, b: Product) {
+  return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+}
+
+function seasonFirst(a: Product, b: Product) {
+  return seasonRank(b.season) - seasonRank(a.season) || newestFirst(a, b);
+}
+
+function CatalogGrid({ items }: { items: Product[] }) {
+  const [requested, setRequested] = useState(1);
+  const start = React.useRef<HTMLDivElement>(null);
+  const pages = Math.ceil(items.length / pageSize);
+  const page = Math.min(requested, Math.max(1, pages));
+  const offset = (page - 1) * pageSize;
+  const first = Math.max(1, Math.min(page - 1, pages - 2));
+  const button = 'flex size-10 cursor-pointer items-center justify-center border border-[#333537] font-bold enabled:hover:border-[#FFD900] disabled:cursor-default disabled:opacity-40 aria-[current=page]:bg-[#FFD900] aria-[current=page]:text-black';
+
+  function goTo(next: number) {
+    if (next === page || next < 1 || next > pages) return;
+    setRequested(next);
+    start.current?.focus({ preventScroll: true });
+    start.current?.scrollIntoView({ block: 'start' });
+  }
+
+  return (
+    <div ref={start} tabIndex={-1} className="scroll-mt-44 outline-none">
+      <p className="sr-only" aria-live="polite">{pages > 0 && `Página ${page} de ${pages}`}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {items.slice(offset, offset + pageSize).map(product => <ProductCard key={product.id} product={product} />)}
+      </div>
+      {pages > 1 && (
+        <nav aria-label="Páginas do catálogo" className="mt-8 flex flex-col items-center gap-3 text-sm text-white">
+          <span className="text-xs text-[#c6c9ac]">{offset + 1}–{Math.min(offset + pageSize, items.length)} de {items.length} camisas</span>
+          <div className="flex gap-2">
+            <button type="button" className={button} disabled={page === 1} aria-label="Página anterior" onClick={() => goTo(page - 1)}><ChevronLeft size={18} /></button>
+            {Array.from({ length: Math.min(3, pages) }, (_, i) => first + i).map(number => (
+              <button key={number} type="button" className={button} aria-label={`Página ${number}`}
+                aria-current={page === number ? 'page' : undefined} onClick={() => goTo(number)}>{number}</button>
+            ))}
+            <button type="button" className={button} disabled={page === pages} aria-label="Próxima página" onClick={() => goTo(page + 1)}><ChevronRight size={18} /></button>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
@@ -40,15 +97,8 @@ export default function Home() {
           p.subcategory.toLowerCase().includes(query) ||
           (p.description && p.description.toLowerCase().includes(query))
         );
-      })
+      }).sort(seasonFirst)
     : [];
-
-  const shelfProducts = [...(selected ? products.filter(selected.matches) : products)];
-  if (sortOrder === 'price-asc') shelfProducts.sort((a, b) => a.price - b.price);
-  if (sortOrder === 'price-desc') shelfProducts.sort((a, b) => b.price - a.price);
-  if (sortOrder === 'newest') shelfProducts.sort((a, b) =>
-    (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
-  );
 
   const customOrderUrl = pedidoPersonalizadoUrl(storeConfig.whatsappNumber);
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber, searchQuery || undefined);
@@ -79,11 +129,7 @@ export default function Home() {
 
         {catalogStatus === 'loading' ? <p role="status">Carregando catálogo…</p> : catalogStatus === 'error' ?
           <p role="alert">Não foi possível carregar o catálogo.</p> : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <CatalogGrid key={searchQuery} items={filteredProducts} />
         ) : (
           <div className="bg-[#1e2021] border border-[#333537] p-12 text-center max-w-lg mx-auto shadow-2xl">
             <div className="w-12 h-12 bg-[#0c0e10] border border-[#333537] flex items-center justify-center mx-auto mb-3 text-[#FFD900]">
@@ -114,6 +160,11 @@ export default function Home() {
       </div>
     );
   }
+
+  const shelfProducts = selected ? products.filter(selected.matches) : [...products];
+  if (sortOrder === 'price-asc') shelfProducts.sort((a, b) => a.price - b.price);
+  else if (sortOrder === 'price-desc') shelfProducts.sort((a, b) => b.price - a.price);
+  else shelfProducts.sort(sortOrder === 'newest' ? newestFirst : seasonFirst);
 
   return (
     <div className="space-y-16 pb-16">
@@ -161,21 +212,17 @@ export default function Home() {
           )}
         <label className="flex flex-wrap items-center gap-2 text-sm">Ordenar por
           <select value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
-            <option value="default">Ordem padrão</option>
+            <option value="default">Temporada mais recente</option>
             <option value="price-asc">Menor preço</option>
             <option value="price-desc">Maior preço</option>
-            <option value="newest">Mais recentes</option>
+            <option value="newest">Últimas cadastradas</option>
           </select>
         </label>
         </div>
         {catalogStatus === 'loading' && <p role="status">Carregando catálogo…</p>}
         {catalogStatus === 'error' && <p role="alert">Não foi possível carregar o catálogo.</p>}
         {/* Product Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {shelfProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <CatalogGrid key={`${activeTab}:${sortOrder}`} items={shelfProducts} />
       </section>
 
       {/* Pedidos de camisas fora do catálogo */}
