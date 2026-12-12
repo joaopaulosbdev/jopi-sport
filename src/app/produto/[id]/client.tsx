@@ -1,4 +1,7 @@
 'use client';
+import { useShippingOptions } from '@/lib/shippingPreview';
+import { money } from '@/lib/orders';
+import { displaySizes } from '@/lib/shirtSizes';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
@@ -26,6 +29,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
   const product = products.find((p) => p.id === id);
 
+  const [quoteCep, setQuoteCep] = useState('');
+  const freight = useShippingOptions(quoteCep, 1);
   const [chosenSize, setSelectedSize] = useState('');
   const [stockWarning, setStockWarning] = useState('');
   const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : product?.sizes[0] || '';
@@ -224,12 +229,12 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </div>
 
               <div className="grid grid-cols-5 gap-2">
-                {product.sizes.map((size) => (
+                {displaySizes(product.sizes).map((size) => (
                   <button
                     key={size}
-                    type="button"
+                    type="button" disabled={!product.sizes.includes(size) || (product.isReadyDelivery && (!product.inStock || !(stock[product.id] > 0)))}
                     onClick={() => setSelectedSize(size)}
-                    className={`h-12 text-sm font-mono font-bold transition-all flex items-center justify-center ${
+                    className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed h-12 text-sm font-mono font-bold transition-all flex items-center justify-center ${
                       selectedSize === size
                         ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_12px_rgba(255, 217, 0,0.35)]'
                         : 'bg-[#1e2021] text-white border border-[#333537] hover:border-[#FFD900]'
@@ -321,6 +326,19 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </label>
             )}
 
+            <section className="space-y-2 border border-[#333537] bg-[#1e2021] p-4">
+              <label className="block text-sm font-bold">Calcular frete para uma camisa
+                <input inputMode="numeric" autoComplete="postal-code" placeholder="Digite seu CEP" value={quoteCep}
+                  onChange={event => setQuoteCep(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                  className="mt-2 block w-full rounded border border-neutral-600 bg-[#121415] p-2" />
+              </label>
+              <div aria-live="polite" className="space-y-1 text-sm">
+                {freight.loading && <p>Consultando entrega…</p>}
+                {freight.error && <p>{freight.error} <button type="button" onClick={freight.retry} className="underline">Tentar novamente</button></p>}
+                {freight.options.map(option => <p key={option.name}>{option.name} · {option.cents ? money(option.cents) : 'Grátis'}
+                  {option.days !== null && ` · ${option.days} ${option.days === 1 ? 'dia útil' : 'dias úteis'}`}</p>)}
+              </div>
+            </section>
             {/* Action Buttons */}
             <div className="space-y-3 pt-2">
               {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? <button

@@ -72,7 +72,8 @@ export default function CartPage() {
   const cartTotal = amounts.subtotal / 100;
 
   const [testCep, setTestCep] = useState<string | null>(null);
-  const cep = testCep ?? savedAddress?.cep ?? '';
+  const estimateByCep = shippingPreview || !savedAddress;
+  const cep = estimateByCep ? testCep ?? '' : savedAddress.cep;
   const freight = useShippingOptions(cep, amounts.quantity);
   const localDelivery = freight.selected?.name === 'Entrega local em Maceió';
   const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
@@ -331,12 +332,12 @@ export default function CartPage() {
                   <option value="default">Padrão · {defaultAddress.address}</option><option value="secondary">Secundário · {secondaryAddress.address}</option>
                 </select></label> : <p className="font-bold">Endereço de entrega</p>}<p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              {freight.selected && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
+              {savedAddress && freight.selected && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
-            {(shippingPreview || savedAddress) && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
-              <legend className="font-bold">{shippingPreview ? 'Simular entrega' : 'Forma de entrega'}</legend>
-              {shippingPreview && <label className="block">CEP de destino
+            {<fieldset className="space-y-3 border-t border-neutral-700 pt-4">
+              <legend className="font-bold">{estimateByCep ? 'Calcular frete pelo CEP' : 'Forma de entrega'}</legend>
+              {estimateByCep && <label className="block">CEP de destino
                 <input inputMode="numeric" value={cep} placeholder="00000-000"
                   onChange={event => setTestCep(event.target.value.replace(/\D/g, '').slice(0, 8))}
                   className="mt-1 block w-full bg-black border border-neutral-600 p-2" />

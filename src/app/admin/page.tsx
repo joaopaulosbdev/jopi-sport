@@ -1,5 +1,6 @@
 'use client';
 
+import { displaySizes } from '@/lib/shirtSizes';
 import leagueClubs from '@/data/league-clubs.json';
 import React, { useState } from 'react';
 import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
@@ -41,7 +42,7 @@ const uniformNames: Record<Product['type'], string> = {
   home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô',
 };
 
-const ALL_SIZES = ['P', 'M', 'G', 'GG', 'XG', '2XG', 'Infantil'];
+
 
 const PRESET_SAMPLE_IMAGES = [
   { label: 'Camisa Vermelha / Preta', url: 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80' },
@@ -94,7 +95,7 @@ export default function AdminDashboardPage() {
   const [price, setPrice] = useState('159.90');
   const [originalPrice, setOriginalPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [sizes, setSizes] = useState<string[]>(['P', 'M', 'G', 'GG', 'XG']);
+  const [sizes, setSizes] = useState<string[]>(['P', 'M', 'G', 'GG']);
   const [imageUrl, setImageUrl] = useState('');
   const [imageList, setImageList] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -202,7 +203,7 @@ export default function AdminDashboardPage() {
     setPrice('159.90');
     setOriginalPrice('');
     setDescription('');
-    setSizes(['P', 'M', 'G', 'GG', 'XG']);
+    setSizes(['P', 'M', 'G', 'GG']);
     setImageUrl('');
     setImageList([]);
     setInStock(true);
@@ -252,6 +253,7 @@ export default function AdminDashboardPage() {
       return;
     }
 
+    if (!sizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
     const parsedPrice = parseFloat(price.replace(',', '.')) || 0;
     const parsedOriginalPrice = originalPrice.trim()
       ? parseFloat(originalPrice.replace(',', '.'))
@@ -268,7 +270,7 @@ export default function AdminDashboardPage() {
       originalPrice: parsedOriginalPrice,
       description: description.trim() || `Camisa ${team} temporada ${season}. Confeccionada com materiais de alta qualidade e respirabilidade.`,
       images,
-      sizes: sizes.length > 0 ? sizes : ['P', 'M', 'G', 'GG'],
+      sizes,
       type,
       season,
       version,
@@ -879,7 +881,7 @@ export default function AdminDashboardPage() {
                   Tamanhos Disponíveis:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {ALL_SIZES.map((sz) => (
+                  {displaySizes(sizes).map((sz) => (
                     <button
                       key={sz}
                       type="button"
