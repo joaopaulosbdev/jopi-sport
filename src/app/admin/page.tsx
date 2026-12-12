@@ -3,6 +3,7 @@
 import { displaySizes } from '@/lib/shirtSizes';
 import leagueClubs from '@/data/league-clubs.json';
 import React, { useState } from 'react';
+import SeasonPicker from '@/components/SeasonPicker';
 import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import StockQuantityControl from '@/components/StockQuantityControl';
@@ -13,8 +14,7 @@ import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { Product, Category } from '@/types';
-import { 
-  CalendarDays,
+import {
   PlusCircle, 
   Settings, 
   Package, 
@@ -35,11 +35,6 @@ import {
 } from 'lucide-react';
 
 const DEFAULT_SEASON = '2026/27';
-const latestSeason = Math.max(2027, new Date().getFullYear() + 1);
-const seasons = Array.from({ length: latestSeason - 1900 + 1 }, (_, index) => {
-  const year = latestSeason - index;
-  return `${year}/${String(year + 1).slice(-2)}`;
-});
 const uniformNames: Record<Product['type'], string> = {
   home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô', training: 'Treino',
 };
@@ -107,7 +102,7 @@ export default function AdminDashboardPage() {
   const [isNew, setIsNew] = useState(false);
   const [hasPatchOption, setHasPatchOption] = useState(true);
   const [patchPrice, setPatchPrice] = useState('15.00');
-  const [hasCustomizationOption, setHasCustomizationOption] = useState(true);
+  const [hasCustomizationOption, setHasCustomizationOption] = useState(false);
   const [customizationPrice, setCustomizationPrice] = useState('20.00');
 
   // Form states for New / Edit Category
@@ -213,7 +208,7 @@ export default function AdminDashboardPage() {
     setIsNew(false);
     setHasPatchOption(true);
     setPatchPrice('15.00');
-    setHasCustomizationOption(true);
+    setHasCustomizationOption(false);
     setCustomizationPrice('20.00');
   };
 
@@ -845,14 +840,7 @@ export default function AdminDashboardPage() {
 
                 <div>
                   <label htmlFor="product-season" className="text-[11px] font-black uppercase text-neutral-700 block mb-1">Temporada / Ano</label>
-                  <div className="relative">
-                    <CalendarDays size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600" />
-                    <select id="product-season" value={season} onChange={event => setSeason(event.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs font-bold text-black">
-                      {!seasons.includes(season) && <option value={season}>{season}</option>}
-                      {seasons.map(value => <option key={value} value={value}>{value}</option>)}
-                    </select>
-                  </div>
+                  <SeasonPicker value={season} onChange={setSeason} />
                 </div>
 
                 <div>

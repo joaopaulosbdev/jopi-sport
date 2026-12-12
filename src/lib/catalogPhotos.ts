@@ -33,7 +33,12 @@ export function loadCatalogPhoto(id: string) {
 }
 
 export async function uploadCatalogPhoto(photo: Blob) {
+  if (!photo.size || photo.size > MAX_CATALOG_PHOTO_BYTES) throw new Error('Tamanho de foto inválido.');
   const content = await photo.arrayBuffer();
+  const header = new TextDecoder('ascii').decode(content.slice(0, 12));
+  const webp = photo.type === 'image/webp' && header.startsWith('RIFF') && header.endsWith('WEBP');
+  const avif = photo.type === 'image/avif' && ['ftypavif', 'ftypavis'].includes(header.slice(4));
+  if (!webp && !avif) throw new Error('Formato de foto inválido.');
   const digest = await crypto.subtle.digest('SHA-256', content);
   const id = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   const bytes = Bytes.fromUint8Array(new Uint8Array(content));
