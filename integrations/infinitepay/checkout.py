@@ -113,6 +113,16 @@ def monitor_reservations():
         time.sleep(60)
 
 
+def checkout_total(order, subtotal):
+    # O percentual foi validado pelo Firestore na reserva, antes de qualquer alteração do cupom.
+    code = order["coupon"]
+    percent = order.get("couponPercent", 10 if code == "JOPI10" else 0)
+    if type(percent) is not int or not 0 <= percent <= 99 or bool(code) != bool(percent):
+        raise ValueError("Desconto inválido.")
+    percent = max(percent, 5 if order["payment"] == "Pix" else 0)
+    return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
+
+
 def checkout(order_id, auth):
     if not auth.startswith("Bearer "):
         raise ValueError("Entre na conta para pagar.")
@@ -129,8 +139,7 @@ def checkout(order_id, auth):
         lines = [read_order(order_id+"/items/"+str(i),auth) for i in range(order["lineCount"])]
         subtotal = sum(l["quantity"] * l["unitCents"] for l in lines)
         pix = order["payment"] == "Pix"
-        percent = 10 if order["coupon"] == "JOPI10" else 5 if pix else 0
-        total = subtotal - (subtotal*percent+50)//100 + order["shipping"]["cents"]
+        total = checkout_total(order, subtotal)
         method = "pix" if pix else "credit_card"
         db.execute("insert or ignore into payments(id,cents,method) values(?,?,?)",(order_id,total,method))
         db.commit()

@@ -145,6 +145,21 @@ service cloud.firestore {
         && line.unitsThroughLine == line.quantity + (index == 0 ? 0 :
           getAfter(orderItem(id,string(index - 1))).data.unitsThroughLine);
     }
+    match /coupons/{code} {
+      allow get: if code.matches('[A-Z0-9_-]{3,32}');
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin() && code.matches('[A-Z0-9_-]{3,32}')
+        && request.resource.data.keys().hasOnly(['percent','active'])
+        && request.resource.data.active is bool && request.resource.data.percent is int
+        && request.resource.data.percent >= 1 && request.resource.data.percent <= 99;
+    }
+    function validCoupon(order) {
+      let code = order.coupon;
+      let percent = order.get('couponPercent', code == 'JOPI10' ? 10 : 0);
+      return percent is int && ((code == '' && percent == 0)
+        || (code is string && code.matches('[A-Z0-9_-]{3,32}') && percent >= 1 && percent <= 99
+          && get(/databases/$(database)/documents/coupons/$(code)).data == {'active': true, 'percent': percent}));
+    }
     match /orders/{id} {
       allow list: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento';
       allow update: if (paymentWorker() || (verifiedGoogleUser()
@@ -159,13 +174,13 @@ service cloud.firestore {
         && request.resource.data.paymentState == 'Pago'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && matchesCustomerAddress(request.resource.data.delivery)
         && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
-        && request.resource.data.payment in ['Pix','Cartao'] && request.resource.data.coupon in ['', 'JOPI10']
+        && request.resource.data.payment in ['Pix','Cartao'] && validCoupon(request.resource.data)
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));

@@ -7,7 +7,7 @@ import { displayOrderNumber } from '@/lib/orderNumber';
 import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
-import { FREE_SHIPPING_QUANTITY, money, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
@@ -30,7 +30,11 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'Pix' | 'Cartao'>('Pix');
   const [coupon, setCoupon] = useState('');
-  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponApplied, setCouponApplied] = useState(0);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState('');
+  const appliedCode = couponApplied ? coupon : '';
+  const betterPix = paymentMethod === 'Pix' && couponApplied < 5;
   const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +72,7 @@ export default function CartPage() {
   });
   const exceedsStock = cart.some(item => cart.filter(line => line.product.id === item.product.id)
     .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
-  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, couponApplied ? 'JOPI10' : '');
+  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied);
   const cartTotal = amounts.subtotal / 100;
 
   const [testCep, setTestCep] = useState<string | null>(null);
@@ -83,18 +87,31 @@ export default function CartPage() {
   const discountAmount = amounts.discount / 100;
   const finalTotal = (amounts.total + (freight.selected?.cents ?? 0)) / 100;
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (coupon.trim().toUpperCase() === 'JOPI10') {
-      setCouponApplied(true);
-    } else {
-      alert('Cupom inválido. Experimente usar: JOPI10');
+    if (checkingCoupon || busy) return;
+    setCouponError('');
+    if (couponApplied) {
+      setCouponApplied(0);
+      setCoupon('');
+      return;
     }
+    const code = coupon.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return setCouponError('Confira o código do cupom.');
+    setCheckingCoupon(true);
+    try {
+      const data = (await getDocFromServer(doc(orderDatabase(), 'coupons', code))).data();
+      if (!data?.active) return setCouponError('Cupom inválido ou desativado.');
+      setCoupon(code);
+      setCouponApplied(data.percent);
+    } catch {
+      setCouponError('Não foi possível consultar o cupom. Tente novamente.');
+    } finally { setCheckingCoupon(false); }
   };
 
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (shippingPreview || submitting.current) return;
+    if (shippingPreview || checkingCoupon || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -115,7 +132,7 @@ export default function CartPage() {
         freight.retry();
         throw new Error('A cotação mudou. Confira a entrega e o novo total antes de confirmar.');
       }
-      const result = await placeOrder(lines, delivery, paymentMethod, couponApplied ? 'JOPI10' : '', selected);
+      const result = await placeOrder(lines, delivery, paymentMethod, appliedCode, selected, couponApplied);
 
       clearCart();
       localStorage.removeItem('jopi_cart');
@@ -396,22 +413,23 @@ export default function CartPage() {
             <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <input
                 type="text"
-                placeholder="CUPOM (Ex: JOPI10)"
+                placeholder="Código do cupom" aria-label="Código do cupom" maxLength={32} disabled={checkingCoupon || !!couponApplied}
                 value={coupon}
-                onChange={(e) => setCoupon(e.target.value)}
-                className="flex-1 bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none"
+                onChange={(e) => { setCoupon(e.target.value); setCouponError(''); }}
+                className="min-w-0 flex-1 bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none"
               />
               <button
                 type="submit"
                 className="bg-[#282a2c] hover:bg-[#FFD900] text-white hover:text-[#121415] px-4 py-2 text-xs font-mono font-bold uppercase transition-colors"
               >
-                Aplicar
+                {checkingCoupon ? 'Validando…' : couponApplied ? 'Remover' : 'Aplicar'}
               </button>
             </form>
-            {couponApplied && (
+            {couponError && <p role="alert" className="text-sm text-red-300">{couponError}</p>}
+            {couponApplied > 0 && (
               <div className="text-[11px] font-mono text-[#FFD900] flex items-center gap-1">
                 <Check size={13} />
-                Cupom JOPI10 aplicado: 10% de desconto!
+                Cupom {coupon} · {couponApplied}%. {betterPix ? 'No Pix, mantivemos os 5% por ser o maior desconto.' : 'Desconto aplicado aos produtos, sem acumular com o Pix.'}
               </div>
             )}
 
@@ -424,7 +442,7 @@ export default function CartPage() {
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-[#FFD900]">
-                  <span>Desconto ({couponApplied ? 'Cupom 10%' : 'PIX 5%'}):</span>
+                  <span>Desconto ({couponApplied && !betterPix ? 'Cupom ' + couponApplied + '%' : 'PIX 5%'}):</span>
                   <span>- R$ {discountAmount.toFixed(2).replace('.', ',')}</span>
                 </div>
               )}
@@ -449,7 +467,7 @@ export default function CartPage() {
               <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={shippingPreview || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
+              <button disabled={shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
             </form>
 
             {/* Security note */}
