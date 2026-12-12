@@ -139,68 +139,26 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-            <button
-              onClick={() => chooseFilter('all')}
-              className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'all'
-                  ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
-                  : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
-              }`}
-            >
-              Todos ({products.length})
-            </button>
-            <button
-              onClick={() => chooseFilter('category:brasileirao')}
-              className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'category:brasileirao'
-                  ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
-                  : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
-              }`}
-            >
-              Brasileirão
-            </button>
-            <button
-              onClick={() => chooseFilter('group:europe')}
-              className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'group:europe'
-                  ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
-                  : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
-              }`}
-            >
-              Europeus
-            </button>
-            <button
-              onClick={() => chooseFilter('group:national')}
-              className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'group:national'
-                  ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
-                  : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
-              }`}
-            >
-              Seleções
-            </button>
-            <button
-              onClick={() => chooseFilter('delivery:ready')}
-              className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all shrink-0 ${
-                activeTab === 'delivery:ready'
-                  ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_10px_rgba(255, 217, 0,0.3)]'
-                  : 'bg-[#1e2021] text-[#c6c9ac] hover:text-white border border-[#333537]'
-              }`}
-            >
-              Pronta Entrega
-            </button>
-          </div>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-4">
-        <label className="flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
-          <select value={activeTab} onChange={e => chooseFilter(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
-            <option value="all">Todas as camisas</option>
-            {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
-        </label>
+        <div className="mb-4 flex flex-wrap items-center gap-4">
+          <label className="flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
+            <select value={selected?.id.startsWith('category:') ? selected.id : 'all'} onChange={e => chooseFilter(e.target.value)} className="max-w-full border border-neutral-600 bg-[#1e2021] p-2 text-white">
+              <option value="all">Todas as camisas</option>
+              {(['championship', 'national'] as const).map(type => (
+                <optgroup key={type} label={type === 'championship' ? 'Ligas' : 'Seleções'}>
+                  {categoryFilters(categories.filter(category => category.type === type)).map(option => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {selected && !selected.id.startsWith('category:') && (
+            <button type="button" onClick={() => chooseFilter('all')} className="cursor-pointer text-sm text-[#FFD900]">
+              {selected.label} · Limpar filtro
+            </button>
+          )}
         <label className="flex flex-wrap items-center gap-2 text-sm">Ordenar por
           <select value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
             <option value="default">Ordem padrão</option>

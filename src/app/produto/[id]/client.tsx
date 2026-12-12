@@ -61,10 +61,12 @@ export default function ProductDetailPage({ id }: {id:string}) {
     );
   }
 
-  const customizationFee = (customName.trim() || customNumber.trim())
+  const canCustomize = product.hasCustomizationOption !== false;
+  const canAddPatch = product.hasPatchOption !== false;
+  const customizationFee = canCustomize && (customName.trim() || customNumber.trim())
     ? product.customizationPrice ?? 20
     : 0;
-  const patchFee = includePatch ? product.patchPrice ?? 15 : 0;
+  const patchFee = canAddPatch && includePatch ? product.patchPrice ?? 15 : 0;
   const totalPrice = product.price + customizationFee + patchFee;
 
   const handleAddToCart = () => {
@@ -76,9 +78,9 @@ export default function ProductDetailPage({ id }: {id:string}) {
       product,
       size: selectedSize,
       quantity: 1,
-      customName: customName.trim(),
-      customNumber: customNumber.trim(),
-      includePatch,
+      customName: canCustomize ? customName.trim() : '',
+      customNumber: canCustomize ? customNumber.trim() : '',
+      includePatch: canAddPatch && includePatch,
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
@@ -164,22 +166,14 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 {product.description || 'Manto confeccionado com tecido de alta tecnologia dry-fit para máxima ventilação, leveza e durabilidade. Escudo e detalhes com acabamento de precisão.'}
               </p>
               
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#333537]/50 text-xs font-mono">
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#333537]/50 text-xs font-mono">
                 <div>
                   <span className="text-[#c6c9ac] block text-[10px] uppercase">Gênero:</span>
-                  <span className="text-white font-bold">Unissex Adulto</span>
-                </div>
-                <div>
-                  <span className="text-[#c6c9ac] block text-[10px] uppercase">Tecnologia:</span>
-                  <span className="text-white font-bold">AeroDry Pro</span>
-                </div>
-                <div>
-                  <span className="text-[#c6c9ac] block text-[10px] uppercase">Composição:</span>
-                  <span className="text-white font-bold">100% Poliéster</span>
+                  <span className="text-white font-bold">{product.gender ?? 'Unissex Adulto'}</span>
                 </div>
                 <div>
                   <span className="text-[#c6c9ac] block text-[10px] uppercase">Origem:</span>
-                  <span className="text-white font-bold">Importado Match</span>
+                  <span className="text-white font-bold">Importado</span>
                 </div>
               </div>
             </div>
@@ -247,7 +241,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </div>
             </div>
 
-            {/* Jersey Personalization Module (Stitch Hallmark Feature) */}
+            {canCustomize && (
             <div className="bg-[#1e2021] border border-[#333537] p-5 space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -290,7 +284,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     type="text"
                     maxLength={14}
                     placeholder="Ex: SILVA"
-                    disabled={product.hasCustomizationOption === false} value={customName}
+                    value={customName}
                     onChange={(e) => setCustomName(e.target.value.toUpperCase())}
                     className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none"
                   />
@@ -303,18 +297,21 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     type="text"
                     maxLength={2}
                     placeholder="Ex: 9"
-                    disabled={product.hasCustomizationOption === false} value={customNumber}
+                    value={customNumber}
                     onChange={(e) => setCustomNumber(e.target.value.replace(/\D/g, ''))}
                     className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs font-mono text-white focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Patch option */}
-              <label className="flex items-center gap-3 pt-2 cursor-pointer border-t border-[#333537]/60">
+            </div>
+            )}
+
+            {canAddPatch && (
+              <label className="flex items-center gap-3 p-4 cursor-pointer border border-[#333537] bg-[#1e2021]">
                 <input
                   type="checkbox"
-                  disabled={product.hasPatchOption === false} checked={includePatch}
+                  checked={includePatch}
                   onChange={(e) => setIncludePatch(e.target.checked)}
                   className="w-4 h-4 accent-[#FFD900]"
                 />
@@ -322,7 +319,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                   Incluir Patch Oficial de Manga (+R$ {(product.patchPrice ?? 15).toFixed(2).replace('.', ',')})
                 </span>
               </label>
-            </div>
+            )}
 
             {/* Action Buttons */}
             <div className="space-y-3 pt-2">

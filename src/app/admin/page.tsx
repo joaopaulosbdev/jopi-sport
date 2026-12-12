@@ -74,6 +74,7 @@ export default function AdminDashboardPage() {
   const [subcategory, setSubcategory] = useState('brasileirao');
   const [type, setType] = useState<'home' | 'away' | 'third' | 'special'>('home');
   const [season, setSeason] = useState('2025/26');
+  const [gender, setGender] = useState<'Masculino' | 'Feminino' | ''>('');
   const [version, setVersion] = useState<'torcedor' | 'jogador'>('torcedor');
   const [isReadyDelivery, setIsReadyDelivery] = useState(true);
   const [price, setPrice] = useState('159.90');
@@ -180,6 +181,7 @@ export default function AdminDashboardPage() {
     setSubcategory('brasileirao');
     setType('home');
     setSeason('2025/26');
+    setGender('');
     setVersion('torcedor');
     setIsReadyDelivery(true);
     setPrice('159.90');
@@ -205,6 +207,7 @@ export default function AdminDashboardPage() {
     setSubcategory(prod.subcategory);
     setType(prod.type);
     setSeason(prod.season);
+    setGender(prod.gender ?? '');
     setVersion(prod.version || 'torcedor');
     setIsReadyDelivery(prod.isReadyDelivery ?? true);
     setPrice(prod.price.toString());
@@ -251,6 +254,7 @@ export default function AdminDashboardPage() {
       type,
       season,
       version,
+      ...(gender && { gender }),
       isReadyDelivery,
       inStock,
       featured,
@@ -724,6 +728,20 @@ export default function AdminDashboardPage() {
                     <option value="jogador">Versão Jogador (Slim Fit / Termocolada)</option>
                   </select>
                 </div>
+
+                <label className="block text-[11px] font-black uppercase text-neutral-700">
+                  Gênero
+                  <select
+                    value={gender}
+                    required={!editingProductId}
+                    onChange={event => setGender(event.target.value as typeof gender)}
+                    className="mt-1 block w-full rounded-lg border border-neutral-300 bg-[#F8F9FA] px-3.5 py-2 text-xs font-black text-black focus:border-black focus:outline-none"
+                  >
+                    <option value="" disabled>Selecione o gênero</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Feminino">Feminino</option>
+                  </select>
+                </label>
 
                 {/* Disponibilidade: Pronta Entrega vs Sob Encomenda */}
                 <div>

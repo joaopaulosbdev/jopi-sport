@@ -11,6 +11,7 @@ export interface Product {
   sizes: string[];
   type: 'home' | 'away' | 'third' | 'special';
   season: string;
+  gender?: 'Masculino' | 'Feminino';
   version: 'torcedor' | 'jogador';
   isReadyDelivery: boolean; // Pronta entrega (true) vs Sob encomenda (false)
   inStock: boolean;
