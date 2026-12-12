@@ -9,7 +9,7 @@ export interface Product {
   description: string;
   images: string[];
   sizes: string[];
-  type: 'home' | 'away' | 'third' | 'special';
+  type: 'home' | 'away' | 'third' | 'special' | 'retro';
   season: string;
   gender?: 'Masculino' | 'Feminino';
   version: 'torcedor' | 'jogador';

@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { Product, Category } from '@/types';
 import { 
+  CalendarDays,
   PlusCircle, 
   Settings, 
   Package, 
@@ -29,6 +30,16 @@ import {
   Globe2,
   Image as ImageIcon
 } from 'lucide-react';
+
+const DEFAULT_SEASON = '2026/27';
+const latestSeason = Math.max(2027, new Date().getFullYear() + 1);
+const seasons = Array.from({ length: latestSeason - 1900 + 1 }, (_, index) => {
+  const year = latestSeason - index;
+  return `${year}/${String(year + 1).slice(-2)}`;
+});
+const uniformNames: Record<Product['type'], string> = {
+  home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô',
+};
 
 const ALL_SIZES = ['P', 'M', 'G', 'GG', 'XG', '2XG', 'Infantil'];
 
@@ -74,8 +85,8 @@ export default function AdminDashboardPage() {
   const [team, setTeam] = useState('');
   const [category, setCategory] = useState<'championship' | 'national'>('championship');
   const [subcategory, setSubcategory] = useState('brasileirao');
-  const [type, setType] = useState<'home' | 'away' | 'third' | 'special'>('home');
-  const [season, setSeason] = useState('2025/26');
+  const [type, setType] = useState<Product['type']>('home');
+  const [season, setSeason] = useState(DEFAULT_SEASON);
   const clubDivisions = category === 'championship' ? (leagueClubs as Record<string, string[][]>)[subcategory] : undefined;
   const [gender, setGender] = useState<'Masculino' | 'Feminino' | ''>('Masculino');
   const [version, setVersion] = useState<'torcedor' | 'jogador'>('torcedor');
@@ -184,7 +195,7 @@ export default function AdminDashboardPage() {
     setCategory('championship');
     setSubcategory('brasileirao');
     setType('home');
-    setSeason('2025/26');
+    setSeason(DEFAULT_SEASON);
     setGender('Masculino');
     setVersion('torcedor');
     setIsReadyDelivery(true);
@@ -211,7 +222,7 @@ export default function AdminDashboardPage() {
     setCategory(prod.category);
     setSubcategory(prod.subcategory);
     setType(prod.type);
-    setSeason(prod.season);
+    setSeason(prod.season || DEFAULT_SEASON);
     setGender(prod.gender ?? '');
     setVersion(prod.version || 'torcedor');
     setIsReadyDelivery(prod.isReadyDelivery ?? true);
@@ -230,12 +241,14 @@ export default function AdminDashboardPage() {
     setActiveTab('new_product');
   };
 
+  const automaticName = team.trim() ? [team.trim(), uniformNames[type], season].join(' ') : '';
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (uploadingPhoto) return;
 
-    if (!name.trim() || !team.trim()) {
-      alert('Por favor, informe o nome da camisa e o time!');
+    if (!team.trim()) {
+      alert('Informe o time, clube ou seleção.');
       return;
     }
 
@@ -247,7 +260,7 @@ export default function AdminDashboardPage() {
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
     const productPayload = {
-      name: name.trim(),
+      name: name.trim() || automaticName,
       team: team.trim(),
       category,
       subcategory,
@@ -693,16 +706,14 @@ export default function AdminDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    Nome da Camisa:*
+                    Nome da camisa (opcional)
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: Camisa Real Madrid Titular 2025/26"
+                    placeholder={automaticName || "Gerado pelo clube, tipo e temporada"}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-bold text-black focus:outline-none focus:border-black uppercase"
-                    required
-                  />
+                    className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-bold text-black focus:outline-none focus:border-black uppercase" />
                 </div>
 
                 {/* Versão: Torcedor ou Jogador */}
@@ -812,27 +823,27 @@ export default function AdminDashboardPage() {
                   </label>
                   <select
                     value={type}
-                    onChange={(e) => setType(e.target.value as any)}
+                    onChange={(e) => setType(e.target.value as Product['type'])}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   >
                     <option value="home">Titular (I)</option>
                     <option value="away">Reserva (II)</option>
                     <option value="third">3º Uniforme (III)</option>
-                    <option value="special">Edição Especial / Retrô</option>
+                    <option value="special">Edição especial</option>
+                    <option value="retro">Retrô</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    Temporada / Ano:*
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: 2025/26"
-                    value={season}
-                    onChange={(e) => setSeason(e.target.value)}
-                    className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black font-bold"
-                  />
+                  <label htmlFor="product-season" className="text-[11px] font-black uppercase text-neutral-700 block mb-1">Temporada / Ano</label>
+                  <div className="relative">
+                    <CalendarDays size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600" />
+                    <select id="product-season" value={season} onChange={event => setSeason(event.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs font-bold text-black">
+                      {!seasons.includes(season) && <option value={season}>{season}</option>}
+                      {seasons.map(value => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
