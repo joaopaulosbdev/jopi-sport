@@ -86,7 +86,7 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
 
                 <button
                   onClick={handleWhatsAppContact}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent text-[#c6c9ac] hover:text-[#FFD900] font-bold text-xs uppercase tracking-wider py-2 transition-colors"
+                  className="cursor-pointer w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent text-[#c6c9ac] hover:text-[#FFD900] font-bold text-xs uppercase tracking-wider py-2 transition-colors"
                 >
                   <MessageCircle size={15} className="text-[#FFD900]" />
                   <span>Encomendar uma camisa</span>

@@ -251,7 +251,7 @@ export default function CartPage() {
                       Tam: <strong className="text-[#FFD900]">{item.size}</strong>
                     </span>
                     <span className="bg-[#0c0e10] border border-[#333537] px-2 py-0.5">
-                      {item.product.version === 'jogador' ? 'Match Issue' : 'Torcedor'}
+                      {item.product.version === 'jogador' ? 'Jogador' : 'Torcedor'}
                     </span>
                   </div>
 

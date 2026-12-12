@@ -191,11 +191,6 @@ export default function ProductDetailPage({ id }: {id:string}) {
             
             {/* Header info */}
             <div className="space-y-2 border-b border-[#333537] pb-6">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#FFD900] uppercase tracking-wider">
-                <span>{product.team}</span>
-                <span>•</span>
-                <span>{product.season || '2024/25'}</span>
-              </div>
               <h1 className="text-2xl sm:text-3xl font-black uppercase text-white font-headline-md leading-tight">
                 {product.name}
               </h1>
@@ -333,7 +328,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
             <div className="space-y-3 pt-2">
               {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? <button
                 onClick={handleAddToCart}
-                className={`w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
+                className={`enabled:cursor-pointer w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
                   added
                     ? 'bg-emerald-500 text-white'
                     : 'bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black'
@@ -352,7 +347,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 )}
               </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
                 onClick={handleWhatsAppBuy}
-                className="w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                className="cursor-pointer w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
               >
                 <WhatsAppIcon size={18} className="text-[#FFD900]" />
                 <span>Encomendar pelo WhatsApp</span>

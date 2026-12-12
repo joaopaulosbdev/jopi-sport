@@ -111,7 +111,7 @@ export default function SelectionSlugPage({ params }: Props) {
 
           <button
             onClick={handleWhatsAppCustom}
-            className="self-start md:self-auto px-5 py-3.5 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(255, 217, 0,0.3)] transition-all"
+            className="cursor-pointer self-start md:self-auto px-5 py-3.5 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(255, 217, 0,0.3)] transition-all"
           >
             <MessageCircle size={16} />
             <span>Consultar Outro Modelo no Zap</span>
@@ -161,8 +161,8 @@ export default function SelectionSlugPage({ params }: Props) {
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todas as Versões</option>
-                <option value="torcedor">Torcedor Oficial</option>
-                <option value="jogador">Jogador (Match Issue)</option>
+                <option value="torcedor">Torcedor</option>
+                <option value="jogador">Jogador</option>
               </select>
             </div>
 

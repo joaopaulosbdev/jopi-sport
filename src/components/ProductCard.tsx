@@ -85,12 +85,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Content Area */}
         <div className="p-4 space-y-3">
           
-          {/* Team / Subcategory */}
-          <div className="flex items-center justify-between text-[11px] font-mono text-[#c6c9ac] uppercase tracking-wider">
-            <span>{product.team}</span>
-            <span>{product.season || '2024/25'}</span>
-          </div>
-
           <VersionBadge version={product.version} />
           <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
             <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2">
@@ -153,7 +147,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         {product.isReadyDelivery && product.inStock ? <button
           onClick={handleQuickAddToCart}
           disabled={(stock[product.id] ?? 0) <= 0}
-          className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
+          className={`enabled:cursor-pointer flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
             added
               ? 'bg-emerald-500 text-white'
               : 'bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black shadow-[0_0_12px_rgba(255, 217, 0,0.2)]'
@@ -172,7 +166,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
         </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
           onClick={handleWhatsAppBuy}
-          className="flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
+          className="cursor-pointer flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
         >
           <WhatsAppIcon size={14} className="text-[#FFD900]" />
           <span>Encomendar pelo WhatsApp</span>

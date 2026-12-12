@@ -201,7 +201,7 @@ export default function Header() {
           {/* Cart Button */}
           <Link
             href="/carrinho"
-            className="relative flex items-center gap-2.5 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-2 sm:px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
+            className="cursor-pointer relative flex items-center gap-2.5 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-2 sm:px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
           >
             <ShoppingBag size={18} className="stroke-[2.5]" />
             <span className="hidden sm:inline text-xs font-black">Sacola</span>
@@ -287,7 +287,7 @@ export default function Header() {
                 setMobileMenuOpen(false);
                 handleWhatsAppContact();
               }}
-              className="w-full text-left px-3 py-2 bg-[#FFD900] text-[#121415] font-black uppercase flex items-center justify-between"
+              className="cursor-pointer w-full text-left px-3 py-2 bg-[#FFD900] text-[#121415] font-black uppercase flex items-center justify-between"
             >
               <span>Encomendar pelo WhatsApp</span>
               <WhatsAppIcon size={16} />

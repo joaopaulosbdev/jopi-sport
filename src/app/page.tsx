@@ -104,7 +104,7 @@ export default function Home() {
               </button>
               <button
                 onClick={handleWhatsAppContact}
-                className="px-4 py-2.5 bg-[#FFD900] text-[#121415] hover:bg-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5"
+                className="cursor-pointer px-4 py-2.5 bg-[#FFD900] text-[#121415] hover:bg-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5"
               >
                 <WhatsAppIcon size={15} /> Encomendar pelo WhatsApp
               </button>
