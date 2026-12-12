@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, ContactRound, Package, MapPin, LogOut } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
@@ -11,7 +12,7 @@ import CustomerOrders from '@/components/CustomerOrders';
 
 type Profile = { firstName: string; lastName: string; phone: string; defaultAddress?: Address; secondaryAddress?: Address };
 
-const inputStyle = 'mt-1 w-full rounded border border-neutral-500 bg-[#121415] px-3 py-2 text-white';
+const inputStyle = 'mt-2 w-full rounded border border-[#484b4d] bg-[#121415] px-3 py-3 text-white focus:border-[#FFD900] focus:outline-none';
 const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
 
 export default function AccountPage() {
@@ -22,7 +23,7 @@ export default function AccountPage() {
   const [profileError, setProfileError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [notice, setNotice] = useState('');
   const [addressSlot,setAddressSlot] = useState<'defaultAddress' | 'secondaryAddress'>('defaultAddress');
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<'profile' | 'address' | 'orders'>('profile');
@@ -36,6 +37,7 @@ export default function AccountPage() {
       const current = ++generation;
       setAddressSlot('defaultAddress');
       setUser(account);
+      setNotice('');
       setProfile(null);
       setEditing(false);
       const params = new URLSearchParams(window.location.search);
@@ -64,6 +66,7 @@ export default function AccountPage() {
     const auth = getCustomerAuth();
     if (!auth || busy) return;
     setError('');
+    setNotice('');
     setBusy(true);
     try {
       const provider = new GoogleAuthProvider();
@@ -88,12 +91,13 @@ export default function AccountPage() {
     const form = new FormData(event.currentTarget);
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
-    const digits = phone.replace(/\D/g, '');
+    const digits = String(form.get('phone') ?? '').replace(/\D/g, '');
     if (!firstName || !lastName || !/^[1-9]\d{9,10}$/.test(digits)) {
       setError('Preencha nome, sobrenome e um telefone com DDD.');
       return;
     }
     setError('');
+    setNotice('');
     setBusy(true);
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
@@ -101,6 +105,7 @@ export default function AccountPage() {
       if (profile) await updateDoc(ref, details);
       else await setDoc(ref, { ...details, createdAt: serverTimestamp() });
       setProfile({ ...profile, ...details });
+      setNotice('Cadastro salvo.');
       setEditing(false);
     } catch {
       setError('Não foi possível salvar o cadastro. Confira a conexão e tente novamente.');
@@ -112,25 +117,52 @@ export default function AccountPage() {
   async function saveAddress(address: Address) {
     const auth = getCustomerAuth();
     if (!auth || !user || !profile || busy) return;
+    setNotice('');
     setBusy(true);
     setError('');
     try {
       await updateDoc(doc(getFirestore(auth.app), 'customers', user.uid), { [addressSlot]: address });
       setProfile({ ...profile, [addressSlot]: address });
+      setNotice('Endereço salvo.');
       setEditing(false);
     } catch { setError('Não foi possível salvar o endereço. Tente novamente.'); }
     finally { setBusy(false); }
   }
 
   const [firstName, ...familyNames] = (user?.displayName ?? '').trim().split(/\s+/);
+  const sections = [
+    { id: 'profile', label: 'Meu cadastro', icon: ContactRound },
+    { id: 'orders', label: 'Meus pedidos', icon: Package },
+    { id: 'address', label: 'Meus endereços', icon: MapPin },
+  ] as const;
+
+  async function leave() {
+    const auth = getCustomerAuth();
+    if (!auth) return;
+    try { await signOut(auth); setError(''); }
+    catch { setError('Não foi possível sair da conta. Tente novamente.'); }
+  }
+
   return (
-    <section className="mx-auto my-10 w-full max-w-md rounded-lg border border-neutral-700 bg-[#1e2021] p-6 text-white">
-      <h1 className="mb-4 text-2xl font-bold">Minha conta</h1>
-      {profile && <nav aria-label="Minha conta" className="mb-4 flex gap-4 border-b border-neutral-600">
-        <button type="button" className={tab === 'profile' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'profile'} disabled={busy} onClick={() => { setTab('profile'); setEditing(false); setError(''); }}>Perfil</button>
-        <button type="button" className={tab === 'address' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'address'} disabled={busy} onClick={() => { setTab('address'); setEditing(false); setError(''); }}>Endereços</button>
-        <button type="button" className={tab === 'orders' ? 'pb-2 font-bold text-[#FFD900]' : 'pb-2'} aria-pressed={tab === 'orders'} disabled={busy} onClick={() => { setTab('orders'); setEditing(false); setError(''); }}>Pedidos</button>
-      </nav>}
+    <section className="mx-auto w-full max-w-6xl px-4 py-8 text-white md:px-8 md:py-12">
+      <Link href="/" className="mb-3 inline-flex items-center gap-2 text-sm text-neutral-300 hover:text-[#FFD900]">
+        <ArrowLeft size={16} aria-hidden /> Voltar à loja
+      </Link>
+      <h1 className="mb-6 text-3xl font-black tracking-tight sm:text-4xl">Minha conta</h1>
+      <div className={profile ? 'grid items-start gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6' : 'max-w-xl'}>
+        {profile && <nav aria-label="Minha conta" className="grid grid-cols-2 gap-1 rounded-lg border border-[#333537] bg-[#1e2021] p-2 md:grid-cols-1">
+          {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={tab === id} disabled={busy}
+            onClick={() => { setTab(id); setEditing(false); setError(''); setNotice(''); }}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 text-left text-sm font-bold ${tab === id ? 'bg-[#FFD900] text-[#121415]' : 'text-neutral-200 hover:bg-[#303234]'}`}>
+            <Icon size={18} aria-hidden />{label}
+          </button>)}
+          <button type="button" disabled={busy} onClick={leave} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 text-sm text-neutral-300 hover:bg-[#303234] md:mt-2 md:border-t md:border-[#333537]">
+            <LogOut size={18} aria-hidden /> Sair da conta
+          </button>
+        </nav>}
+        <div className="min-w-0 rounded-lg border border-[#333537] bg-[#1e2021] p-4 sm:p-7">
+          {profile && <h2 className="mb-5 border-b border-[#383a3c] pb-4 text-xl font-bold">{sections.find(section => section.id === tab)?.label}</h2>}
+          {notice && <p role="status" className="mb-4 text-sm text-[#FFD900]">{notice}</p>}
       {error && <p role="alert" className="mb-4 text-red-300">{error}</p>}
       {!available ? <p role="alert">A conta está temporariamente indisponível.</p> : loading ? (
         <p role="status">Carregando conta…</p>
@@ -156,34 +188,21 @@ export default function AccountPage() {
           </section>;
         })}          <Link href="/carrinho/" className="block text-[#FFD900] underline">Ir para a sacola</Link>
         </div>
-      ) : profile && !editing ? (
-        <div className="space-y-3">
-          <p>Olá, {profile.firstName} {profile.lastName}.</p>
-          <p>{user.email}</p>
-          <p>{formatCustomerPhone(profile.phone)}</p>
-          <button type="button" className={buttonStyle} onClick={() => {
-            setPhone(formatCustomerPhone(profile.phone));
-            setEditing(true);
-          }}>Editar perfil</button>
-          <Link className="ml-3 inline-block text-[#FFD900] underline" href="/">Voltar à loja</Link>
-        </div>
       ) : (
-        <form onSubmit={save} className="space-y-4">
-          <h2 className="font-bold">{profile ? 'Editar perfil' : 'Complete seu cadastro'}</h2>
-          <p className="break-words text-sm text-neutral-300">{user.email}</p>
+        <form key={user.uid} onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+          {!profile && <h2 className="text-xl font-bold sm:col-span-2">Complete seu cadastro</h2>}
           <label className="block">Nome<input name="firstName" required maxLength={80} defaultValue={profile?.firstName ?? firstName} autoComplete="given-name" className={inputStyle} /></label>
           <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={profile?.lastName ?? familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
-          <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" value={phone} onChange={event => setPhone(formatCustomerPhone(event.target.value))} className={inputStyle} /></label>
-          <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : profile ? 'Salvar alterações' : 'Concluir cadastro'}</button>
-          {profile && <button type="button" className="ml-3 underline" disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Cancelar</button>}
+          <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" defaultValue={formatCustomerPhone(profile?.phone ?? '')} onChange={event => { event.currentTarget.value = formatCustomerPhone(event.currentTarget.value); }} className={inputStyle} /></label>
+          <label className="block">E-mail do Google<input type="email" readOnly value={user.email ?? ''} className={inputStyle + ' text-neutral-300'} /></label>
+          <div className="mt-2 flex justify-end border-t border-[#383a3c] pt-4 sm:col-span-2">
+            <button disabled={busy} className={buttonStyle}>{busy ? 'Salvando…' : profile ? 'Salvar alterações' : 'Concluir cadastro'}</button>
+          </div>
         </form>
       )}
-      {user && <button type="button" disabled={busy} className="mt-5 text-sm underline" onClick={async () => {
-        const auth = getCustomerAuth();
-        if (!auth) return;
-        try { await signOut(auth); setError(''); setPhone(''); }
-        catch { setError('Não foi possível sair da conta. Tente novamente.'); }
-      }}>Sair da conta</button>}
+      {user && !profile && <button type="button" onClick={leave} disabled={busy} className="mt-4 text-sm underline">Sair da conta</button>}
+        </div>
+      </div>
     </section>
   );
 }
