@@ -62,6 +62,18 @@ def expire_order(document, auth):
         "currentDocument": {"updateTime": document["updateTime"]},
     }]
     root = name.rsplit("/orders/", 1)[0]
+    if "campaign" in fields:
+        campaign = fields["campaign"]["stringValue"]
+        uid = fields["customerUid"]["stringValue"]
+        writes.append({
+            "update": {"name": f"{root}/couponUsage/{campaign}", "fields": {
+                "orderId": {"stringValue": order_id}, "delta": {"integerValue": "-1"},
+            }},
+            "updateMask": {"fieldPaths": ["orderId", "delta"]},
+            "updateTransforms": [{"fieldPath": path, "increment": {"integerValue": "-1"}}
+                                 for path in ("total", f"clients.`{uid}`")],
+            "currentDocument": {"exists": True},
+        })
     for product, quantity in quantities.items():
         writes.append({
             "update": {"name": f"{root}/inventory/{product}", "fields": {
@@ -80,7 +92,7 @@ def expire_pending():
     auth = "Bearer " + bearer()
     query = {
         "from": [{"collectionId": "orders"}],
-        "select": {"fields": [{"fieldPath": field} for field in ("status", "createdAt", "lineCount")]},
+        "select": {"fields": [{"fieldPath": field} for field in ("status", "createdAt", "lineCount", "campaign", "customerUid")]},
         "where": {"fieldFilter": {
             "field": {"fieldPath": "paymentState"}, "op": "EQUAL",
             "value": {"stringValue": "Aguardando pagamento"},
@@ -119,7 +131,8 @@ def checkout_total(order, subtotal):
     percent = order.get("couponPercent", 10 if code == "JOPI10" else 0)
     if type(percent) is not int or not 0 <= percent <= 99 or bool(code) != bool(percent):
         raise ValueError("Desconto inválido.")
-    percent = max(percent, 5 if order["payment"] == "Pix" else 0)
+    pix = 5 if order["payment"] == "Pix" else 0
+    percent = min(99, percent + pix) if order.get("campaign") else max(percent, pix)
     return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
 
 

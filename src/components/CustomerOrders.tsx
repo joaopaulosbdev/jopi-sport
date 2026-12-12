@@ -8,7 +8,7 @@ import { paymentLink } from '@/lib/paymentLink';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; campaign?: string; customerUid?: string; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
 
 function PurchaseDetails({order}: {order: CustomerOrder}) {
   const [lines,setLines] = useState<OrderLine[]>();
@@ -22,7 +22,7 @@ function PurchaseDetails({order}: {order: CustomerOrder}) {
       setLines(result.docs.map(d=>d.data() as OrderLine));
     } catch { setFailed(true); }
   }
-  const amounts = lines && orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent);
+  const amounts = lines && orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent,!!order.campaign);
   const freight = order.shipping?.cents ?? (amounts?.freeShipping ? 0 : undefined);
   return <details className="mt-3 border-t border-neutral-700 pt-3" onToggle={e=>{if(e.currentTarget.open) void load();}}>
     <summary className="cursor-pointer font-semibold">Detalhes da compra</summary>

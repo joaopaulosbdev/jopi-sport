@@ -8,7 +8,7 @@ import { formatCpf } from '@/lib/cpf';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; couponPercent?: number; coupon: string }
+interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; customerUid?: string; couponPercent?: number; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
@@ -33,7 +33,7 @@ function OrderDetails({order}: {order:Order}) {
     finally { setSaving(false); }
   }
   const {delivery} = order;
-  const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent);
+  const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent,!!order.campaign);
   return <div className="space-y-4 border-t border-neutral-200 p-4 text-sm">
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="rounded border border-neutral-300 px-3 py-1.5 font-medium" onClick={async () => {

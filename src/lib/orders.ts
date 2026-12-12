@@ -1,4 +1,4 @@
-import { collection, doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { increment, collection, doc, getDocFromServer, getFirestore, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { getCustomerAuth } from './customerAuth';
 import { getFirebaseApp } from './firebase';
 import { newOrderNumber } from './orderNumber';
@@ -24,12 +24,14 @@ export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {s
 
 export const FREE_SHIPPING_QUANTITY = 4;
 
-export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0) {
+export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, stackPix = false) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
   const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const discount = Math.round(subtotal * Math.max(couponPercent, payment === 'Pix' ? 5 : 0) / 100);
+  const pix = payment === 'Pix' ? 5 : 0;
+  const percent = stackPix ? Math.min(99, couponPercent + pix) : Math.max(couponPercent, pix);
+  const discount = Math.round(subtotal * percent / 100);
   const freeShipping = shippingPolicy === 1 ? quantity >= 2 || subtotal >= 24900 : quantity >= FREE_SHIPPING_QUANTITY;
-  return { quantity, subtotal, discount, total: subtotal - discount, freeShipping };
+  return { quantity, subtotal, percent, discount, total: subtotal - discount, freeShipping };
 }
 
 export function orderDatabase() {
@@ -54,7 +56,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
   });
 }
 
-export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string, shipping: OrderShipping, couponPercent: number) {
+export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment: Payment, coupon: string, shipping: OrderShipping, couponPercent: number, campaign: string) {
   if (lines.length > 6) throw new Error('Cada pedido aceita até 6 itens diferentes na sacola. Divida a compra em dois pedidos.');
   const auth = getCustomerAuth();
   await auth?.authStateReady();
@@ -62,7 +64,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   if (!customerUid) throw new Error('Entre na sua conta e cadastre um endereço para finalizar o pedido.');
   const db = customerUid && auth ? getFirestore(auth.app) : orderDatabase();
   const request = [delivery, payment, coupon, lines, customerUid, shipping];
-  if (coupon) request.push(couponPercent.toString());
+  if (coupon) request.push(couponPercent.toString(), campaign);
   let units = 0;
   const cumulativeUnits = lines.map(line => (units += line.quantity));
   const bytes = new TextEncoder().encode(JSON.stringify(request));
@@ -90,7 +92,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
         if (prior.exists()) return prior.data().attempt === attempt;
         if (coupon) {
           const current = (await transaction.get(doc(db, 'coupons', coupon))).data();
-          if (!current?.active || current.percent !== couponPercent) {
+          if (!current?.active || current.percent !== couponPercent || !campaign || current.campaign !== campaign) {
             throw new Error('O cupom mudou ou não está mais disponível. Remova ou reaplique o código e confira o total.');
           }
         }
@@ -122,8 +124,13 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
             quantity: remaining, orderId: id, firstLine: String(entry.indexes[0]), lastLine: String(entry.indexes.at(-1)),
           });
         }
+        if (coupon && customerUid) {
+          transaction.set(doc(db, 'couponUsage', campaign), {
+            orderId: id, delta: 1, total: increment(1), clients: { [customerUid]: increment(1) },
+          }, { merge: true });
+        }
         transaction.set(order, {
-          delivery, payment, coupon, ...(coupon ? { couponPercent } : {}), shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
+          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign } : {}), shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});
@@ -132,7 +139,12 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
     }
     catch (error) {
       const prior = await getDocFromServer(receipt);
-      if (!prior.exists()) throw error;
+      if (!prior.exists()) {
+        if (coupon && error instanceof Error && 'code' in error && error.code === 'permission-denied') {
+          throw new Error('Confira o cupom. Ele pode ter vencido ou atingido o limite de usos geral ou da sua conta.');
+        }
+        throw error;
+      }
       return prior.data().attempt === attempt;
     }
   }

@@ -34,7 +34,7 @@ export default function CartPage() {
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [couponError, setCouponError] = useState('');
   const appliedCode = couponApplied ? coupon : '';
-  const betterPix = paymentMethod === 'Pix' && couponApplied < 5;
+  const [campaign, setCampaign] = useState('');
   const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ export default function CartPage() {
   });
   const exceedsStock = cart.some(item => cart.filter(line => line.product.id === item.product.id)
     .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
-  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied);
+  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied, true);
   const cartTotal = amounts.subtotal / 100;
 
   const [testCep, setTestCep] = useState<string | null>(null);
@@ -100,11 +100,16 @@ export default function CartPage() {
     if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return setCouponError('Confira o código do cupom.');
     setCheckingCoupon(true);
     try {
-      const data = (await getDocFromServer(doc(orderDatabase(), 'coupons', code))).data();
+      const auth = getCustomerAuth();
+      await auth?.authStateReady();
+      const data = (await getDocFromServer(doc(auth ? getFirestore(auth.app) : orderDatabase(), 'coupons', code))).data();
       if (!data?.active) return setCouponError('Cupom inválido ou desativado.');
+      if (data.once && !auth?.currentUser) return setCouponError('Entre na sua conta para usar este cupom individual.');
+      setCampaign(data.campaign);
       setCoupon(code);
       setCouponApplied(data.percent);
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && 'code' in err && err.code === 'permission-denied') return setCouponError('Cupom vencido, esgotado ou já usado pela sua conta.');
       setCouponError('Não foi possível consultar o cupom. Tente novamente.');
     } finally { setCheckingCoupon(false); }
   };
@@ -132,7 +137,7 @@ export default function CartPage() {
         freight.retry();
         throw new Error('A cotação mudou. Confira a entrega e o novo total antes de confirmar.');
       }
-      const result = await placeOrder(lines, delivery, paymentMethod, appliedCode, selected, couponApplied);
+      const result = await placeOrder(lines, delivery, paymentMethod, appliedCode, selected, couponApplied, campaign);
 
       clearCart();
       localStorage.removeItem('jopi_cart');
@@ -429,7 +434,7 @@ export default function CartPage() {
             {couponApplied > 0 && (
               <div className="text-[11px] font-mono text-[#FFD900] flex items-center gap-1">
                 <Check size={13} />
-                Cupom {coupon} · {couponApplied}%. {betterPix ? 'No Pix, mantivemos os 5% por ser o maior desconto.' : 'Desconto aplicado aos produtos, sem acumular com o Pix.'}
+                Cupom {coupon} · {couponApplied}% {paymentMethod === 'Pix' ? '+ Pix 5% (até 99% no total)' : 'nos produtos'}
               </div>
             )}
 
@@ -442,7 +447,7 @@ export default function CartPage() {
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-[#FFD900]">
-                  <span>Desconto ({couponApplied && !betterPix ? 'Cupom ' + couponApplied + '%' : 'PIX 5%'}):</span>
+                  <span>Desconto ({couponApplied ? (paymentMethod === 'Pix' ? 'Cupom + Pix ' : 'Cupom ') + amounts.percent + '%' : 'PIX 5%'}):</span>
                   <span>- R$ {discountAmount.toFixed(2).replace('.', ',')}</span>
                 </div>
               )}

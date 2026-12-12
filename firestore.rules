@@ -145,20 +145,64 @@ service cloud.firestore {
         && line.unitsThroughLine == line.quantity + (index == 0 ? 0 :
           getAfter(orderItem(id,string(index - 1))).data.unitsThroughLine);
     }
+    function availableCoupon(c) {
+      let p = /databases/$(database)/documents/couponUsage/$(c.campaign);
+      return (c.expiresAt == null || request.time < c.expiresAt)
+        && ((c.limit == 0 && !c.once) || !exists(p)
+          || ((c.limit == 0 || get(p).data.total < c.limit)
+            && (!c.once || request.auth == null || get(p).data.clients.get(request.auth.uid,0) == 0)));
+    }
     match /coupons/{code} {
-      allow get: if code.matches('[A-Z0-9_-]{3,32}');
+      allow get: if code.matches('[A-Z0-9_-]{3,32}') && (!exists(/databases/$(database)/documents/coupons/$(code)) || availableCoupon(resource.data) || isAdmin());
       allow list, delete: if isAdmin();
       allow create, update: if isAdmin() && code.matches('[A-Z0-9_-]{3,32}')
-        && request.resource.data.keys().hasOnly(['percent','active'])
+        && request.resource.data.keys().hasOnly(['percent','active','campaign','expiresAt','limit','once'])
+        && request.resource.data.campaign.matches('[a-f0-9-]{36}')
+        && (request.method == 'create' || resource.data.campaign == request.resource.data.campaign)
+        && (request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
+        && request.resource.data.limit is int && request.resource.data.limit >= 0
+        && request.resource.data.limit <= 999999 && request.resource.data.once is bool
         && request.resource.data.active is bool && request.resource.data.percent is int
         && request.resource.data.percent >= 1 && request.resource.data.percent <= 99;
     }
-    function validCoupon(order) {
-      let code = order.coupon;
-      let percent = order.get('couponPercent', code == 'JOPI10' ? 10 : 0);
-      return percent is int && ((code == '' && percent == 0)
-        || (code is string && code.matches('[A-Z0-9_-]{3,32}') && percent >= 1 && percent <= 99
-          && get(/databases/$(database)/documents/coupons/$(code)).data == {'active': true, 'percent': percent}));
+    function validReservation(order, id) {
+      let coupon = get(/databases/$(database)/documents/coupons/$(order.coupon)).data;
+      let usage = getAfter(/databases/$(database)/documents/couponUsage/$(order.campaign)).data;
+      return coupon.active == true && coupon.campaign == order.campaign
+        && (coupon.expiresAt == null || request.time < coupon.expiresAt)
+        && order.couponPercent is int && order.couponPercent == coupon.percent
+        && usage.orderId == id && usage.delta == 1
+        && (coupon.limit == 0 || usage.total <= coupon.limit)
+        && (!coupon.once || usage.clients[request.auth.uid] == 1);
+    }
+    function validCoupon(order, id) {
+      return (order.coupon == '' && !('campaign' in order) && !('couponPercent' in order))
+        || (order.coupon.matches('[A-Z0-9_-]{3,32}') && order.campaign.matches('[a-f0-9-]{36}')
+          && validReservation(order,id));
+    }
+    function usageDelta(campaign, previous) {
+      let next = request.resource.data;
+      let path = orderPath(next.orderId);
+      let order = getAfter(path).data;
+      let uid = order.customerUid;
+      return next.keys().hasOnly(['total','clients','orderId','delta'])
+        && order.campaign == campaign && next.delta is int
+        && next.total is int && next.total == previous.total + next.delta && next.total >= 0
+        && next.clients.diff(previous.clients).affectedKeys().hasOnly([uid])
+        && next.clients[uid] is int && next.clients[uid] >= 0
+        && next.clients[uid] == previous.clients.get(uid,0) + next.delta
+        && ((next.delta == 1 && verifiedGoogleUser() && uid == request.auth.uid && !exists(path))
+          || (next.delta == -1 && get(path).data.paymentState == 'Aguardando pagamento'
+            && order.paymentState == 'Prazo encerrado' && order.status == 'Cancelado'));
+    }
+    match /couponUsage/{campaign} {
+      allow get: if isAdmin();
+      allow create: if usageDelta(campaign, {'total':0,'clients':{}});
+      allow update: if usageDelta(campaign, resource.data);
+    }
+    function releasedCoupon(order, id) {
+      let usage = getAfter(/databases/$(database)/documents/couponUsage/$(order.campaign)).data;
+      return usage.orderId == id && usage.delta == -1;
     }
     match /orders/{id} {
       allow list: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento';
@@ -169,18 +213,19 @@ service cloud.firestore {
         && resource.data.status in ['Processando','Recebido']
         && request.time >= resource.data.createdAt + duration.value(1,'h')
         && request.resource.data.status == 'Cancelado' && request.resource.data.paymentState == 'Prazo encerrado'
+        && (!('campaign' in resource.data) || releasedCoupon(resource.data,id))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paymentState']);
       allow update: if paymentWorker() && resource.data.paymentState == 'Prazo encerrado'
         && request.resource.data.paymentState == 'Pago'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','campaign','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && matchesCustomerAddress(request.resource.data.delivery)
         && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
-        && request.resource.data.payment in ['Pix','Cartao'] && validCoupon(request.resource.data)
+        && request.resource.data.payment in ['Pix','Cartao'] && validCoupon(request.resource.data,id)
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
