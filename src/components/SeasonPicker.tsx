@@ -22,9 +22,10 @@ export default function SeasonPicker({ value, onChange }: { value: string; onCha
     if (open && list.current) list.current.scrollTop = Math.max(0, center - first - 2) * rowHeight;
   }, [open, center, query]);
 
-  function select(year: number) {
+  const yearOnly = /^\d{4}$/.test(value);
+  function select(year: number, single = yearOnly) {
     if (!validYear(year)) return;
-    onChange(season(year));
+    onChange(single ? String(year) : season(year));
     setOpen(false);
     trigger.current?.focus();
   }
@@ -51,23 +52,33 @@ export default function SeasonPicker({ value, onChange }: { value: string; onCha
             if (e.key === 'Enter') { e.preventDefault(); select(searched); }
             if (e.key === 'ArrowDown') {
               e.preventDefault();
-              list.current?.querySelectorAll('button')[Math.ceil(list.current.scrollTop / rowHeight)]?.focus();
+              const row = list.current?.children[Math.ceil(list.current.scrollTop / rowHeight)];
+              row?.querySelectorAll('button')[yearOnly ? 0 : 1]?.focus();
             }
           }} />
         {query.length === 4 && !validYear(searched) && (
           <p role="alert" className="pb-1 text-red-700">Escolha um ano entre 1900 e 2100.</p>
         )}
-        <div ref={list} className="h-[180px] overflow-y-auto overscroll-contain">
+        <div className="grid grid-cols-2 py-1 text-center text-[10px] font-black uppercase text-neutral-600">
+          <span>Ano</span><span>Temporada</span>
+        </div>
+        <div ref={list} className="h-[180px] overflow-y-auto overscroll-contain"
+          onKeyDown={e => {
+            if (!(e.target instanceof HTMLButtonElement)) return;
+            const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
+            const step = new Map([['ArrowDown', 2], ['ArrowUp', -2], ['ArrowLeft', -1], ['ArrowRight', 1]]).get(e.key);
+            if (!step) return;
+            e.preventDefault();
+            buttons[buttons.indexOf(e.target) + step]?.focus();
+          }}>
           {years.map(year => (
-            <button key={year} type="button" aria-pressed={season(year) === value}
-              className="block h-[36px] w-full rounded font-bold tabular-nums hover:bg-neutral-100 aria-pressed:bg-[#FFD900]"
-              onKeyDown={e => {
-                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-                e.preventDefault();
-                const next = e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
-                if (next instanceof HTMLElement) next.focus();
-              }}
-              onClick={() => select(year)}>{season(year)}</button>
+            <div key={year} className="grid h-[36px] grid-cols-2">
+              {[String(year), season(year)].map(option => (
+                <button key={option} type="button" aria-pressed={option === value}
+                  className="rounded font-bold tabular-nums hover:bg-neutral-100 aria-pressed:bg-[#FFD900]"
+                  onClick={() => select(year, option === String(year))}>{option}</button>
+              ))}
+            </div>
           ))}
         </div>
       </div>}

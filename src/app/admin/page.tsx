@@ -35,6 +35,24 @@ import {
 } from 'lucide-react';
 
 const DEFAULT_SEASON = '2026/27';
+const formatPrice = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const parsePrice = (text: string) => Number(text.replaceAll('.', '').replace(',', '.'));
+function maskPrice(text: string) {
+  const digits = text.replace(/\D/g, '');
+  return digits ? formatPrice(Number(digits) / 100) : '';
+}
+
+function priceInput(set: (text: string) => void) {
+  return {
+    inputMode: 'numeric' as const,
+    onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.currentTarget.select(),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.currentTarget.value;
+      const deleting = (e.nativeEvent as InputEvent).inputType?.startsWith('delete');
+      set(deleting && !/[1-9]/.test(raw) ? '' : maskPrice(raw));
+    },
+  };
+}
 const uniformNames: Record<Product['type'], string> = {
   home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô', training: 'Treino',
 };
@@ -89,7 +107,7 @@ export default function AdminDashboardPage() {
   const [gender, setGender] = useState<'Masculino' | 'Feminino' | ''>('Masculino');
   const [version, setVersion] = useState<'torcedor' | 'jogador'>('torcedor');
   const [isReadyDelivery, setIsReadyDelivery] = useState(true);
-  const [price, setPrice] = useState('159.90');
+  const [price, setPrice] = useState('159,90');
   const [originalPrice, setOriginalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [sizes, setSizes] = useState<string[]>(['P', 'M', 'G', 'GG']);
@@ -197,7 +215,7 @@ export default function AdminDashboardPage() {
     setGender('Masculino');
     setVersion('torcedor');
     setIsReadyDelivery(true);
-    setPrice('159.90');
+    setPrice('159,90');
     setOriginalPrice('');
     setDescription('');
     setSizes(['P', 'M', 'G', 'GG']);
@@ -214,7 +232,8 @@ export default function AdminDashboardPage() {
 
   const startEditProduct = (prod: Product) => {
     setEditingProductId(prod.id);
-    setName(prod.name);
+    const generated = [prod.team, uniformNames[prod.type], prod.season].join(' ');
+    setName(prod.name === generated ? '' : prod.name);
     setManualClub(false);
     setTeam(prod.team);
     setCategory(prod.category);
@@ -224,8 +243,8 @@ export default function AdminDashboardPage() {
     setGender(prod.gender ?? '');
     setVersion(prod.version || 'torcedor');
     setIsReadyDelivery(prod.isReadyDelivery ?? true);
-    setPrice(prod.price.toString());
-    setOriginalPrice(prod.originalPrice ? prod.originalPrice.toString() : '');
+    setPrice(formatPrice(prod.price));
+    setOriginalPrice(prod.originalPrice == null ? '' : formatPrice(prod.originalPrice));
     setDescription(prod.description || '');
     setSizes(prod.sizes || ['P', 'M', 'G', 'GG']);
     setImageList(prod.images || []);
@@ -259,10 +278,8 @@ export default function AdminDashboardPage() {
     }
 
     if (!sizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
-    const parsedPrice = parseFloat(price.replace(',', '.')) || 0;
-    const parsedOriginalPrice = originalPrice.trim()
-      ? parseFloat(originalPrice.replace(',', '.'))
-      : undefined;
+    const parsedPrice = parsePrice(price);
+    const parsedOriginalPrice = originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
@@ -538,7 +555,7 @@ export default function AdminDashboardPage() {
               <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
                 <span className="text-[10px] text-neutral-500 font-black uppercase">Preço Médio</span>
                 <div className="text-2xl font-black text-black mt-1">
-                  R$ {(products.reduce((acc, p) => acc + p.price, 0) / (products.length || 1)).toFixed(2)}
+                  R$ {formatPrice(products.reduce((acc, p) => acc + p.price, 0) / (products.length || 1))}
                 </div>
               </div>
             </div>
@@ -628,10 +645,10 @@ export default function AdminDashboardPage() {
                         </td>
 
                         <td className="p-3.5 font-black text-black">
-                          R$ {prod.price.toFixed(2)}
+                          R$ {formatPrice(prod.price)}
                           {prod.originalPrice && (
                             <div className="text-[10px] text-neutral-400 line-through">
-                              R$ {prod.originalPrice.toFixed(2)}
+                              R$ {formatPrice(prod.originalPrice)}
                             </div>
                           )}
                         </td>
@@ -852,7 +869,8 @@ export default function AdminDashboardPage() {
                   <input
                     type="text"
                     value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    aria-label="Preço de venda"
+                    {...priceInput(setPrice)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-black text-black focus:outline-none focus:border-black"
                     required
                   />
@@ -864,9 +882,10 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: 219.90 (opcional)"
+                    placeholder="Ex: 219,90 (opcional)"
                     value={originalPrice}
-                    onChange={(e) => setOriginalPrice(e.target.value)}
+                    aria-label="Preço original"
+                    {...priceInput(setOriginalPrice)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
                 </div>
