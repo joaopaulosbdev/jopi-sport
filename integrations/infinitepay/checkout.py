@@ -2,10 +2,13 @@
 import json
 import re
 import sqlite3
+import logging
+import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -37,6 +40,77 @@ def unpack(value):
 def read_order(path, auth):
     fields = request(BASE+"/orders/"+path, {"Authorization":auth})["fields"]
     return {k:unpack(v) for k,v in fields.items()}
+
+
+def expire_order(document, auth):
+    fields = document["fields"]
+    name = document["name"]
+    order_id = name.rsplit("/", 1)[1]
+    quantities = Counter()
+    first_line, last_line = {}, {}
+    for i in range(int(fields["lineCount"]["integerValue"])):
+        line = read_order(f"{order_id}/items/{i}", auth)
+        quantities[line["productId"]] += line["quantity"]
+        first_line.setdefault(line["productId"], str(i))
+        last_line[line["productId"]] = str(i)
+    writes = [{
+        "update": {"name": name, "fields": {
+            "status": {"stringValue": "Cancelado"},
+            "paymentState": {"stringValue": "Prazo encerrado"},
+        }},
+        "updateMask": {"fieldPaths": ["status", "paymentState"]},
+        "currentDocument": {"updateTime": document["updateTime"]},
+    }]
+    root = name.rsplit("/orders/", 1)[0]
+    for product, quantity in quantities.items():
+        writes.append({
+            "update": {"name": f"{root}/inventory/{product}", "fields": {
+                "orderId": {"stringValue": order_id},
+                "firstLine": {"stringValue": first_line[product]},
+                "lastLine": {"stringValue": last_line[product]},
+            }},
+            "updateMask": {"fieldPaths": ["orderId", "firstLine", "lastLine"]},
+            "updateTransforms": [{"fieldPath": "quantity", "increment": {"integerValue": str(quantity)}}],
+            "currentDocument": {"exists": True},
+        })
+    request(BASE + ":commit", {"Authorization": auth}, {"writes": writes})
+
+
+def expire_pending():
+    auth = "Bearer " + bearer()
+    query = {
+        "from": [{"collectionId": "orders"}],
+        "select": {"fields": [{"fieldPath": field} for field in ("status", "createdAt", "lineCount")]},
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": "paymentState"}, "op": "EQUAL",
+            "value": {"stringValue": "Aguardando pagamento"},
+        }},
+    }
+    rows = request(BASE + ":runQuery", {"Authorization": auth}, {"structuredQuery": query})
+    deadline = datetime.now(timezone.utc) - timedelta(hours=1)
+    for row in rows:
+        document = row.get("document")
+        if not document:
+            continue
+        fields = document["fields"]
+        if fields["status"]["stringValue"] not in ("Processando", "Recebido"):
+            continue
+        created = datetime.fromisoformat(fields["createdAt"]["timestampValue"].replace("Z", "+00:00"))
+        if created <= deadline:
+            try:
+                expire_order(document, auth)
+            except Exception as error:
+                # Payment or admin edits can invalidate this snapshot. Retry on the next sweep.
+                logging.warning("Reposição pendente: %s (%s)", document["name"].split("/")[-1], type(error).__name__)
+
+
+def monitor_reservations():
+    while True:
+        try:
+            expire_pending()
+        except Exception as error:
+            logging.error("Falha na consulta de reservas: %s", type(error).__name__)
+        time.sleep(60)
 
 
 def checkout(order_id, auth):
@@ -141,4 +215,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     with sqlite3.connect(DATABASE) as db:
         db.execute("create table if not exists payments(id text primary key,cents integer not null,method text not null,url text)")
+    Thread(target=monitor_reservations, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1",8767), Handler).serve_forever()

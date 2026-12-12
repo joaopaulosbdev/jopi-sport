@@ -43,7 +43,8 @@ function OrderDetails({order}: {order:Order}) {
       }}>Copiar número</button>
       <span role="status" className="text-xs text-neutral-600">{copyMessage}</span>
     </div>
-    {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && Date.now() >= order.createdAt.toMillis() + 3600000 && ' · Prazo encerrado. Confira a venda na InfinitePay antes de liberar o estoque.'}</p>}
+    {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && Date.now() >= order.createdAt.toMillis() + 3600000 && ' · Prazo encerrado. Aguardando atualização do pedido.'}</p>}
+    {order.status === 'Cancelado' && order.paymentState === 'Pago' && <p role="status">Pagamento confirmado em pedido cancelado. Confira o estoque e combine o envio ou o estorno com o cliente.</p>}
     <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}{delivery.cpf && <><br/>CPF do destinatário · {formatCpf(delivery.cpf)}</>}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
     {lines.length > 0 ? <>
       <h3 className="font-bold">Itens do pedido</h3>

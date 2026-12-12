@@ -66,8 +66,9 @@ export default function CustomerOrders({ uid }: { uid: string }) {
           </div>
           <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
           {order.paymentState && <p className="mt-2">Pagamento · {order.paymentState}
-            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() >= order.createdAt.toMillis() + 3600000 && <span> · Prazo encerrado. Consulte a loja.</span>}
+            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() >= order.createdAt.toMillis() + 3600000 && <span> · Prazo encerrado. Aguardando atualização do pedido.</span>}
             {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() < order.createdAt.toMillis() + 3600000 && <button className="ml-3 underline text-[#FFD900]" onClick={async()=>{try {window.location.assign(await paymentLink(order.id));} catch {setPayError('Não foi possível abrir o pagamento. Confira o prazo com a loja.');}}}>Pagar pedido</button>}</p>}
+          {order.status === 'Cancelado' && order.paymentState === 'Pago' && <p>Seu pagamento foi confirmado. Entre em contato com a loja para combinar o envio ou o estorno.</p>}
           {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
           {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>

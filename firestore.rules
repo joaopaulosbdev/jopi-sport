@@ -15,6 +15,10 @@ service cloud.firestore {
     function orderPath(id) {
       return /databases/$(database)/documents/orders/$(id);
     }
+    function paymentWorker() {
+      return request.auth != null && request.auth.uid == 'infinitepay-oracle-v1'
+        && request.auth.token.firebase.sign_in_provider == 'custom';
+    }
     function shortText(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
     }
@@ -79,8 +83,20 @@ service cloud.firestore {
         && last.productId == product && last.nextLine == '' && last.stockAfter == stock.quantity
         && stock.quantity < resource.data.quantity;
     }
+    function validRefund(product) {
+      let stock = request.resource.data;
+      let first = get(orderItem(stock.orderId,stock.firstLine)).data;
+      let last = get(orderItem(stock.orderId,stock.lastLine)).data;
+      return stock.keys().hasOnly(['quantity','orderId','firstLine','lastLine'])
+        && first.productId == product && first.previousLine == ''
+        && last.productId == product && last.nextLine == ''
+        && stock.quantity == resource.data.quantity + first.stockBefore - last.stockAfter
+        && get(orderPath(stock.orderId)).data.paymentState == 'Aguardando pagamento'
+        && getAfter(orderPath(stock.orderId)).data.paymentState == 'Prazo encerrado';
+    }
     match /inventory/{product} {
       allow read: if true;
+      allow update: if paymentWorker() && validRefund(product);
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['quantity'])
         && request.resource.data.quantity is int && request.resource.data.quantity >= 0;
       allow update: if request.resource.data.quantity is int && request.resource.data.quantity >= 0
@@ -115,6 +131,15 @@ service cloud.firestore {
           getAfter(orderItem(id,string(index - 1))).data.unitsThroughLine);
     }
     match /orders/{id} {
+      allow list: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento';
+      allow update: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento'
+        && resource.data.status in ['Processando','Recebido']
+        && request.time >= resource.data.createdAt + duration.value(1,'h')
+        && request.resource.data.status == 'Cancelado' && request.resource.data.paymentState == 'Prazo encerrado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paymentState']);
+      allow update: if paymentWorker() && resource.data.paymentState == 'Prazo encerrado'
+        && request.resource.data.paymentState == 'Pago'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
       allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
@@ -141,6 +166,7 @@ service cloud.firestore {
         && request.resource.data.get('archived', false) is bool;
 
       match /items/{lineId} {
+        allow get: if paymentWorker() && get(orderPath(id)).data.paymentState == 'Aguardando pagamento';
         allow read: if isAdmin() || (verifiedGoogleUser() && get(orderPath(id)).data.customerUid == request.auth.uid);
         allow create: if !exists(orderPath(id)) && existsAfter(orderPath(id))
           && lineId.matches('[0-9]{1,3}') && validLine(request.resource.data)
