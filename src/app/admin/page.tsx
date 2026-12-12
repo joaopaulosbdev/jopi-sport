@@ -40,7 +40,7 @@ const seasons = Array.from({ length: latestSeason - 1900 + 1 }, (_, index) => {
   return `${year}/${String(year + 1).slice(-2)}`;
 });
 const uniformNames: Record<Product['type'], string> = {
-  home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô',
+  home: 'I', away: 'II', third: 'III', special: 'Edição especial', retro: 'Retrô', training: 'Treino',
 };
 
 
@@ -836,6 +836,7 @@ export default function AdminDashboardPage() {
                     <option value="third">3º Uniforme (III)</option>
                     <option value="special">Edição especial</option>
                     <option value="retro">Retrô</option>
+                    <option value="training">Treino</option>
                   </select>
                 </div>
 

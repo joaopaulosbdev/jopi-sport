@@ -89,18 +89,16 @@ export default function ProductCard({ product }: ProductCardProps) {
           
           <div className="flex min-h-6 items-center"><VersionBadge version={product.version} /></div>
           <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
-            <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2">
+            <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2 min-h-[2lh]">
               {product.name}
             </h3>
           </Link>
 
           {/* Pricing */}
           <div className="mt-auto pt-1">
-            {discount > 0 && product.originalPrice && (
-              <div className="text-xs text-[#c6c9ac] line-through font-mono">
-                R$ {product.originalPrice.toFixed(2).replace('.', ',')}
-              </div>
-            )}
+            <div className="min-h-4 text-xs text-[#c6c9ac] line-through font-mono">
+              {discount > 0 && product.originalPrice ? `R$ ${product.originalPrice.toFixed(2).replace('.', ',')}` : null}
+            </div>
             <div className="flex items-baseline gap-2">
               <span className="text-[#FFD900] font-headline-sm text-2xl font-bold tracking-tight">
                 R$ {product.price.toFixed(2).replace('.', ',')}
