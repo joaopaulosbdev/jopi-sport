@@ -239,6 +239,14 @@ export default function AdminDashboardPage() {
     setActiveTab('new_product');
   };
 
+  function chooseCategory(kind: Product['category'], slug?: string) {
+    const choice = categories.find(c => c.type === kind && (slug === undefined || c.slug === slug));
+    setCategory(kind);
+    setSubcategory(choice?.slug ?? '');
+    setTeam(kind === 'national' ? choice?.name ?? '' : '');
+    setManualClub(false);
+  }
+
   const automaticName = team.trim() ? [team.trim(), uniformNames[type], season].join(' ') : '';
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -769,13 +777,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <select
                     value={category}
-                    onChange={(e) => {
-                      const cat = e.target.value as any;
-                      setCategory(cat);
-                      setTeam(''); setManualClub(false);
-                      const matching = categories.find((c) => c.type === cat);
-                      if (matching) setSubcategory(matching.slug);
-                    }}
+                    onChange={e => chooseCategory(e.target.value as Product['category'])}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black font-bold"
                   >
                     <option value="championship">Campeonatos / Clubes</option>
@@ -789,7 +791,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <select
                     value={subcategory}
-                    onChange={(e) => { setSubcategory(e.target.value); setTeam(''); setManualClub(false); }}
+                    onChange={e => chooseCategory(category, e.target.value)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black font-bold"
                   >
                     {categories
