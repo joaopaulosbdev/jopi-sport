@@ -5,6 +5,7 @@ import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, 
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { paymentLink } from '@/lib/paymentLink';
+import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
 type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
@@ -39,6 +40,7 @@ function PurchaseDetails({order}: {order: CustomerOrder}) {
 export default function CustomerOrders({ uid }: { uid: string }) {
   const [payError,setPayError] = useState('');
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
+  useExpiredReservations(orders);
   const [error, setError] = useState(false);
 
   useEffect(() => {

@@ -83,20 +83,35 @@ service cloud.firestore {
         && last.productId == product && last.nextLine == '' && last.stockAfter == stock.quantity
         && stock.quantity < resource.data.quantity;
     }
-    function validRefund(product) {
+    function refundIncludes(id, index) {
+      let line = get(orderItem(id,string(index))).data;
+      return getAfter(inventoryPath(line.productId)).data.orderId == 'refund-' + id;
+    }
+    function refundGroup(id, start, count) {
+      return (count <= start || refundIncludes(id,start))
+        && (count <= start + 1 || refundIncludes(id,start + 1))
+        && (count <= start + 2 || refundIncludes(id,start + 2));
+    }
+    function validRefund(product, id) {
       let stock = request.resource.data;
-      let first = get(orderItem(stock.orderId,stock.firstLine)).data;
-      let last = get(orderItem(stock.orderId,stock.lastLine)).data;
+      let first = get(orderItem(id,stock.firstLine)).data;
+      let last = get(orderItem(id,stock.lastLine)).data;
       return stock.keys().hasOnly(['quantity','orderId','firstLine','lastLine'])
         && first.productId == product && first.previousLine == ''
         && last.productId == product && last.nextLine == ''
         && stock.quantity == resource.data.quantity + first.stockBefore - last.stockAfter
-        && get(orderPath(stock.orderId)).data.paymentState == 'Aguardando pagamento'
-        && getAfter(orderPath(stock.orderId)).data.paymentState == 'Prazo encerrado';
+        && get(orderPath(id)).data.paymentState == 'Aguardando pagamento'
+        && getAfter(orderPath(id)).data.paymentState == 'Prazo encerrado';
     }
     match /inventory/{product} {
       allow read: if true;
-      allow update: if paymentWorker() && validRefund(product);
+      allow update: if paymentWorker() && validRefund(product,request.resource.data.orderId);
+      // Split proof of the six possible lines across two writes to fit the per-write read limit.
+      allow update: if verifiedGoogleUser() && request.resource.data.orderId.matches('refund-.+')
+        && validRefund(product,request.resource.data.orderId.replace('^refund-',''))
+        && (request.resource.data.firstLine != '0'
+          || refundGroup(request.resource.data.orderId.replace('^refund-',''),3,
+            get(orderPath(request.resource.data.orderId.replace('^refund-',''))).data.lineCount));
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['quantity'])
         && request.resource.data.quantity is int && request.resource.data.quantity >= 0;
       allow update: if request.resource.data.quantity is int && request.resource.data.quantity >= 0
@@ -132,7 +147,10 @@ service cloud.firestore {
     }
     match /orders/{id} {
       allow list: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento';
-      allow update: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento'
+      allow update: if (paymentWorker() || (verifiedGoogleUser()
+          && (resource.data.customerUid == request.auth.uid || isAdmin())
+          && resource.data.lineCount in [1,2,3,4,5,6] && refundGroup(id,0,resource.data.lineCount)))
+        && resource.data.paymentState == 'Aguardando pagamento'
         && resource.data.status in ['Processando','Recebido']
         && request.time >= resource.data.createdAt + duration.value(1,'h')
         && request.resource.data.status == 'Cancelado' && request.resource.data.paymentState == 'Prazo encerrado'

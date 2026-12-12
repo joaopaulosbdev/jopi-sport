@@ -5,6 +5,7 @@ import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timesta
 import { orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { formatCpf } from '@/lib/cpf';
+import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
 interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; coupon: string }
@@ -87,6 +88,7 @@ function OrderDetails({order}: {order:Order}) {
 
 export default function OrdersPanel() {
   const [orders,setOrders] = useState<Order[]>([]);
+  useExpiredReservations(orders);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState(false);
   const [selected,setSelected] = useState('');
