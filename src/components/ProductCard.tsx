@@ -120,7 +120,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span>Tamanho:</span>
               <span className="text-[#FFD900] font-bold">{selectedSize}</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-flow-col auto-cols-fr gap-1">
               {displaySizes(product.sizes).map((size) => (
                 <button
                   key={size}
@@ -129,7 +129,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                     e.preventDefault();
                     setSelectedSize(size);
                   }}
-                  className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed min-w-[34px] h-[30px] px-2 text-xs font-mono font-bold transition-all ${
+                  className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed min-w-0 h-7 px-0 text-[11px] font-mono font-bold transition-all ${
                     selectedSize === size
                       ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_8px_rgba(255, 217, 0,0.4)]'
                       : 'bg-[#121415] text-[#e2e2e4] border border-[#333537] hover:border-[#FFD900]'

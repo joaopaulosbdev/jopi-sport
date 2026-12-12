@@ -1,7 +1,7 @@
 'use client';
 import { useShippingOptions } from '@/lib/shippingPreview';
 import { money } from '@/lib/orders';
-import { displaySizes } from '@/lib/shirtSizes';
+import { displaySizes, shirtSizes } from '@/lib/shirtSizes';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
@@ -23,6 +23,8 @@ import {
   CheckCircle2,
   Lock
 } from 'lucide-react';
+
+const suggestedWeights = ['55–68', '68–78', '78–88', '88–98', '98–110', '110–122', '122–134'];
 
 export default function ProductDetailPage({ id }: {id:string}) {
   const { products, addToCart, stock, cart, storeConfig, catalogStatus } = useStore();
@@ -228,13 +230,13 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-flow-col auto-cols-fr gap-1 sm:gap-1.5">
                 {displaySizes(product.sizes).map((size) => (
                   <button
                     key={size}
                     type="button" disabled={!product.sizes.includes(size) || (product.isReadyDelivery && (!product.inStock || !(stock[product.id] > 0)))}
                     onClick={() => setSelectedSize(size)}
-                    className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed h-12 text-sm font-mono font-bold transition-all flex items-center justify-center ${
+                    className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed min-w-0 h-10 px-0 text-xs font-mono font-bold transition-all flex items-center justify-center ${
                       selectedSize === size
                         ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_12px_rgba(255, 217, 0,0.35)]'
                         : 'bg-[#1e2021] text-white border border-[#333537] hover:border-[#FFD900]'
@@ -387,10 +389,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
       {/* Sizing Modal */}
       {showSizeModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1e2021] border border-[#333537] max-w-lg w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-[#1e2021] border border-[#333537] max-w-lg w-full max-h-[90dvh] overflow-y-auto p-3 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#333537]">
               <h3 className="font-headline-sm text-lg font-bold uppercase text-white">
-                Tabela de Medidas (Cm)
+                Tabela de medidas
               </h3>
               <button
                 onClick={() => setShowSizeModal(false)}
@@ -400,53 +402,33 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs font-mono text-left text-[#c6c9ac]">
-                <thead className="bg-[#0c0e10] text-[#FFD900] uppercase">
-                  <tr>
-                    <th className="p-2 border border-[#333537]">Tamanho</th>
-                    <th className="p-2 border border-[#333537]">Largura (Tórax)</th>
-                    <th className="p-2 border border-[#333537]">Comprimento</th>
-                    <th className="p-2 border border-[#333537]">Peso Sugerido</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="p-2 border border-[#333537] font-bold text-white">P</td>
-                    <td className="p-2 border border-[#333537]">50 - 52 cm</td>
-                    <td className="p-2 border border-[#333537]">70 - 72 cm</td>
-                    <td className="p-2 border border-[#333537]">55 - 68 kg</td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 border border-[#333537] font-bold text-white">M</td>
-                    <td className="p-2 border border-[#333537]">53 - 55 cm</td>
-                    <td className="p-2 border border-[#333537]">73 - 75 cm</td>
-                    <td className="p-2 border border-[#333537]">68 - 78 kg</td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 border border-[#333537] font-bold text-white">G</td>
-                    <td className="p-2 border border-[#333537]">56 - 58 cm</td>
-                    <td className="p-2 border border-[#333537]">76 - 78 cm</td>
-                    <td className="p-2 border border-[#333537]">78 - 88 kg</td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 border border-[#333537] font-bold text-white">GG</td>
-                    <td className="p-2 border border-[#333537]">59 - 61 cm</td>
-                    <td className="p-2 border border-[#333537]">79 - 81 cm</td>
-                    <td className="p-2 border border-[#333537]">88 - 98 kg</td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 border border-[#333537] font-bold text-white">XG</td>
-                    <td className="p-2 border border-[#333537]">62 - 64 cm</td>
-                    <td className="p-2 border border-[#333537]">82 - 84 cm</td>
-                    <td className="p-2 border border-[#333537]">98 - 110 kg</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <table className="w-full text-center font-mono text-[10px] sm:text-xs text-[#c6c9ac] tabular-nums [&_th]:border [&_td]:border [&_th]:border-[#333537] [&_td]:border-[#333537] [&_th]:py-2 [&_td]:py-2">
+              <thead className="bg-[#0c0e10] text-[#FFD900] uppercase">
+                <tr>
+                  <th scope="col">Tam.</th>
+                  <th scope="col">Largura<br />(cm)</th>
+                  <th scope="col">Comprimento<br />(cm)</th>
+                  <th scope="col">Peso<br />(kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shirtSizes.map((size, index) => {
+                  const width = 50 + index * 3;
+                  const length = 70 + index * 3;
+                  return (
+                    <tr key={size} className={size === selectedSize ? 'bg-[#FFD900]/10 text-[#FFD900]' : ''}>
+                      <th scope="row">{size}</th>
+                      <td>{width}–{width + 2}</td>
+                      <td>{length}–{length + 2}</td>
+                      <td>{suggestedWeights[index]}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
 
-            <p className="text-[11px] text-[#c6c9ac]">
-              * As medidas podem variar até 2cm para mais ou para menos. Em caso de dúvida, sugerimos pedir um tamanho maior.
+            <p className="text-xs text-[#c6c9ac]">
+              Medidas e pesos estimados. As medidas podem variar em até 2 cm. Compare com uma camisa sobre uma superfície plana. Meça a largura de axila a axila e o comprimento do ombro à barra.
             </p>
 
             <button
