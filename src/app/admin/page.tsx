@@ -7,6 +7,7 @@ import CatalogPhotoPicker from '@/components/CatalogPhotoPicker';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import StockQuantityControl from '@/components/StockQuantityControl';
 import OrdersPanel from '@/components/OrdersPanel';
+import SizeChartEditor from '@/components/SizeChartEditor';
 import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
@@ -74,7 +75,7 @@ export default function AdminDashboardPage() {
     updateStoreConfig 
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings'>('products');
+  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings' | 'sizes'>('products');
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -450,7 +451,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex border-b border-neutral-300 mt-6 gap-2 sm:gap-4 overflow-x-auto">
+        <div className="flex flex-wrap border-b border-neutral-300 mt-6 gap-2 sm:gap-4">
           <button className={'py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase border-b-2 ' + (activeTab === 'orders' ? 'border-black' : 'border-transparent')} onClick={() => setActiveTab('orders')}>Pedidos</button>
           <button
             onClick={() => {
@@ -491,6 +492,7 @@ export default function AdminDashboardPage() {
             <span>Categorias &amp; Bandeiras ({categories.length})</span>
           </button>
 
+          <button className={'py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase border-b-2 ' + (activeTab === 'sizes' ? 'border-black' : 'border-transparent')} onClick={() => setActiveTab('sizes')}>Tabela de medidas</button>
           <button
             onClick={() => setActiveTab('settings')}
             className={`py-3 px-4 rounded-t bg-[#FFD900] text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
@@ -505,6 +507,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {activeTab === 'orders' && <OrdersPanel />}
+        {activeTab === 'sizes' && <SizeChartEditor />}
         {/* TAB 1: PRODUCT LIST */}
         {activeTab === 'products' && (
           <div className="mt-6 space-y-5">

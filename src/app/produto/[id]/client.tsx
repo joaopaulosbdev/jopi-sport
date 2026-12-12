@@ -1,7 +1,7 @@
 'use client';
 import { useShippingOptions } from '@/lib/shippingPreview';
 import { money } from '@/lib/orders';
-import { displaySizes, shirtSizes } from '@/lib/shirtSizes';
+import { displaySizes, shirtSizes, chartNames, defaultChart } from '@/lib/shirtSizes';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
@@ -24,7 +24,6 @@ import {
   Lock
 } from 'lucide-react';
 
-const suggestedWeights = ['55–68', '68–78', '78–88', '88–98', '98–110', '110–122', '122–134'];
 
 export default function ProductDetailPage({ id }: {id:string}) {
   const { products, addToCart, stock, cart, storeConfig, catalogStatus } = useStore();
@@ -101,6 +100,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
   const image = product.images[activeImageIndex] || product.images[0];
 
+  const chartKey = product.gender === 'Feminino' ? 'feminino' : product.version === 'jogador' ? 'jogador' : 'torcedor';
+  const chart = storeConfig.sizeCharts?.[chartKey] ?? defaultChart;
   return (
     <div className="py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
@@ -392,7 +393,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
           <div className="bg-[#1e2021] border border-[#333537] max-w-lg w-full max-h-[90dvh] overflow-y-auto p-3 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#333537]">
               <h3 className="font-headline-sm text-lg font-bold uppercase text-white">
-                Tabela de medidas
+                Tabela de medidas · {chartNames[chartKey]}
               </h3>
               <button
                 onClick={() => setShowSizeModal(false)}
@@ -412,15 +413,14 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 </tr>
               </thead>
               <tbody>
-                {shirtSizes.map((size, index) => {
-                  const width = 50 + index * 3;
-                  const length = 70 + index * 3;
+                {shirtSizes.map(size => {
+                  const { width, length, weight } = chart[size] ?? defaultChart[size];
                   return (
                     <tr key={size} className={size === selectedSize ? 'bg-[#FFD900]/10 text-[#FFD900]' : ''}>
                       <th scope="row">{size}</th>
-                      <td>{width}–{width + 2}</td>
-                      <td>{length}–{length + 2}</td>
-                      <td>{suggestedWeights[index]}</td>
+                      <td>{width}</td>
+                      <td>{length}</td>
+                      <td>{weight}</td>
                     </tr>
                   );
                 })}

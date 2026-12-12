@@ -18,7 +18,8 @@ interface AddToCartParams {
   includePatch?: boolean;
 }
 
-type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string; footerDescription: string };
+import type { SizeCharts } from '@/lib/shirtSizes';
+type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string; footerDescription: string; sizeCharts?: SizeCharts };
 
 interface StoreContextType {
   stock: Record<string, number>;

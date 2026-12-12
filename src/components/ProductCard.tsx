@@ -53,7 +53,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     <div className="group relative bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-all flex flex-col justify-between overflow-hidden shadow-lg hover:shadow-[0_0_20px_rgba(255, 217, 0,0.15)]">
       
       {/* Top Image Area (4:5 Athletic Crop) */}
-      <div>
+      <div className="flex flex-1 flex-col">
         <Link href={productUrl(product.id)} className="relative block aspect-[4/5] bg-[#0c0e10] overflow-hidden border-b border-[#333537]/60">
           
           {/* Micro-Chips & Badges */}
@@ -85,9 +85,9 @@ export default function ProductCard({ product }: ProductCardProps) {
         </Link>
 
         {/* Content Area */}
-        <div className="p-4 space-y-3">
+        <div className="flex flex-1 flex-col gap-3 p-4">
           
-          <VersionBadge version={product.version} />
+          <div className="flex min-h-6 items-center"><VersionBadge version={product.version} /></div>
           <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
             <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2">
               {product.name}
@@ -95,8 +95,8 @@ export default function ProductCard({ product }: ProductCardProps) {
           </Link>
 
           {/* Pricing */}
-          <div className="pt-1">
-            {product.originalPrice && (
+          <div className="mt-auto pt-1">
+            {discount > 0 && product.originalPrice && (
               <div className="text-xs text-[#c6c9ac] line-through font-mono">
                 R$ {product.originalPrice.toFixed(2).replace('.', ',')}
               </div>
@@ -145,7 +145,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Action Buttons */}
-      <div className="p-4 pt-0 grid gap-2">
+      <div className="p-4 pt-0 grid gap-2 [&>button]:h-11 [&>button]:py-0">
         {product.isReadyDelivery && product.inStock ? <button
           onClick={handleQuickAddToCart}
           disabled={(stock[product.id] ?? 0) <= 0}
