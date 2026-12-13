@@ -3,7 +3,7 @@ import { recordFilter } from '@/lib/filterUsage';
 import { filterId } from '@/lib/catalogFilters';
 import { openEncomenda } from '@/lib/encomenda';
 
-import React, { use, useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
 import CatalogPhoto from '@/components/CatalogPhoto';
@@ -11,11 +11,10 @@ import { useStore } from '@/contexts/StoreContext';
 import { ChevronRight, ArrowLeft, MessageCircle, Filter, X, Trophy, Zap } from 'lucide-react';
 
 interface Props {
-  params: Promise<{ slug: string }>;
+  slug: string;
 }
 
-export default function ChampionshipSlugPage({ params }: Props) {
-  const { slug } = use(params);
+export default function ChampionshipSlugPage({ slug }: Props) {
   const { products, storeConfig, categories } = useStore();
 
   const category = categories.find((c) => c.slug === slug);

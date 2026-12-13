@@ -2,6 +2,7 @@
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { recordFilter } from '@/lib/filterUsage';
 import { filterId } from '@/lib/catalogFilters';
+import { championshipUrl } from '@/utils/championshipUrl';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useEffect, useState } from 'react';
@@ -131,7 +132,7 @@ export default function Header() {
                   {championships.map((cat) => (
                     <Link
                       key={cat.id}
-                      href={`/campeonatos/${cat.slug}`} onClick={() => recordFilter(filterId('category', cat.slug))}
+                      href={championshipUrl(cat.slug)} onClick={() => recordFilter(filterId('category', cat.slug))}
                       className="flex items-center justify-between px-3 py-2 text-xs text-[#e2e2e4] hover:bg-[#282a2c] hover:text-[#FFD900] transition-colors"
                     >
                       <span>{cat.name}</span>

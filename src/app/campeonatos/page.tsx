@@ -1,13 +1,21 @@
 'use client';
 
 import React from 'react';
+import { useSearchParams } from 'next/navigation';
+import ChampionshipSlugPage from './[slug]/client';
 import Link from 'next/link';
 import CategoryCard from '@/components/CategoryCard';
 import { useStore } from '@/contexts/StoreContext';
 import { Trophy, ChevronRight, Zap } from 'lucide-react';
 
 export default function CampeonatosPage() {
+  return <React.Suspense fallback={<p className="p-8">Carregando campeonatos…</p>}><Championships /></React.Suspense>;
+}
+
+function Championships() {
   const { categories } = useStore();
+  const slug = useSearchParams().get('liga');
+  if (slug) return <ChampionshipSlugPage key={slug} slug={slug} />;
   const championships = categories.filter((c) => c.type === 'championship');
   const southAmerica = championships.filter((c) => c.continent === 'América do Sul');
   const europe = championships.filter((c) => c.continent === 'Europa');

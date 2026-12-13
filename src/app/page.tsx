@@ -3,6 +3,7 @@ import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
+import LeagueStrip from '@/components/LeagueStrip';
 import TrendingFilters from '@/components/TrendingFilters';
 import { categoryFilters, productFilters, generalFilters } from '@/lib/catalogFilters';
 import { recordFilter } from '@/lib/filterUsage';
@@ -70,11 +71,7 @@ function CatalogGrid({ items }: { items: Product[] }) {
 
 export default function Home() {
   const { products, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
-  const [activeTab, setActiveTab] = useState('all');
-  const [sortOrder, setSortOrder] = useState('default');
-
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
-  const selected = options.find(option => option.id === activeTab);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
   React.useEffect(() => {
@@ -82,11 +79,6 @@ export default function Home() {
     const timer = window.setTimeout(() => recordFilter(searchFilter.id), 700);
     return () => window.clearTimeout(timer);
   }, [searchFilter]);
-  const chooseFilter = (id: string) => {
-    setActiveTab(id);
-    if (id !== 'all') recordFilter(id);
-  };
-
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
         if (searchFilter) return searchFilter.matches(p);
@@ -161,69 +153,28 @@ export default function Home() {
     );
   }
 
-  const shelfProducts = selected ? products.filter(selected.matches) : [...products];
-  if (sortOrder === 'price-asc') shelfProducts.sort((a, b) => a.price - b.price);
-  else if (sortOrder === 'price-desc') shelfProducts.sort((a, b) => b.price - a.price);
-  else shelfProducts.sort(sortOrder === 'newest' ? newestFirst : seasonFirst);
+  const highlights = [...products].sort(seasonFirst).slice(0, 8);
+  const leagues = categories.filter(category => category.type === 'championship');
 
   return (
     <div className="space-y-16 pb-16">
-      
-      {/* 1. Hero Section */}
       <HeroSection trending={<TrendingFilters options={options} onSelect={id => {
-        chooseFilter(id);
-        document.getElementById('camisas')?.scrollIntoView({behavior:'smooth'});
+        const option = options.find(item => item.id === id);
+        if (option) setSearchQuery(option.label);
+        window.scrollTo({ top: 0 });
       }} />} />
 
-      {/* 3. Main Product Shelf with High-Tech Tab Filters */}
       <section id="camisas" className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-[#333537]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-6 bg-[#FFD900]" />
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-                CATÁLOGO DE CAMISAS
-              </h2>
-            </div>
-            <p className="text-xs text-[#c6c9ac] mt-1 pl-4 font-mono">
-              Mantos mais vendidos e edições especiais
-            </p>
-          </div>
-
-        </div>
-
-        <div className="mb-4 flex flex-wrap items-center gap-4">
-          <label className="flex flex-wrap items-center gap-2 text-sm">Filtrar camisas
-            <select value={selected?.id.startsWith('category:') ? selected.id : 'all'} onChange={e => chooseFilter(e.target.value)} className="max-w-full border border-neutral-600 bg-[#1e2021] p-2 text-white">
-              <option value="all">Todas as camisas</option>
-              {(['championship', 'national'] as const).map(type => (
-                <optgroup key={type} label={type === 'championship' ? 'Ligas' : 'Seleções'}>
-                  {categoryFilters(categories.filter(category => category.type === type)).map(option => (
-                    <option key={option.id} value={option.id}>{option.label}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          {selected && !selected.id.startsWith('category:') && (
-            <button type="button" onClick={() => chooseFilter('all')} className="cursor-pointer text-sm text-[#FFD900]">
-              {selected.label} · Limpar filtro
-            </button>
-          )}
-        <label className="flex flex-wrap items-center gap-2 text-sm">Ordenar por
-          <select value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="border border-neutral-600 bg-[#1e2021] p-2 text-white">
-            <option value="default">Temporada mais recente</option>
-            <option value="price-asc">Menor preço</option>
-            <option value="price-desc">Maior preço</option>
-            <option value="newest">Últimas cadastradas</option>
-          </select>
-        </label>
-        </div>
-        {catalogStatus === 'loading' && <p role="status">Carregando catálogo…</p>}
+        <h2 className="mb-6 flex items-center gap-2 border-b border-[#333537] pb-4 text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
+          <span className="w-2.5 h-6 bg-[#FFD900]" />
+          CAMISAS EM DESTAQUE
+        </h2>
+        {catalogStatus === 'loading' && <p role="status">Carregando camisas…</p>}
         {catalogStatus === 'error' && <p role="alert">Não foi possível carregar o catálogo.</p>}
-        {/* Product Grid */}
-        <CatalogGrid key={`${activeTab}:${sortOrder}`} items={shelfProducts} />
+        {catalogStatus === 'ready' && <CatalogGrid items={highlights} />}
       </section>
+
+      {leagues.length > 0 && <LeagueStrip leagues={leagues} />}
 
       {/* Pedidos de camisas fora do catálogo */}
       <section className="max-w-7xl mx-auto px-4 lg:px-12">
