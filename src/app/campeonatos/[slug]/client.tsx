@@ -6,6 +6,7 @@ import { openEncomenda } from '@/lib/encomenda';
 import React, { use, useState, useMemo } from 'react';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
 import { ChevronRight, ArrowLeft, MessageCircle, Filter, X, Trophy, Zap } from 'lucide-react';
 
@@ -99,7 +100,7 @@ export default function ChampionshipSlugPage({ params }: Props) {
           <div className="flex items-center gap-4 sm:gap-6">
             <div className="w-16 h-16 bg-[#0c0e10] border border-[#333537] flex items-center justify-center overflow-hidden shrink-0 p-1">
               {category.imageUrl ? (
-                <img src={category.imageUrl} alt={category.name} className="w-full h-full object-contain" />
+                <CatalogPhoto src={category.imageUrl} alt={category.name} className="w-full h-full object-contain" />
               ) : (
                 <Trophy size={28} className="text-[#FFD900]" />
               )}

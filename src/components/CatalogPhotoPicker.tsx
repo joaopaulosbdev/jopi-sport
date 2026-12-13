@@ -6,7 +6,7 @@ import { MAX_CATALOG_PHOTO_BYTES, uploadCatalogPhoto } from '@/lib/catalogPhotos
 async function preparePhoto(file: File) {
   if (file.size > 20 * 1024 * 1024) throw new Error('Escolha uma imagem de até 20 MB.');
   const bitmap = await createImageBitmap(file).catch(() => {
-    throw new Error('Não consegui abrir essa foto. Use JPG, PNG, WebP ou AVIF.');
+    throw new Error('Não consegui abrir essa foto. Confira o arquivo e tente novamente.');
   });
 
   const canvas = document.createElement('canvas');
@@ -45,7 +45,8 @@ function downloadPhoto(webp: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function CatalogPhotoPicker({ onSelect, setUploading }: {
+export default function CatalogPhotoPicker({ onSelect, setUploading, category = false }: {
+  category?: boolean;
   onSelect: (url: string) => void;
   setUploading: (uploading: boolean) => void;
 }) {
@@ -66,6 +67,12 @@ export default function CatalogPhotoPicker({ onSelect, setUploading }: {
     setMessage('');
     if (mode === 'upload') setUploading(true);
     try {
+      if (category) {
+        const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+        const jpeg = file.type === 'image/jpeg' && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+        const png = file.type === 'image/png' && [137,80,78,71,13,10,26,10].every((byte, i) => bytes[i] === byte);
+        if (!jpeg && !png) throw new Error('Escolha uma imagem JPEG ou PNG.');
+      }
       if (mode === 'download') {
         const photo = await preparePhoto(file);
         if (!active.current) return;
@@ -89,7 +96,7 @@ export default function CatalogPhotoPicker({ onSelect, setUploading }: {
       const url = await uploadCatalogPhoto(photo).catch(() => { throw new Error('Não consegui enviar a foto. Confira sua conexão e tente novamente.'); });
       if (!active.current) return;
       onSelect(url);
-      setMessage(`Foto enviada em ${photo.type === 'image/webp' ? 'WebP' : 'AVIF'} (${Math.ceil(photo.size / 1024)} KB). Salve o produto para exibi-la na loja.`);
+      setMessage(`Foto enviada em ${photo.type === 'image/webp' ? 'WebP' : 'AVIF'} (${Math.ceil(photo.size / 1024)} KB). Salve ${category ? 'a categoria' : 'o produto'} para exibi-la na loja.`);
     } catch (error) {
       if (active.current) setMessage(error instanceof Error ? error.message : 'Não consegui processar a foto.');
     } finally {
@@ -104,15 +111,15 @@ export default function CatalogPhotoPicker({ onSelect, setUploading }: {
     <div className="space-y-2 text-xs text-neutral-700">
       <div className="flex flex-wrap gap-2">
         <label className="cursor-pointer rounded-lg bg-black px-3 py-2 font-bold text-[#FFD900] focus-within:ring-2 focus-within:ring-black">
-          {action === 'upload' ? 'Enviando foto…' : 'Enviar foto'}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" disabled={!!action} className="sr-only" onChange={(event) => void handleFile(event, 'upload')} />
+          {action === 'upload' ? 'Enviando foto…' : category ? 'Enviar logo ou bandeira' : 'Enviar foto'}
+          <input type="file" accept={category ? 'image/jpeg,image/png,.jpg,.jpeg,.png' : 'image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif'} disabled={!!action} className="sr-only" onChange={(event) => void handleFile(event, 'upload')} />
         </label>
-        <label className="cursor-pointer rounded-lg border border-neutral-300 px-3 py-2 font-bold focus-within:ring-2 focus-within:ring-black">
+        {!category && <label className="cursor-pointer rounded-lg border border-neutral-300 px-3 py-2 font-bold focus-within:ring-2 focus-within:ring-black">
           {action === 'download' ? 'Preparando…' : 'Converter e baixar em WebP'}
           <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={!!action} className="sr-only" onChange={(event) => void handleFile(event, 'download')} />
-        </label>
+        </label>}
       </div>
-      <p>JPEG e PNG são convertidos em WebP antes do envio. Aceita também WebP e AVIF. Até 20 MB por arquivo e 256 KB por foto salva.</p>
+      <p>JPEG e PNG são convertidos em WebP antes do envio. {!category && 'Aceita também WebP e AVIF. '}Até 20 MB por arquivo e 256 KB por foto salva.</p>
       {message && <p role="status">{message}</p>}
     </div>
   );

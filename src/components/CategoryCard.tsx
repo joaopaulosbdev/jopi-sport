@@ -1,5 +1,6 @@
 'use client';
 import { recordFilter } from '@/lib/filterUsage';
+import CatalogPhoto from '@/components/CatalogPhoto';
 import { filterId } from '@/lib/catalogFilters';
 
 import React from 'react';
@@ -21,7 +22,7 @@ export default function CategoryCard({ category, basePath }: CategoryCardProps) 
       <div className="flex items-center justify-between mb-3">
         {category.imageUrl ? (
           <div className="w-12 h-12 border border-[#333537] bg-[#0c0e10] flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
-            <img
+            <CatalogPhoto loading="lazy"
               src={category.imageUrl}
               alt={category.name}
               className="w-full h-full object-contain"

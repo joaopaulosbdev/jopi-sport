@@ -130,6 +130,8 @@ export default function AdminDashboardPage() {
   const [catCountry, setCatCountry] = useState('');
   const [catContinent, setCatContinent] = useState('América do Sul');
   const [catImageUrl, setCatImageUrl] = useState('');
+  const [uploadingCategory, setUploadingCategory] = useState(false);
+  const [categoryFormKey, setCategoryFormKey] = useState(0);
 
   // Store settings form
   const [configStoreName, setConfigStoreName] = useState(storeConfig.storeName);
@@ -321,6 +323,7 @@ export default function AdminDashboardPage() {
 
   // Category handlers
   const resetCategoryForm = () => {
+    setCategoryFormKey(key => key + 1);
     setEditingCategoryId(null);
     setCatName('');
     setCatSlug('');
@@ -331,6 +334,7 @@ export default function AdminDashboardPage() {
   };
 
   const startEditCategory = (cat: Category) => {
+    setCategoryFormKey(key => key + 1);
     setEditingCategoryId(cat.id);
     setCatName(cat.name);
     setCatSlug(cat.slug);
@@ -342,6 +346,7 @@ export default function AdminDashboardPage() {
 
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingCategory) return;
     if (!catName.trim() || !catSlug.trim()) {
       alert('Informe o nome e o slug da categoria!');
       return;
@@ -1138,16 +1143,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
-                    Link da Imagem (Logo ou Bandeira):
-                  </label>
-                  <input
-                    type="url"
-                    placeholder="Link URL da imagem (https://...)"
-                    value={catImageUrl}
-                    onChange={(e) => setCatImageUrl(e.target.value)}
-                    className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3 py-2 text-xs text-black focus:outline-none focus:border-black"
-                  />
+                  <CatalogPhotoPicker key={categoryFormKey} category onSelect={setCatImageUrl} setUploading={setUploadingCategory} />
                 </div>
               </div>
 
@@ -1155,17 +1151,19 @@ export default function AdminDashboardPage() {
               {catImageUrl && (
                 <div className="flex items-center gap-3 p-3 bg-neutral-50 rounded-xl border border-neutral-200">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-white border border-neutral-300 flex items-center justify-center p-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={catImageUrl} alt="Preview" className="w-full h-full object-cover rounded" />
+                    <CatalogPhoto src={catImageUrl} alt="Prévia" className="w-full h-full object-contain rounded" />
                   </div>
-                  <span className="text-xs text-neutral-600 font-medium">Prévia do logo ou bandeira cadastrado</span>
+                  <span className="text-xs text-neutral-600 font-medium">Prévia do logo ou da bandeira</span>
+                  <button type="button" disabled={uploadingCategory} className="ml-auto text-xs font-bold text-red-700"
+                    onClick={() => { setCatImageUrl(''); setCategoryFormKey(key => key + 1); }}>Remover imagem</button>
                 </div>
               )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-lg bg-[#FFD900] hover:bg-[#E6C300] text-black text-xs font-black uppercase shadow"
+                  disabled={uploadingCategory}
+                  className="px-6 py-2.5 rounded-lg bg-[#FFD900] hover:bg-[#E6C300] text-black text-xs font-black uppercase shadow disabled:opacity-50"
                 >
                   {editingCategoryId ? 'Salvar Categoria' : 'Cadastrar Categoria'}
                 </button>
@@ -1208,8 +1206,7 @@ export default function AdminDashboardPage() {
                         <td className="p-3">
                           <div className="w-10 h-10 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100 flex items-center justify-center p-0.5">
                             {c.imageUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={c.imageUrl} alt={c.name} className="w-full h-full object-cover rounded" />
+                              <CatalogPhoto src={c.imageUrl} alt={c.name} loading="lazy" className="w-full h-full object-contain rounded" />
                             ) : (
                               <span className="text-[9px] font-bold text-neutral-500 uppercase">Sem foto</span>
                             )}
