@@ -139,6 +139,8 @@ export default function AdminDashboardPage() {
   const [configInstagram, setConfigInstagram] = useState(storeConfig.instagram || '');
   const [heroTitle, setHeroTitle] = useState(storeConfig.heroTitle);
   const [footerDescription, setFooterDescription] = useState(storeConfig.footerDescription);
+  const [faqTitle, setFaqTitle] = useState(storeConfig.faqTitle);
+  const [faqItems, setFaqItems] = useState(storeConfig.faqItems);
   const [heroDescription, setHeroDescription] = useState(storeConfig.heroDescription);
   const [configBanner, setConfigBanner] = useState(storeConfig.bannerText);
   const [configPixKey, setConfigPixKey] = useState(storeConfig.pixKey || '');
@@ -149,6 +151,8 @@ export default function AdminDashboardPage() {
     setHeroTitle(storeConfig.heroTitle);
     setHeroDescription(storeConfig.heroDescription);
     setFooterDescription(storeConfig.footerDescription);
+    setFaqTitle(storeConfig.faqTitle);
+    setFaqItems(storeConfig.faqItems);
     setConfigBanner(storeConfig.bannerText);
     setConfigPixKey(storeConfig.pixKey || '');
   }, [storeConfig]);
@@ -374,6 +378,11 @@ export default function AdminDashboardPage() {
 
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
+    const questions = faqItems.map(({ question, answer }) => ({ question: question.trim(), answer: answer.trim() }));
+    if ((questions.length && !faqTitle.trim()) || questions.some(item => !item.question || !item.answer)) {
+      alert('Preencha o título, as perguntas e as respostas ou remova os itens vazios.');
+      return;
+    }
 
     await updateStoreConfig({
       storeName: configStoreName,
@@ -383,9 +392,11 @@ export default function AdminDashboardPage() {
       heroTitle: heroTitle.trim(),
       heroDescription: heroDescription.trim(),
       footerDescription: footerDescription.trim(),
+      faqTitle: faqTitle.trim(),
+      faqItems: questions,
       pixKey: configPixKey,
     });
-    showNotification('Configuracoes da loja salvas com sucesso!');
+    showNotification('Configurações da loja salvas com sucesso!');
   };
 
   const handleExportJSON = () => {
@@ -1339,6 +1350,33 @@ export default function AdminDashboardPage() {
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
                 </div>
+
+                <fieldset className="min-w-0 space-y-4 border-t border-neutral-200 pt-4 text-xs font-bold text-neutral-700">
+                  <legend className="pr-3 font-black uppercase text-black">Perguntas frequentes</legend>
+                  <p className="font-normal">Esta seção aparece antes do rodapé da página inicial. Remova todas as perguntas para ocultá-la.</p>
+                  <label className="block">Título da seção
+                    <input required={faqItems.length > 0} maxLength={120} value={faqTitle} onChange={e => setFaqTitle(e.target.value)}
+                      className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
+                  </label>
+                  {faqItems.map((item, index) => (
+                    <div key={index} className="space-y-3 rounded-lg border border-neutral-200 p-3">
+                      <label className="block">Pergunta {index + 1}
+                        <input required maxLength={240} value={item.question}
+                          onChange={e => setFaqItems(faqItems.map((row, i) => i === index ? { ...row, question: e.target.value } : row))}
+                          className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 text-black" />
+                      </label>
+                      <label className="block">Resposta {index + 1}
+                        <textarea required rows={3} maxLength={2000} value={item.answer}
+                          onChange={e => setFaqItems(faqItems.map((row, i) => i === index ? { ...row, answer: e.target.value } : row))}
+                          className="mt-1 w-full rounded-lg border bg-neutral-50 p-3 font-normal text-black" />
+                      </label>
+                      <button type="button" className="cursor-pointer text-red-700 hover:underline"
+                        onClick={() => setFaqItems(faqItems.filter((_, i) => i !== index))}>Remover pergunta {index + 1}</button>
+                    </div>
+                  ))}
+                  <button type="button" className="cursor-pointer rounded-lg bg-black px-4 py-2.5 text-[#FFD900]"
+                    onClick={() => setFaqItems([...faqItems, { question: '', answer: '' }])}>+ Adicionar pergunta</button>
+                </fieldset>
 
                 <div className="pt-2 flex justify-end">
                   <button

@@ -10,7 +10,7 @@ import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
-import { ChevronLeft, ChevronRight, FilterX, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, FilterX, Search } from 'lucide-react';
 import type { Product } from '@/types';
 
 const pageSize = 12;
@@ -202,6 +202,25 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {storeConfig.faqItems.length > 0 && (
+        <section aria-labelledby="faq-title" className="mx-auto max-w-4xl px-4 lg:px-12">
+          <h2 id="faq-title" className="mb-8 text-center font-headline-md text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
+            {storeConfig.faqTitle}
+          </h2>
+          <div className="divide-y divide-[#333537] border-y border-[#333537] [overflow-wrap:anywhere]">
+            {storeConfig.faqItems.map(({ question, answer }, index) => (
+              <details key={index} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-sm font-bold text-white hover:text-[#FFD900] focus-visible:outline-[#FFD900] group-open:text-[#FFD900] sm:text-base [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <ChevronDown aria-hidden size={19} className="shrink-0 text-[#FFD900] motion-safe:transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="whitespace-pre-line pb-5 pr-6 text-sm leading-relaxed text-[#c6c9ac]">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
 
     </div>
   );

@@ -19,7 +19,14 @@ interface AddToCartParams {
 }
 
 import type { SizeCharts } from '@/lib/shirtSizes';
-type SiteConfig = StoreConfig & { heroTitle: string; heroDescription: string; footerDescription: string; sizeCharts?: SizeCharts };
+type SiteConfig = StoreConfig & {
+  heroTitle: string;
+  heroDescription: string;
+  footerDescription: string;
+  sizeCharts?: SizeCharts;
+  faqTitle: string;
+  faqItems: { question: string; answer: string }[];
+};
 
 interface StoreContextType {
   stock: Record<string, number>;
@@ -55,6 +62,13 @@ interface StoreContextType {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 const DEFAULT_CONFIG: SiteConfig = {
+  faqTitle: 'Perguntas frequentes sobre camisas de time',
+  faqItems: [
+    { question: 'O frete é grátis?', answer: 'Em Maceió (AL), a entrega é grátis para qualquer quantidade. Para outras cidades, o frete é grátis a partir de 4 camisas. Para pedidos menores, informe seu CEP na página da camisa ou na sacola para consultar o valor.' },
+    { question: 'Como consigo o desconto no Pix?', answer: 'Selecione Pix na sacola. O desconto de 5% é aplicado automaticamente ao valor das camisas.' },
+    { question: 'Em quantas vezes posso parcelar?', answer: 'No cartão de crédito, você pode pagar em até 3 vezes sem juros ou de 4 a 12 vezes com acréscimo.' },
+    { question: 'Não achei a camisa que procuro. E agora?', answer: 'Clique em “Fazer pedido personalizado” acima e envie uma foto ou o nome da camisa pelo WhatsApp. Vamos consultar a disponibilidade, o preço e o prazo para você.' },
+  ],
   storeName: 'Jopi Sport Shop',
   whatsappNumber: '5582988630287',
   instagram: '@jopisportshop',
