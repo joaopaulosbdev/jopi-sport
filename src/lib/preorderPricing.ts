@@ -7,5 +7,5 @@ export function preorderPrice(type: Product['type'], version: Product['version']
 
 export function applyPreorderRules<T extends Pick<Product, 'type' | 'version' | 'isReadyDelivery' | 'price' | 'sizes'>>(item: T): T {
   if (item.isReadyDelivery) return item;
-  return { ...item, sizes: displaySizes(item.sizes), price: preorderPrice(item.type, item.version), originalPrice: undefined };
+  return { ...item, sizes: displaySizes(item.sizes), price: preorderPrice(item.type, item.version) };
 }

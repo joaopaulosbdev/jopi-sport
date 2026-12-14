@@ -1,6 +1,7 @@
 import { deleteField, doc, getFirestore, onSnapshot, runTransaction } from 'firebase/firestore';
 import { getFirebaseApp } from '@/lib/firebase';
 import { applyPreorderRules } from '@/lib/preorderPricing';
+import { storeProduct } from '@/lib/catalogProduct';
 import type { Product } from '@/types';
 
 function draftsRef() {
@@ -32,7 +33,7 @@ export async function finishDraft(id: string, product?: Omit<Product, 'id' | 'cr
       if (!Array.isArray(items) || items.some(item => item.id === id)) throw new Error('Catálogo indisponível ou cadastro duplicado.');
       const now = new Date().toISOString();
       const entry = applyPreorderRules({ ...product, id, createdAt: now, updatedAt: now, ...(product.featured && { featuredAt: now }) });
-      transaction.update(catalog, { items: [JSON.parse(JSON.stringify(entry)), ...items] });
+      transaction.update(catalog, { items: [JSON.parse(JSON.stringify(storeProduct(entry))), ...items] });
     }
     transaction.update(drafts, { [`items.${id}`]: deleteField() });
   });

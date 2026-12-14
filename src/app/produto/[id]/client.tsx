@@ -200,7 +200,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
               {/* Price block */}
               <div className="pt-2">
-                {product.originalPrice && (
+                {product.originalPrice != null && product.originalPrice > product.price && (
                   <div className="text-xs text-[#c6c9ac] line-through font-mono">
                     De R$ {product.originalPrice.toFixed(2).replace('.', ',')}
                   </div>

@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
 import { applyPreorderRules } from '@/lib/preorderPricing';
+import { readProduct, storeProduct } from '@/lib/catalogProduct';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
 import { onIdTokenChanged } from 'firebase/auth';
@@ -143,7 +144,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }, () => { setStock({}); setInventoryStatus('error'); }),
       onSnapshot(storeDocument('products'), {includeMetadataChanges:true}, snap => {
         if (snap.metadata.fromCache) return;
-        setProducts((snap.data()?.items ?? []).map((item: Product) => applyPreorderRules(item)));
+        setProducts((snap.data()?.items ?? []).map(readProduct));
         setCatalogStatus('ready');
       }, () => setCatalogStatus('error')),
       onSnapshot(storeDocument('categories'), { includeMetadataChanges: true }, snap => {
@@ -265,21 +266,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateStoreConfig = (settings: Partial<SiteConfig>) =>
     setDoc(storeDocument('settings'), settings, { merge: true });
-  const productChange = (change: (items: Product[]) => Product[]) => changeList('products', sampleProducts, change);
+  type StoredProduct = ReturnType<typeof storeProduct>;
+  const productChange = (change: (items: StoredProduct[]) => StoredProduct[]) =>
+    changeList('products', sampleProducts, change);
   const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change);
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
     const product = { ...data, ...(data.featured ? { featuredAt: now } : {}), id: crypto.randomUUID(), createdAt: now, updatedAt: now };
-    await productChange(items => [applyPreorderRules(product), ...items]);
+    await productChange(items => [storeProduct(applyPreorderRules(product)), ...items]);
   };
   const updateProduct: StoreContextType['updateProduct'] = (id, changes) => productChange(items => {
     if (!items.some(item => item.id === id)) throw new Error('Camisa excluída.');
     return items.map(item => {
       if (item.id !== id) return item;
       const timestamp = new Date().toISOString();
-      return applyPreorderRules({ ...item, ...changes,
+      return storeProduct(applyPreorderRules({ ...readProduct(item), ...changes,
         ...(changes.featured === true && !item.featured ? { featuredAt: timestamp } : {}),
-        updatedAt: timestamp });
+        updatedAt: timestamp }));
     });
   });
   const deleteProduct = (id: string) => productChange(items => items.filter(item => item.id !== id));

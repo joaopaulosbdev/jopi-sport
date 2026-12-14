@@ -304,7 +304,7 @@ export default function AdminDashboardPage() {
 
     if (!availableSizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
     const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice(type, version);
-    const parsedOriginalPrice = isReadyDelivery && originalPrice ? parsePrice(originalPrice) : undefined;
+    const parsedOriginalPrice = originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
@@ -710,7 +710,7 @@ export default function AdminDashboardPage() {
 
                         <td className="p-3.5 font-black text-black">
                           R$ {formatPrice(prod.price)}
-                          {prod.originalPrice && (
+                          {prod.originalPrice != null && prod.originalPrice > prod.price && (
                             <div className="text-[10px] text-neutral-400 line-through">
                               R$ {formatPrice(prod.originalPrice)}
                             </div>
@@ -941,11 +941,12 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
-                {isReadyDelivery ? <div>
-                  <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
+                <div>
+                  <label htmlFor="original-price" className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
                     Preço Original (R$) - Para desconto:
                   </label>
                   <input
+                    id="original-price"
                     type="text"
                     placeholder="Ex: 219,90 (opcional)"
                     value={originalPrice}
@@ -953,8 +954,12 @@ export default function AdminDashboardPage() {
                     {...priceInput(setOriginalPrice)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
-                </div> : (
-                  <p className="self-center text-xs text-neutral-700" role="status">
+                  {originalPrice && parsePrice(originalPrice) <= (isReadyDelivery ? parsePrice(price) : preorderPrice(type, version)) && (
+                    <p className="mt-1 text-xs text-neutral-700">Para exibir o desconto, informe um preço original maior que o preço de venda.</p>
+                  )}
+                </div>
+                {!isReadyDelivery && (
+                  <p className="sm:col-span-full text-xs text-neutral-700" role="status">
                     Camisas Retrô e todas as versões Jogador custam R$ {formatPrice(preorderPrice('retro', version))}.
                     As demais camisas Torcedor, incluindo Edição Especial, custam R$ {formatPrice(preorderPrice('special', 'torcedor'))}.
                   </p>
