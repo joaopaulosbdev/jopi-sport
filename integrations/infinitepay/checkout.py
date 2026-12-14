@@ -132,6 +132,10 @@ def checkout_total(order, subtotal):
     if type(percent) is not int or not 0 <= percent <= 99 or bool(code) != bool(percent):
         raise ValueError("Desconto inválido.")
     pix = 5 if order["payment"] == "Pix" else 0
+    if order.get("discountPolicy") == 2:
+        subtotal -= (subtotal * pix + 50) // 100
+        return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
+    # Pedidos antigos mantêm a regra vigente quando foram criados.
     percent = min(99, percent + pix) if order.get("campaign") else max(percent, pix)
     return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
 

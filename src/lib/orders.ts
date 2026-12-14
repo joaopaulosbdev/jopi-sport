@@ -24,14 +24,17 @@ export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {s
 
 export const FREE_SHIPPING_QUANTITY = 4;
 
-export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, stackPix = false) {
+export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, discountPolicy: 0 | 1 | 2 = 2) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
   const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
   const pix = payment === 'Pix' ? 5 : 0;
-  const percent = stackPix ? Math.min(99, couponPercent + pix) : Math.max(couponPercent, pix);
-  const discount = Math.round(subtotal * percent / 100);
+  // Pedidos anteriores à regra sequencial preservam o desconto original.
+  const legacyPercent = discountPolicy === 1 ? Math.min(99, couponPercent + pix) : Math.max(couponPercent, pix);
+  const pixDiscount = Math.round(subtotal * pix / 100);
+  const couponDiscount = Math.round((subtotal - pixDiscount) * couponPercent / 100);
+  const discount = discountPolicy === 2 ? pixDiscount + couponDiscount : Math.round(subtotal * legacyPercent / 100);
   const freeShipping = shippingPolicy === 1 ? quantity >= 2 || subtotal >= 24900 : quantity >= FREE_SHIPPING_QUANTITY;
-  return { quantity, subtotal, percent, discount, total: subtotal - discount, freeShipping };
+  return { quantity, subtotal, pixDiscount, couponDiscount, discount, total: subtotal - discount, freeShipping };
 }
 
 export function orderDatabase() {
@@ -130,7 +133,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           }, { merge: true });
         }
         transaction.set(order, {
-          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign } : {}), shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
+          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign, discountPolicy: 2 } : {}), shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});

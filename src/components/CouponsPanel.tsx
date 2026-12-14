@@ -84,7 +84,7 @@ export default function CouponsPanel() {
   return (
     <section className="mt-6 max-w-4xl rounded-2xl border border-neutral-200 bg-white p-4 sm:p-7 text-neutral-900 shadow-sm">
       <h2 className="text-lg font-black uppercase">Cupons de desconto</h2>
-      <p className="mt-1 text-sm text-neutral-600">O desconto vale para os produtos. No Pix, somamos 5 pontos percentuais ao cupom, até 99% no total.</p>
+      <p className="mt-1 text-sm text-neutral-600">O desconto vale para os produtos. No Pix, aplicamos primeiro os 5% de desconto e depois o cupom sobre o valor restante.</p>
       <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_9rem_auto] items-end" onSubmit={e => {
         e.preventDefault();
         const expiresAt = end ? Timestamp.fromMillis(Date.parse(end + 'T00:00:00-03:00') + 86400000) : null;

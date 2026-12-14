@@ -72,7 +72,7 @@ export default function CartPage() {
   });
   const exceedsStock = cart.some(item => cart.filter(line => line.product.id === item.product.id)
     .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
-  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied, true);
+  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied);
   const cartTotal = amounts.subtotal / 100;
 
   const [testCep, setTestCep] = useState<string | null>(null);
@@ -84,7 +84,6 @@ export default function CartPage() {
   const freeShippingReached = amounts.freeShipping || freight.selected?.cents === 0;
   const progressPercent = freeShippingReached ? 100 : Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
 
-  const discountAmount = amounts.discount / 100;
   const finalTotal = (amounts.total + (freight.selected?.cents ?? 0)) / 100;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
@@ -434,7 +433,7 @@ export default function CartPage() {
             {couponApplied > 0 && (
               <div className="text-[11px] font-mono text-[#FFD900] flex items-center gap-1">
                 <Check size={13} />
-                Cupom {coupon} · {couponApplied}% {paymentMethod === 'Pix' ? '+ Pix 5% (até 99% no total)' : 'nos produtos'}
+                Cupom {coupon} · {couponApplied}% {paymentMethod === 'Pix' ? 'após o desconto de 5% do Pix' : 'nos produtos'}
               </div>
             )}
 
@@ -445,10 +444,16 @@ export default function CartPage() {
                 <span className="text-white">R$ {cartTotal.toFixed(2).replace('.', ',')}</span>
               </div>
 
-              {discountAmount > 0 && (
+              {amounts.pixDiscount > 0 && (
                 <div className="flex justify-between text-[#FFD900]">
-                  <span>Desconto ({couponApplied ? (paymentMethod === 'Pix' ? 'Cupom + Pix ' : 'Cupom ') + amounts.percent + '%' : 'PIX 5%'}):</span>
-                  <span>- R$ {discountAmount.toFixed(2).replace('.', ',')}</span>
+                  <span>Desconto Pix (5%):</span>
+                  <span>- {money(amounts.pixDiscount)}</span>
+                </div>
+              )}
+              {amounts.couponDiscount > 0 && (
+                <div className="flex justify-between text-[#FFD900]">
+                  <span>Cupom ({couponApplied}%):</span>
+                  <span>- {money(amounts.couponDiscount)}</span>
                 </div>
               )}
 

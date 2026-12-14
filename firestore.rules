@@ -219,13 +219,14 @@ service cloud.firestore {
         && request.resource.data.paymentState == 'Pago'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','campaign','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','campaign','discountPolicy','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && matchesCustomerAddress(request.resource.data.delivery)
         && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
         && request.resource.data.shippingPolicy == 3 && validShipping(request.resource.data,id)
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
         && request.resource.data.payment in ['Pix','Cartao'] && validCoupon(request.resource.data,id)
+        && (request.resource.data.coupon == '' || request.resource.data.discountPolicy == 2)
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
