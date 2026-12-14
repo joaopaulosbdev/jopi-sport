@@ -21,6 +21,16 @@ import {
   ChevronDown,
   } from 'lucide-react';
 
+const mobileLinks = [
+  ['/', 'Início'],
+  ['/lancamentos/', 'Lançamentos'],
+  ['/campeonatos/', 'Clubes & Ligas'],
+  ['/selecoes/', 'Seleções Nacionais'],
+  ['/promocoes/', 'Ofertas Relâmpago'],
+] as const;
+
+const mobileItem = 'flex w-full min-h-12 cursor-pointer touch-manipulation items-center justify-between gap-2 px-3 py-2 bg-[#1e2021] border border-[#333537] text-left text-xs min-[360px]:text-sm font-bold uppercase min-[390px]:tracking-wider tracking-normal text-white hover:text-[#FFD900] active:text-[#FFD900]';
+
 export default function Header() {
   const { storeConfig, cartCount, cartTotal, searchQuery, setSearchQuery, categories } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -276,51 +286,24 @@ export default function Header() {
       {mobileMenuOpen && (
         <div id="mobile-navigation" className="xl:hidden max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain bg-[#121415] border-b border-[#333537] px-4 py-4 space-y-3">
           <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-wider">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
-            >
-              Início
-            </Link>
-            <Link
-              href="/lancamentos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
-            >
-              Lançamentos
-            </Link>
-            <Link
-              href="/campeonatos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
-            >
-              Clubes & Ligas
-            </Link>
-            <a
-              href={getAssetUrl('/selecoes/')}
-              onClick={() => { setSearchQuery(''); setMobileMenuOpen(false); }}
-              className="flex min-h-12 touch-manipulation items-center justify-between px-3 py-2 bg-[#1e2021] border border-[#333537] text-white active:text-[#FFD900]"
-            >
-              Seleções Nacionais
-              <ChevronDown aria-hidden size={16} className="-rotate-90 text-[#FFD900]" />
-            </a>
-            <Link
-              href="/promocoes"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-[#ffb4ab] hover:text-[#FFD900]"
-            >
-              Ofertas Relâmpago
-            </Link>
+            {mobileLinks.map(([href, label]) => {
+              const content = <>{label}<ChevronDown aria-hidden size={16} className="-rotate-90 text-[#FFD900]" /></>;
+              const closeMenu = () => { setSearchQuery(''); setMobileMenuOpen(false); };
+              return href === '/selecoes/' ? (
+                <a key={href} href={getAssetUrl(href)} onClick={closeMenu} className={mobileItem}>{content}</a>
+              ) : (
+                <Link key={href} href={href} onClick={closeMenu} className={mobileItem}>{content}</Link>
+              );
+            })}
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
                 handleWhatsAppContact();
               }}
-              className="cursor-pointer w-full text-left px-3 py-2 bg-[#FFD900] text-[#121415] font-black uppercase flex items-center justify-between"
+              className={mobileItem}
             >
-              <span>Encomendar pelo WhatsApp</span>
-              <WhatsAppIcon size={16} />
+              <span className="flex items-center gap-2"><WhatsAppIcon size={16} /> Encomendar pelo WhatsApp</span>
+              <ChevronDown aria-hidden size={16} className="-rotate-90 shrink-0 text-[#FFD900]" />
             </button>
           </div>
         </div>
