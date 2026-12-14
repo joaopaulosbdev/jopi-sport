@@ -3,7 +3,7 @@ import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { openEncomenda } from '@/lib/encomenda';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { productUrl } from '@/utils/productUrl';
 import { useStore } from '@/contexts/StoreContext';
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 
-export default function HeroSection({trending}: {trending: React.ReactNode}) {
+export default function HeroSection() {
   const { storeConfig, products, stock } = useStore();
   const destaques = useMemo(() => products.filter(product => product.featured)
     .sort((a, b) => (b.featuredAt || b.createdAt || '').localeCompare(a.featuredAt || a.createdAt || '')), [products]);
@@ -159,7 +159,6 @@ export default function HeroSection({trending}: {trending: React.ReactNode}) {
           </div>
         </div>
 
-        {trending}
       </section>
     </div>
   );

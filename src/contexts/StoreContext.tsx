@@ -5,9 +5,8 @@ import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
-import { productFilters, categoryFilters, type CatalogFilter } from '@/lib/catalogFilters';
 import { onIdTokenChanged } from 'firebase/auth';
-import { collection, doc, increment, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, getFirestore, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 
 interface AddToCartParams {
   product: Product;
@@ -30,6 +29,7 @@ type SiteConfig = StoreConfig & {
 
 interface StoreContextType {
   stock: Record<string, number>;
+  inventoryStatus: 'loading' | 'ready' | 'error';
   setStockQuantity: (id: string, expected: number, quantity: number) => Promise<void>;
   catalogStatus: 'loading' | 'ready' | 'error';
   products: Product[];
@@ -90,17 +90,13 @@ function storeDocument(section: string) {
 }
 
 async function changeList<T extends { id: string }>(
-  section: string, defaults: T[], change: (items: T[]) => T[], filters: (items: T[]) => CatalogFilter[]
+  section: string, defaults: T[], change: (items: T[]) => T[]
 ) {
   const ref = storeDocument(section);
   await runTransaction(ref.firestore, async transaction => {
     const snapshot = await transaction.get(ref);
     const current: T[] = snapshot.exists() ? snapshot.data().items : defaults;
     const next = change(current);
-    const existing = new Set(filters(current).map(option => option.id));
-    for (const option of filters(next)) {
-      if (!existing.has(option.id)) transaction.set(doc(ref.firestore, 'filterUsage', option.id), {count: increment(0)}, {merge:true});
-    }
     // Optional form fields may be undefined, which Firestore does not store.
     transaction.set(ref, { items: JSON.parse(JSON.stringify(next)) });
   });
@@ -109,6 +105,7 @@ async function changeList<T extends { id: string }>(
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [catalogStatus, setCatalogStatus] = useState<StoreContextType['catalogStatus']>('loading');
   const [stock, setStock] = useState<Record<string, number>>({});
+  const [inventoryStatus, setInventoryStatus] = useState<StoreContextType['inventoryStatus']>('loading');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -138,8 +135,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       onSnapshot(collection(getFirestore(app), 'inventory'), {includeMetadataChanges:true}, snapshot => {
         if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
           setStock(Object.fromEntries(snapshot.docs.map(item => [item.id, item.data().quantity])));
+          setInventoryStatus('ready');
         }
-      }, () => setStock({})),
+      }, () => { setStock({}); setInventoryStatus('error'); }),
       onSnapshot(storeDocument('products'), {includeMetadataChanges:true}, snap => {
         if (snap.metadata.fromCache) return;
         setProducts(snap.data()?.items ?? []);
@@ -261,8 +259,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateStoreConfig = (settings: Partial<SiteConfig>) =>
     setDoc(storeDocument('settings'), settings, { merge: true });
-  const productChange = (change: (items: Product[]) => Product[]) => changeList('products', sampleProducts, change, productFilters);
-  const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change, categoryFilters);
+  const productChange = (change: (items: Product[]) => Product[]) => changeList('products', sampleProducts, change);
+  const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change);
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
     const product = { ...data, ...(data.featured ? { featuredAt: now } : {}), id: crypto.randomUUID(), createdAt: now, updatedAt: now };
@@ -295,6 +293,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     <StoreContext.Provider
       value={{
         stock,
+        inventoryStatus,
         setStockQuantity: async (id, expected, quantity) => {
           if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error('Informe uma quantidade inteira válida.');
           const db = storeDocument('products').firestore;

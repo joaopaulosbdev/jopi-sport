@@ -4,9 +4,7 @@ import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import LeagueStrip from '@/components/LeagueStrip';
-import TrendingFilters from '@/components/TrendingFilters';
 import { categoryFilters, productFilters, generalFilters } from '@/lib/catalogFilters';
-import { recordFilter } from '@/lib/filterUsage';
 import HeroSection from '@/components/HeroSection';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
@@ -69,16 +67,30 @@ function CatalogGrid({ items }: { items: Product[] }) {
   );
 }
 
+function ShirtShelf({ id, title, subtitle, items, children }: {
+  id: string; title: string; subtitle: string; items: Product[]; children?: React.ReactNode;
+}) {
+  const latest = [...items].sort(seasonFirst).slice(0, 8);
+  return (
+    <section id={id} aria-labelledby={id + '-title'} className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
+      <div className="mb-6 border-b border-[#333537] pb-4">
+        <h2 id={id + '-title'} className="flex items-center gap-2 text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
+          <span className="w-2.5 h-6 shrink-0 bg-[#FFD900]" />
+          {title}
+        </h2>
+        <p className="mt-1 pl-[18px] text-xs sm:text-sm text-[#c6c9ac]">{subtitle}</p>
+      </div>
+      {latest.length > 0 && <CatalogGrid items={latest} />}
+      {children}
+    </section>
+  );
+}
+
 export default function Home() {
-  const { products, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
+  const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
-  React.useEffect(() => {
-    if (!searchFilter) return;
-    const timer = window.setTimeout(() => recordFilter(searchFilter.id), 700);
-    return () => window.clearTimeout(timer);
-  }, [searchFilter]);
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
         if (searchFilter) return searchFilter.matches(p);
@@ -153,32 +165,31 @@ export default function Home() {
     );
   }
 
-  const highlights = [...products].sort(seasonFirst).slice(0, 8);
+  const ready = products.filter(p => p.isReadyDelivery && p.inStock && stock[p.id] > 0);
+  const preorders = products.filter(p => !p.isReadyDelivery && p.inStock);
   const leagues = categories.filter(category => category.type === 'championship');
 
   return (
     <div className="space-y-16 pb-16">
-      <HeroSection trending={<TrendingFilters options={options} onSelect={id => {
-        const option = options.find(item => item.id === id);
-        if (option) setSearchQuery(option.label);
-        window.scrollTo({ top: 0 });
-      }} />} />
+      <div className="space-y-8">
+        <HeroSection />
+        {leagues.length > 0 && <LeagueStrip leagues={leagues} />}
+      </div>
 
-      <section id="camisas" className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
-        <h2 className="mb-6 flex items-center gap-2 border-b border-[#333537] pb-4 text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-          <span className="w-2.5 h-6 bg-[#FFD900]" />
-          CAMISAS EM DESTAQUE
-        </h2>
-        {catalogStatus === 'loading' && <p role="status">Carregando camisas…</p>}
-        {catalogStatus === 'error' && <p role="alert">Não foi possível carregar o catálogo.</p>}
-        {catalogStatus === 'ready' && <CatalogGrid items={highlights} />}
-      </section>
+      <ShirtShelf id="camisas" title="Camisas à pronta entrega"
+        subtitle="Envio rápido, camisas com estoque no Brasil." items={ready}>
+        {catalogStatus === 'error' || inventoryStatus === 'error' ? <p role="alert">Não foi possível consultar a disponibilidade.</p>
+          : catalogStatus === 'loading' || inventoryStatus === 'loading' ? <p role="status">Carregando camisas…</p>
+          : !ready.length && (
+          <p className="text-sm text-[#c6c9ac]">Nenhuma camisa disponível para pronta entrega no momento.</p>
+        )}
+      </ShirtShelf>
 
-      {leagues.length > 0 && <LeagueStrip leagues={leagues} />}
+      <ShirtShelf id="encomendas" title="Camisas sob encomenda"
+        subtitle="Camisas importadas da China, com prazo de entrega mais longo." items={preorders}>
 
       {/* Pedidos de camisas fora do catálogo */}
-      <section className="max-w-7xl mx-auto px-4 lg:px-12">
-        <div className="relative bg-[#1e2021] border border-[#FFD900]/40 p-8 md:p-12 overflow-hidden shadow-2xl">
+        <div className="relative mt-8 bg-[#1e2021] border border-[#FFD900]/40 p-8 md:p-12 overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#FFD900]/5 rounded-full blur-3xl pointer-events-none" />
           
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -201,7 +212,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </ShirtShelf>
 
       {storeConfig.faqItems.length > 0 && (
         <section aria-labelledby="faq-title" className="mx-auto max-w-4xl px-4 lg:px-12">

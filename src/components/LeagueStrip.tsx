@@ -5,8 +5,6 @@ import { useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { Category } from '@/types';
 import { championshipUrl, leagueLogo } from '@/utils/championshipUrl';
-import { recordFilter } from '@/lib/filterUsage';
-import { filterId } from '@/lib/catalogFilters';
 import CatalogPhoto from './CatalogPhoto';
 
 function LeagueLogo({ league }: { league: Category }) {
@@ -46,7 +44,7 @@ export default function LeagueStrip({ leagues }: { leagues: Category[] }) {
             const copy = index >= leagues.length;
             return (
               <Link key={league.id + '-' + index} href={championshipUrl(league.slug)} prefetch={false}
-                aria-hidden={copy} tabIndex={copy ? -1 : 0} onClick={() => recordFilter(filterId('category', league.slug))}
+                aria-hidden={copy} tabIndex={copy ? -1 : 0}
                 className="group w-[152px] shrink-0 px-2 text-center text-sm font-bold text-white hover:text-[#FFD900] focus-visible:outline-offset-[-2px]">
                 <LeagueLogo league={league} />
                 <span className="mt-3 block break-words">{league.name}</span>
