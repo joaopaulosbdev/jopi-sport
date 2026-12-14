@@ -1,4 +1,6 @@
 'use client';
+import GenderFilter from '@/components/GenderFilter';
+import type { GenderFilterValue } from '@/lib/productTitle';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -22,6 +24,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
 
   const [selectedTeam, setSelectedTeam] = useState<string>('all');
   const [selectedSeason, setSelectedSeason] = useState<string>('all');
+  const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
   const [selectedVersion, setSelectedVersion] = useState<string>('all');
   const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(categoryProducts);
 
@@ -39,17 +42,19 @@ export default function ChampionshipSlugPage({ slug }: Props) {
     return visible.filter((p) => {
       if (selectedTeam !== 'all' && p.team !== selectedTeam) return false;
       if (selectedSeason !== 'all' && p.season !== selectedSeason) return false;
+      if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
       if (selectedVersion !== 'all' && p.version !== selectedVersion) return false;
       return true;
     });
-  }, [visible, selectedTeam, selectedSeason, selectedVersion]);
+  }, [visible, selectedTeam, selectedSeason, selectedVersion, genderFilter]);
 
-  const hasActiveFilters = selectedTeam !== 'all' || selectedSeason !== 'all' || selectedVersion !== 'all' || readyOnly;
+  const hasActiveFilters = selectedTeam !== 'all' || selectedSeason !== 'all' || selectedVersion !== 'all' || genderFilter !== 'all' || readyOnly;
 
   const clearFilters = () => {
     setSelectedTeam('all');
     setSelectedSeason('all');
     setSelectedVersion('all');
+    setGenderFilter('all');
     setReadyOnly(false);
   };
 
@@ -93,11 +98,11 @@ export default function ChampionshipSlugPage({ slug }: Props) {
         {/* Header Banner */}
         <div className="bg-[#1e2021] border border-[#333537] p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="w-16 h-16 bg-[#0c0e10] border border-[#333537] flex items-center justify-center overflow-hidden shrink-0 p-1">
+            <div className="w-16 h-16 bg-inverse-surface border border-[#333537] flex items-center justify-center overflow-hidden shrink-0 p-1">
               {category.imageUrl ? (
                 <CatalogPhoto src={category.imageUrl} alt={category.name} className="w-full h-full object-contain" />
               ) : (
-                <Trophy size={28} className="text-[#FFD900]" />
+                <Trophy size={28} className="text-inverse-on-surface" />
               )}
             </div>
             <div>
@@ -132,7 +137,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Filter by Team */}
             <div>
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Clube:</label>
@@ -162,6 +167,8 @@ export default function ChampionshipSlugPage({ slug }: Props) {
                 ))}
               </select>
             </div>
+
+            <GenderFilter value={genderFilter} onChange={setGenderFilter} />
 
             {/* Filter by Version */}
             <div>

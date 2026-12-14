@@ -1,4 +1,6 @@
 'use client';
+import GenderFilter from '@/components/GenderFilter';
+import type { GenderFilterValue } from '@/lib/productTitle';
 
 import React from 'react';
 import Link from 'next/link';
@@ -8,13 +10,15 @@ import { useStore } from '@/contexts/StoreContext';
 import { Flame } from 'lucide-react';
 
 export default function PromocoesPage() {
+  const [genderFilter, setGenderFilter] = React.useState<GenderFilterValue>('all');
   const { products } = useStore();
   const promoProducts = products.filter(
     (p) => p.originalPrice && p.originalPrice > p.price
   );
 
-  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(promoProducts.length ? promoProducts : products.slice(0, 8));
+  const { readyOnly, setReadyOnly, visible: available, status } = useReadyDelivery(promoProducts.length ? promoProducts : products.slice(0, 8));
 
+  const visible = genderFilter === 'all' ? available : available.filter(p => p.gender === genderFilter);
   return (
     <div className="py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
@@ -37,11 +41,14 @@ export default function PromocoesPage() {
           </p>
         </div>
 
-        <div className="mb-5"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
+        <div className="mb-5 flex flex-wrap items-end gap-4">
+          <ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} />
+          <GenderFilter value={genderFilter} onChange={setGenderFilter} />
+        </div>
         {status === 'loading' && <p role="status">Carregando camisas…</p>}
         {status === 'error' && <p role="alert">Não foi possível consultar a disponibilidade.</p>}
         {status === 'ready' && !visible.length && (
-          <p role="status" className="text-neutral-300">{readyOnly ? 'Nenhuma camisa à pronta entrega nesta categoria.' : 'Nenhuma camisa disponível no momento.'}</p>
+          <p role="status" className="text-neutral-300">{genderFilter !== 'all' ? 'Nenhuma camisa encontrada com esses filtros.' : readyOnly ? 'Nenhuma camisa à pronta entrega nesta categoria.' : 'Nenhuma camisa disponível no momento.'}</p>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {visible.map((product) => (

@@ -13,7 +13,7 @@ function LeagueLogo({ league }: { league: Category }) {
   const words = league.name.trim().split(/\s+/);
   const initials = words.length === 1 ? words[0].slice(0, 3) : words.map(word => word[0]).join('').slice(0, 3);
   return (
-    <span className="flex h-28 items-center justify-center border border-white bg-white p-4 transition-colors group-hover:border-[#FFD900]">
+    <span className="flex h-28 items-center justify-center border border-inverse-surface bg-inverse-surface p-4 transition-colors group-hover:border-[#FFD900]">
       {src && failed !== src
         ? <CatalogPhoto src={src} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(src)} />
         : <span aria-hidden className="font-headline-md text-3xl font-bold uppercase text-[#1e2021]">{initials}</span>}

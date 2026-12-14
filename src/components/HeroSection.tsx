@@ -1,4 +1,5 @@
 'use client';
+import { productTitle } from '@/lib/productTitle';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { openEncomenda } from '@/lib/encomenda';
@@ -102,7 +103,7 @@ export default function HeroSection() {
 
             {/* Right Column: Hero Visual Showcase */}
             {destaque && <div className="lg:col-span-5 relative flex min-w-0 justify-center">
-              <Link key={destaque.id} href={productUrl(destaque.id)} aria-label={`Ver ${destaque.name}`}
+              <Link key={destaque.id} href={productUrl(destaque.id)} aria-label={`Ver ${productTitle(destaque)}`}
                 className="featured-slide group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
                 
                 {/* Glow badge with Jopi Icon */}
@@ -114,7 +115,7 @@ export default function HeroSection() {
                 <div className="relative aspect-[4/5] overflow-hidden bg-[#0c0e10] border border-[#333537]/60 group">
                   <CatalogPhoto
                     src={destaque.images[0] || undefined}
-                    alt={destaque.name}
+                    alt={productTitle(destaque)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
                   />
                   
@@ -126,7 +127,7 @@ export default function HeroSection() {
                     <div className="min-w-0">
 
                       <div className="text-white text-sm font-bold uppercase leading-tight line-clamp-2 break-words">
-                        {destaque.name}
+                        {productTitle(destaque)}
                       </div>
                     </div>
                     <div className="text-right whitespace-nowrap">

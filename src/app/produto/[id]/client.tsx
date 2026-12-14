@@ -1,4 +1,5 @@
 'use client';
+import { productTitle, genderNames } from '@/lib/productTitle';
 import { useShippingOptions } from '@/lib/shippingPreview';
 import { money } from '@/lib/orders';
 import { displaySizes, shirtSizes, chartNames, defaultChart } from '@/lib/shirtSizes';
@@ -112,7 +113,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
           <span>/</span>
           <Link href="/campeonatos" className="hover:text-[#FFD900] transition-colors">Catálogo</Link>
           <span>/</span>
-          <span className="text-[#FFD900] truncate max-w-xs sm:max-w-sm">{product.name}</span>
+          <span className="text-[#FFD900] truncate max-w-xs sm:max-w-sm">{productTitle(product)}</span>
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
@@ -139,7 +140,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
               <CatalogPhoto
                 src={image && image !== failedImage ? image : undefined}
-                alt={product.name}
+                alt={productTitle(product)}
                 onError={() => setFailedImage(image)}
                 className="w-full h-full object-cover object-center"
               />
@@ -177,7 +178,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#333537]/50 text-xs font-mono">
                 <div>
                   <span className="text-[#c6c9ac] block text-[10px] uppercase">Gênero:</span>
-                  <span className="text-white font-bold">{product.gender ?? 'Unissex Adulto'}</span>
+                  <span className="text-white font-bold">{product.gender ? genderNames[product.gender] : 'Unissex Adulto'}</span>
                 </div>
                 <div>
                   <span className="text-[#c6c9ac] block text-[10px] uppercase">Origem:</span>
@@ -194,7 +195,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
             {/* Header info */}
             <div className="space-y-2 border-b border-[#333537] pb-6">
               <h1 className="text-2xl sm:text-3xl font-black uppercase text-white font-headline-md leading-tight">
-                {product.name}
+                {productTitle(product)}
               </h1>
 
               {/* Price block */}

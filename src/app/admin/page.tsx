@@ -1,4 +1,6 @@
 'use client';
+import GenderFilter from '@/components/GenderFilter';
+import { productTitle, type GenderFilterValue } from '@/lib/productTitle';
 
 import { displaySizes } from '@/lib/shirtSizes';
 import { finishDraft, watchDrafts } from '@/lib/preorderDrafts';
@@ -92,6 +94,7 @@ export default function AdminDashboardPage() {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings' | 'sizes' | 'coupons'>('products');
+  const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [catalogView, setCatalogView] = useState<'live' | 'missing' | 'review'>('live');
@@ -253,7 +256,8 @@ export default function AdminDashboardPage() {
     setEditingDraft(pendingOnly);
     setEditingProductId(prod.id);
     const generated = [prod.team, uniformNames[prod.type], prod.season].join(' ');
-    setName(prod.name === generated ? '' : prod.name);
+    const baseName = prod.gender === 'Feminino' ? prod.name.replace(/ · Feminina$/, '') : prod.name;
+    setName(baseName === generated ? '' : baseName);
     setManualClub(false);
     setTeam(prod.team);
     setCategory(prod.category);
@@ -305,7 +309,7 @@ export default function AdminDashboardPage() {
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
     const productPayload = {
-      name: name.trim() || automaticName,
+      name: productTitle({ name: name.trim() || automaticName, gender: gender || undefined }),
       team: team.trim(),
       category,
       subcategory,
@@ -434,7 +438,8 @@ export default function AdminDashboardPage() {
   const withoutPhotos = drafts.filter(draft => !draft.images.length);
   const listed = catalogView === 'live' ? products : catalogView === 'review' ? withPhotos : withoutPhotos;
   const filteredProducts = listed.filter((p) => {
-    const text = normalize([p.name, p.team, p.season, p.version, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
+    if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
+    const text = normalize([productTitle(p), p.team, p.season, p.version, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
     return terms.every(term => text.includes(term));
   });
   const pages = Math.ceil(filteredProducts.length / 24);
@@ -599,11 +604,11 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-black">
-              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setCatalogView('live'); setPage(0); setFilterSearch(''); }}
+              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setCatalogView('live'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Na loja ({products.length})</button>
-              <button type="button" aria-pressed={catalogView === 'missing'} onClick={() => { setCatalogView('missing'); setPage(0); setFilterSearch(''); }}
+              <button type="button" aria-pressed={catalogView === 'missing'} onClick={() => { setCatalogView('missing'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Pendentes de foto ({withoutPhotos.length})</button>
-              <button type="button" aria-pressed={catalogView === 'review'} onClick={() => { setCatalogView('review'); setPage(0); setFilterSearch(''); }}
+              <button type="button" aria-pressed={catalogView === 'review'} onClick={() => { setCatalogView('review'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Revisar fotos ({withPhotos.length})</button>
               {pendingOnly && <p className="w-full font-normal">{catalogView === 'review'
                 ? 'Estas camisas ainda não estão na loja. Confira a foto, a temporada e a versão antes de publicar.'
@@ -623,6 +628,7 @@ export default function AdminDashboardPage() {
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
               </div>
 
+              <GenderFilter admin value={genderFilter} onChange={value => { setGenderFilter(value); setPage(0); }} />
               <button
                 onClick={() => {
                   resetProductForm();
@@ -662,13 +668,13 @@ export default function AdminDashboardPage() {
                           <div className="flex items-center gap-3">
                             <div className="w-12 h-12 rounded-lg bg-[#F8F9FA] overflow-hidden shrink-0 border border-neutral-200 flex items-center justify-center">
                               {prod.images && prod.images.length > 0 ? (
-                                <CatalogPhoto src={prod.images[0]} alt={prod.name} loading="lazy" className="w-full h-full object-cover" />
+                                <CatalogPhoto src={prod.images[0]} alt={productTitle(prod)} loading="lazy" className="w-full h-full object-cover" />
                               ) : (
                                 <ImageIcon aria-label="Sem foto" size={20} className="text-neutral-400" />
                               )}
                             </div>
                             <div>
-                              <div className="font-black text-black uppercase">{prod.name}</div>
+                              <div className="font-black text-black uppercase">{productTitle(prod)}</div>
                               {pendingOnly && <button type="button" onClick={() => startEditProduct(prod)}
                                 className="mt-1 cursor-pointer whitespace-nowrap rounded bg-[#FFD900] px-3 py-2 font-bold text-black">{prod.images.length ? 'Revisar camisa' : 'Adicionar foto'}</button>}
                               <div className="text-[11px] text-neutral-500 font-medium">
@@ -750,7 +756,7 @@ export default function AdminDashboardPage() {
                             </button>
                             <button
                               onClick={async () => {
-                                if (confirm(`Deseja excluir "${prod.name}"?`)) {
+                                if (confirm(`Deseja excluir "${productTitle(prod)}"?`)) {
                                   await (pendingOnly ? finishDraft(prod.id) : deleteProduct(prod.id)).then(() => showNotification('Camisa excluída com sucesso!')).catch(reportFailure);
                                 }
                               }}
@@ -796,7 +802,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder={automaticName || "Gerado pelo clube, tipo e temporada"}
+                    placeholder={automaticName ? productTitle({ name: automaticName, gender: gender || undefined }) : "Gerado pelo clube, tipo e temporada"}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-bold text-black focus:outline-none focus:border-black uppercase" />
@@ -827,7 +833,7 @@ export default function AdminDashboardPage() {
                   >
                     <option value="" disabled>Selecione o gênero</option>
                     <option value="Masculino">Masculino</option>
-                    <option value="Feminino">Feminino</option>
+                    <option value="Feminino">Feminina</option>
                   </select>
                 </label>
 
@@ -1209,7 +1215,7 @@ export default function AdminDashboardPage() {
               {/* Image Preview */}
               {catImageUrl && (
                 <div className="flex items-center gap-3 p-3 bg-neutral-50 rounded-xl border border-neutral-200">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-white border border-neutral-300 flex items-center justify-center p-1">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-inverse-surface border border-neutral-300 flex items-center justify-center p-1">
                     <CatalogPhoto src={catImageUrl} alt="Prévia" className="w-full h-full object-contain rounded" />
                   </div>
                   <span className="text-xs text-neutral-600 font-medium">Prévia do logo ou da bandeira</span>
@@ -1263,7 +1269,7 @@ export default function AdminDashboardPage() {
                     {categories.map((c) => (
                       <tr key={c.id} className="hover:bg-neutral-50">
                         <td className="p-3">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100 flex items-center justify-center p-0.5">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden border border-neutral-200 bg-inverse-surface flex items-center justify-center p-0.5">
                             {c.imageUrl ? (
                               <CatalogPhoto src={c.imageUrl} alt={c.name} loading="lazy" className="w-full h-full object-contain rounded" />
                             ) : (

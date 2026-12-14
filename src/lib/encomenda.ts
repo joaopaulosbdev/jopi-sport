@@ -1,3 +1,4 @@
+import { productTitle } from './productTitle';
 import type { Product } from '@/types';
 import { catalogPhotoId } from '@/lib/catalogPhotos';
 import { productUrl } from '@/utils/productUrl';
@@ -23,5 +24,5 @@ export function openEncomenda(number: string, model?: string, size?: string, pho
 
 export function encomendarProduto(number: string, product: Product, size: string) {
   const photo = product.images[0];
-  openEncomenda(number, product.name, size, catalogPhotoId(photo) ? productUrl(product.id) : photo);
+  openEncomenda(number, productTitle(product), size, catalogPhotoId(photo) ? productUrl(product.id) : photo);
 }

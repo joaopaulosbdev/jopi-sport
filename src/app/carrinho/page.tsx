@@ -1,4 +1,5 @@
 'use client';
+import { productTitle } from '@/lib/productTitle';
 import { formatCpf, validCpf } from '@/lib/cpf';
 import { paymentLink } from '@/lib/paymentLink';
 import { shippingPreview, fetchShippingOptions, useShippingOptions } from '@/lib/shippingPreview';
@@ -247,7 +248,7 @@ export default function CartPage() {
               <div className="w-20 sm:w-24 aspect-[4/5] bg-[#0c0e10] border border-[#333537] overflow-hidden shrink-0">
                 <CatalogPhoto
                   src={item.product.images?.[0] || undefined}
-                  alt={item.product.name}
+                  alt={productTitle(item.product)}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -257,7 +258,7 @@ export default function CartPage() {
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-headline-sm text-base sm:text-lg font-bold uppercase text-white">
-                      {item.product.name}
+                      {productTitle(item.product)}
                     </h3>
                     <button
                       onClick={() => removeFromCart(item.id)}

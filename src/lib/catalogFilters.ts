@@ -35,6 +35,8 @@ export const generalFilters: CatalogFilter[] = [
   {id:'group:national', label:'Seleções', matches:p=>p.category === 'national'},
   {id:'delivery:ready', label:'Pronta entrega', matches:p=>p.isReadyDelivery},
   {id:'delivery:order', label:'Sob encomenda', matches:p=>!p.isReadyDelivery},
+  {id:'gender:female', label:'Feminina', matches:p=>p.gender === 'Feminino'},
+  {id:'gender:male', label:'Masculino', matches:p=>p.gender === 'Masculino'},
   {id:'version:torcedor', label:'Torcedor', matches:p=>p.version === 'torcedor'},
   {id:'version:jogador', label:'Jogador', matches:p=>p.version === 'jogador'},
 ];

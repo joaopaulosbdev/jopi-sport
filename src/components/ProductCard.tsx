@@ -1,4 +1,5 @@
 'use client';
+import { productTitle } from '@/lib/productTitle';
 import { displaySizes } from '@/lib/shirtSizes';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
@@ -75,7 +76,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <CatalogPhoto
             src={image && image !== failedImage ? image : undefined}
             loading="lazy"
-            alt={product.name}
+            alt={productTitle(product)}
             onError={() => setFailedImage(image)}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
           />
@@ -90,7 +91,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="flex min-h-6 items-center"><VersionBadge version={product.version} /></div>
           <Link href={productUrl(product.id)} className="block group-hover:text-[#FFD900] transition-colors">
             <h3 className="text-white font-headline-sm text-lg font-bold uppercase leading-snug line-clamp-2 min-h-[2lh]">
-              {product.name}
+              {productTitle(product)}
             </h3>
           </Link>
 
