@@ -8,12 +8,8 @@ import Link from 'next/link';
 import { productUrl } from '@/utils/productUrl';
 import { useStore } from '@/contexts/StoreContext';
 import BrandLogo from '@/components/BrandLogo';
-import { 
-  Trophy, 
-  MessageCircle, 
-  ArrowRight,
-  Zap
-} from 'lucide-react';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
+import { ArrowRight, Zap } from 'lucide-react';
 
 
 export default function HeroSection() {
@@ -76,20 +72,13 @@ export default function HeroSection() {
                   <ArrowRight size={16} />
                 </Link>
 
-                <Link
-                  href="#camisas"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] font-bold uppercase text-sm tracking-wider px-6 py-3.5 transition-colors"
-                >
-                  <Trophy size={16} />
-                  <span>Ver Catálogo</span>
-                </Link>
-
                 <button
+                  type="button"
                   onClick={handleWhatsAppContact}
-                  className="cursor-pointer w-full sm:w-auto flex items-center justify-center gap-2 bg-transparent text-[#c6c9ac] hover:text-[#FFD900] font-bold text-xs uppercase tracking-wider py-2 transition-colors"
+                  className="cursor-pointer w-full sm:w-auto flex items-center justify-center gap-2 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] font-bold uppercase text-xs sm:text-sm tracking-wide px-3 sm:px-5 py-3.5 transition-colors"
                 >
-                  <MessageCircle size={15} className="text-[#FFD900]" />
-                  <span>Encomendar uma camisa</span>
+                  <WhatsAppIcon size={20} className="shrink-0 text-[#FFD900]" />
+                  <span>Encomendar pelo WhatsApp</span>
                 </button>
               </div>
 

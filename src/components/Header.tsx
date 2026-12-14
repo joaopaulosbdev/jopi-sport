@@ -209,17 +209,13 @@ export default function Header() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-transparent text-xs text-white placeholder-[#c6c9ac]/60 focus:outline-none"
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
                 className="text-[10px] font-bold text-[#c6c9ac] hover:text-[#FFD900] ml-1"
               >
                 ✕
               </button>
-            ) : (
-              <span className="text-[10px] font-mono bg-[#282a2c] px-1.5 py-0.5 text-[#c6c9ac] border border-[#333537]">
-                ⌘K
-              </span>
             )}
           </div>
         </div>
