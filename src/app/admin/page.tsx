@@ -303,7 +303,7 @@ export default function AdminDashboardPage() {
     }
 
     if (!availableSizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
-    const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice[version];
+    const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice(type, version);
     const parsedOriginalPrice = isReadyDelivery && originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
@@ -932,7 +932,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    value={isReadyDelivery ? price : formatPrice(preorderPrice[version])}
+                    value={isReadyDelivery ? price : formatPrice(preorderPrice(type, version))}
                     readOnly={!isReadyDelivery}
                     aria-label="Preço de venda"
                     {...(isReadyDelivery ? priceInput(setPrice) : {})}
@@ -955,7 +955,8 @@ export default function AdminDashboardPage() {
                   />
                 </div> : (
                   <p className="self-center text-xs text-neutral-700" role="status">
-                    Preço fixo por versão. Torcedor R$ {formatPrice(preorderPrice.torcedor)} · Jogador R$ {formatPrice(preorderPrice.jogador)}
+                    Retrô R$ {formatPrice(preorderPrice('retro', version))} · Edição Especial R$ {formatPrice(preorderPrice('special', version))}, em ambas as versões.
+                    Nos demais modelos, Torcedor R$ {formatPrice(preorderPrice('home', 'torcedor'))} e Jogador R$ {formatPrice(preorderPrice('home', 'jogador'))}.
                   </p>
                 )}
               </div>
