@@ -1,4 +1,6 @@
 'use client';
+import SeasonFilter from '@/components/SeasonFilter';
+import { matchesSeason, seasonFirst, seasonOptions } from '@/lib/catalogSeasons';
 import GenderFilter from '@/components/GenderFilter';
 import type { GenderFilterValue } from '@/lib/productTitle';
 
@@ -19,7 +21,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
 
   const category = categories.find((c) => c.type === 'championship' && c.slug === slug);
   const categoryProducts = useMemo(() => {
-    return products.filter((p) => p.subcategory.toLowerCase() === slug.toLowerCase());
+    return products.filter((p) => p.subcategory.toLowerCase() === slug.toLowerCase()).sort(seasonFirst);
   }, [products, slug]);
 
   const [selectedTeam, setSelectedTeam] = useState<string>('all');
@@ -33,22 +35,23 @@ export default function ChampionshipSlugPage({ slug }: Props) {
     return Array.from(teams).sort();
   }, [categoryProducts]);
 
-  const availableSeasons = useMemo(() => {
-    const seasons = new Set(categoryProducts.map((p) => p.season));
-    return Array.from(seasons).sort();
-  }, [categoryProducts]);
+  const seasons = useMemo(() => seasonOptions(
+    selectedTeam === 'all' ? categoryProducts : categoryProducts.filter(p => p.team === selectedTeam)
+  ), [categoryProducts, selectedTeam]);
+  const activeSeason = (selectedSeason === 'older' ? seasons.hasOlder : seasons.recent.includes(selectedSeason))
+    ? selectedSeason : 'all';
 
   const filteredProducts = useMemo(() => {
     return visible.filter((p) => {
       if (selectedTeam !== 'all' && p.team !== selectedTeam) return false;
-      if (selectedSeason !== 'all' && p.season !== selectedSeason) return false;
+      if (!matchesSeason(p.season, activeSeason, seasons.recent)) return false;
       if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
       if (selectedVersion !== 'all' && p.version !== selectedVersion) return false;
       return true;
     });
-  }, [visible, selectedTeam, selectedSeason, selectedVersion, genderFilter]);
+  }, [visible, selectedTeam, activeSeason, seasons, selectedVersion, genderFilter]);
 
-  const hasActiveFilters = selectedTeam !== 'all' || selectedSeason !== 'all' || selectedVersion !== 'all' || genderFilter !== 'all' || readyOnly;
+  const hasActiveFilters = selectedTeam !== 'all' || activeSeason !== 'all' || selectedVersion !== 'all' || genderFilter !== 'all' || readyOnly;
 
   const clearFilters = () => {
     setSelectedTeam('all');
@@ -143,7 +146,10 @@ export default function ChampionshipSlugPage({ slug }: Props) {
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Clube:</label>
               <select
                 value={selectedTeam}
-                onChange={e => setSelectedTeam(e.target.value)}
+                onChange={e => {
+                  setSelectedSeason(activeSeason);
+                  setSelectedTeam(e.target.value);
+                }}
                 className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
               >
                 <option value="all">Todos os Clubes</option>
@@ -153,20 +159,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
               </select>
             </div>
 
-            {/* Filter by Season */}
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Temporada:</label>
-              <select
-                value={selectedSeason}
-                onChange={e => setSelectedSeason(e.target.value)}
-                className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
-              >
-                <option value="all">Todas as Temporadas</option>
-                {availableSeasons.map((season) => (
-                  <option key={season} value={season}>{season}</option>
-                ))}
-              </select>
-            </div>
+            <SeasonFilter {...seasons} value={activeSeason} onChange={setSelectedSeason} />
 
             <GenderFilter value={genderFilter} onChange={setGenderFilter} />
 

@@ -1,4 +1,5 @@
 'use client';
+import { seasonFirst } from '@/lib/catalogSeasons';
 import GenderFilter from '@/components/GenderFilter';
 import { productTitle, type GenderFilterValue } from '@/lib/productTitle';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
@@ -14,21 +15,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, FilterX, Search } from 'lucide-
 import type { Product } from '@/types';
 
 const pageSize = 12;
-
-function seasonRank(season: string) {
-  const match = season.trim().match(/^(\d{2}|\d{4})(?:\/(?:\d{2}|\d{4}))?$/);
-  if (!match) return 0;
-  const year = Number(match[1]) + (match[1].length === 2 ? 2000 : 0);
-  return year * 2 + Number(season.includes('/'));
-}
-
-function newestFirst(a: Product, b: Product) {
-  return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
-}
-
-function seasonFirst(a: Product, b: Product) {
-  return seasonRank(b.season) - seasonRank(a.season) || newestFirst(a, b);
-}
 
 function CatalogGrid({ items }: { items: Product[] }) {
   const [requested, setRequested] = useState(1);

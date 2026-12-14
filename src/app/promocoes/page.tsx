@@ -1,4 +1,5 @@
 'use client';
+import { seasonFirst } from '@/lib/catalogSeasons';
 import GenderFilter from '@/components/GenderFilter';
 import type { GenderFilterValue } from '@/lib/productTitle';
 
@@ -18,7 +19,7 @@ export default function PromocoesPage() {
 
   const { readyOnly, setReadyOnly, visible: available, status } = useReadyDelivery(promoProducts.length ? promoProducts : products.slice(0, 8));
 
-  const visible = genderFilter === 'all' ? available : available.filter(p => p.gender === genderFilter);
+  const visible = available.filter(p => genderFilter === 'all' || p.gender === genderFilter).sort(seasonFirst);
   return (
     <div className="page-spacing">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
