@@ -90,11 +90,11 @@ export default function SelectionSlugPage({ slug }: Props) {
         {/* Header Banner */}
         <div className="bg-[#1e2021] border border-[#333537] p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="w-16 h-16 bg-inverse-surface border border-[#333537] flex items-center justify-center overflow-hidden shrink-0 p-1">
+            <div className="w-16 h-16 bg-surface-container flex items-center justify-center overflow-hidden shrink-0 p-1">
               {category.imageUrl ? (
                 <CatalogPhoto src={category.imageUrl} alt={category.name} className="w-full h-full object-contain" />
               ) : (
-                <Globe2 size={28} className="text-inverse-on-surface" />
+                <Globe2 size={28} className="text-[#FFD900]" />
               )}
             </div>
             <div>

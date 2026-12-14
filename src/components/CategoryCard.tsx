@@ -19,7 +19,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
     >
       <div className="flex items-center justify-between mb-3">
         {category.imageUrl ? (
-          <div className="w-12 h-12 border border-[#333537] bg-inverse-surface flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
+          <div className="w-12 h-12 bg-surface-container flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
             <CatalogPhoto loading="lazy"
               src={category.imageUrl}
               alt={category.name}
@@ -27,7 +27,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
             />
           </div>
         ) : (
-          <div className="w-12 h-12 bg-[#0c0e10] text-[#FFD900] border border-[#333537] flex items-center justify-center font-bold text-sm uppercase group-hover:scale-105 transition-transform">
+          <div className="w-12 h-12 bg-surface-container text-[#FFD900] flex items-center justify-center font-bold text-sm uppercase group-hover:scale-105 transition-transform">
             {category.type === 'championship' ? <Trophy size={20} /> : <Globe2 size={20} />}
           </div>
         )}

@@ -1215,7 +1215,7 @@ export default function AdminDashboardPage() {
               {/* Image Preview */}
               {catImageUrl && (
                 <div className="flex items-center gap-3 p-3 bg-neutral-50 rounded-xl border border-neutral-200">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-inverse-surface border border-neutral-300 flex items-center justify-center p-1">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-surface-container flex items-center justify-center p-1">
                     <CatalogPhoto src={catImageUrl} alt="Prévia" className="w-full h-full object-contain rounded" />
                   </div>
                   <span className="text-xs text-neutral-600 font-medium">Prévia do logo ou da bandeira</span>
@@ -1269,7 +1269,7 @@ export default function AdminDashboardPage() {
                     {categories.map((c) => (
                       <tr key={c.id} className="hover:bg-neutral-50">
                         <td className="p-3">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden border border-neutral-200 bg-inverse-surface flex items-center justify-center p-0.5">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-surface-container flex items-center justify-center p-0.5">
                             {c.imageUrl ? (
                               <CatalogPhoto src={c.imageUrl} alt={c.name} loading="lazy" className="w-full h-full object-contain rounded" />
                             ) : (
