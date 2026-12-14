@@ -94,7 +94,8 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings' | 'sizes' | 'coupons'>('products');
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [pendingOnly, setPendingOnly] = useState(false);
+  const [catalogView, setCatalogView] = useState<'live' | 'missing' | 'review'>('live');
+  const pendingOnly = catalogView !== 'live';
   const [drafts, setDrafts] = useState<Product[]>([]);
   const [draftError, setDraftError] = useState(false);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -428,8 +429,11 @@ export default function AdminDashboardPage() {
 
   const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replaceAll('-', ' ');
   const terms = normalize(filterSearch).trim().split(/\s+/);
-  const filteredProducts = (pendingOnly ? drafts : products).filter((p) => {
-    const text = normalize([p.name, p.team, p.season, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
+  const withPhotos = drafts.filter(draft => draft.images.length > 0);
+  const withoutPhotos = drafts.filter(draft => !draft.images.length);
+  const listed = catalogView === 'live' ? products : catalogView === 'review' ? withPhotos : withoutPhotos;
+  const filteredProducts = listed.filter((p) => {
+    const text = normalize([p.name, p.team, p.season, p.version, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
     return terms.every(term => text.includes(term));
   });
   const pages = Math.ceil(filteredProducts.length / 24);
@@ -594,11 +598,15 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-black">
-              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setPendingOnly(false); setPage(0); setFilterSearch(''); }}
+              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setCatalogView('live'); setPage(0); setFilterSearch(''); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Na loja ({products.length})</button>
-              <button type="button" aria-pressed={pendingOnly} onClick={() => { setPendingOnly(true); setPage(0); setFilterSearch(''); }}
-                className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Pendentes de foto ({drafts.length})</button>
-              {pendingOnly && <p className="font-normal">Visível apenas para administradores. Adicione a foto e salve para publicar.</p>}
+              <button type="button" aria-pressed={catalogView === 'missing'} onClick={() => { setCatalogView('missing'); setPage(0); setFilterSearch(''); }}
+                className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Pendentes de foto ({withoutPhotos.length})</button>
+              <button type="button" aria-pressed={catalogView === 'review'} onClick={() => { setCatalogView('review'); setPage(0); setFilterSearch(''); }}
+                className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Revisar fotos ({withPhotos.length})</button>
+              {pendingOnly && <p className="w-full font-normal">{catalogView === 'review'
+                ? 'Estas camisas ainda não estão na loja. Confira a foto, a temporada e a versão antes de publicar.'
+                : 'Adicione a foto e salve para publicar.'}</p>}
               {draftError && <p role="alert">Não foi possível consultar as camisas pendentes. Recarregue a página.</p>}
             </div>
             {/* Filter and Add */}
@@ -661,7 +669,7 @@ export default function AdminDashboardPage() {
                             <div>
                               <div className="font-black text-black uppercase">{prod.name}</div>
                               {pendingOnly && <button type="button" onClick={() => startEditProduct(prod)}
-                                className="mt-1 cursor-pointer whitespace-nowrap rounded bg-[#FFD900] px-3 py-2 font-bold text-black">Adicionar foto</button>}
+                                className="mt-1 cursor-pointer whitespace-nowrap rounded bg-[#FFD900] px-3 py-2 font-bold text-black">{prod.images.length ? 'Revisar camisa' : 'Adicionar foto'}</button>}
                               <div className="text-[11px] text-neutral-500 font-medium">
                                 {prod.team} • {prod.season}
                               </div>
