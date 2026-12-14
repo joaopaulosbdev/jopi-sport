@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
+import { applyPreorderPrice } from '@/lib/preorderPricing';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
 import { onIdTokenChanged } from 'firebase/auth';
@@ -269,16 +270,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
     const product = { ...data, ...(data.featured ? { featuredAt: now } : {}), id: crypto.randomUUID(), createdAt: now, updatedAt: now };
-    await productChange(items => [product, ...items]);
+    await productChange(items => [applyPreorderPrice(product), ...items]);
   };
   const updateProduct: StoreContextType['updateProduct'] = (id, changes) => productChange(items => {
     if (!items.some(item => item.id === id)) throw new Error('Camisa excluída.');
     return items.map(item => {
       if (item.id !== id) return item;
       const timestamp = new Date().toISOString();
-      return { ...item, ...changes,
+      return applyPreorderPrice({ ...item, ...changes,
         ...(changes.featured === true && !item.featured ? { featuredAt: timestamp } : {}),
-        updatedAt: timestamp };
+        updatedAt: timestamp });
     });
   });
   const deleteProduct = (id: string) => productChange(items => items.filter(item => item.id !== id));

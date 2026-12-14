@@ -2,6 +2,7 @@
 
 import { displaySizes } from '@/lib/shirtSizes';
 import { finishDraft, watchDrafts } from '@/lib/preorderDrafts';
+import { preorderPrice } from '@/lib/preorderPricing';
 import leagueClubs from '@/data/league-clubs.json';
 import React, { useState } from 'react';
 import SeasonPicker from '@/components/SeasonPicker';
@@ -296,8 +297,8 @@ export default function AdminDashboardPage() {
     }
 
     if (!sizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
-    const parsedPrice = parsePrice(price);
-    const parsedOriginalPrice = originalPrice ? parsePrice(originalPrice) : undefined;
+    const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice[version];
+    const parsedOriginalPrice = isReadyDelivery && originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
 
@@ -799,7 +800,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <select
                     value={version}
-                    onChange={(e) => setVersion(e.target.value as any)}
+                    onChange={(e) => setVersion(e.target.value as Product['version'])}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-black text-black focus:outline-none focus:border-black"
                   >
                     <option value="torcedor">Versão Torcedor (Padrão)</option>
@@ -916,15 +917,16 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    value={price}
+                    value={isReadyDelivery ? price : formatPrice(preorderPrice[version])}
+                    readOnly={!isReadyDelivery}
                     aria-label="Preço de venda"
-                    {...priceInput(setPrice)}
+                    {...(isReadyDelivery ? priceInput(setPrice) : {})}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs font-black text-black focus:outline-none focus:border-black"
                     required
                   />
                 </div>
 
-                <div>
+                {isReadyDelivery ? <div>
                   <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1">
                     Preço Original (R$) - Para desconto:
                   </label>
@@ -936,7 +938,11 @@ export default function AdminDashboardPage() {
                     {...priceInput(setOriginalPrice)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
-                </div>
+                </div> : (
+                  <p className="self-center text-xs text-neutral-700" role="status">
+                    Preço fixo por versão. Torcedor R$ {formatPrice(preorderPrice.torcedor)} · Jogador R$ {formatPrice(preorderPrice.jogador)}
+                  </p>
+                )}
               </div>
 
               {/* Sizes */}
