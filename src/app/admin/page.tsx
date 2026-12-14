@@ -286,6 +286,7 @@ export default function AdminDashboardPage() {
     setManualClub(false);
   }
 
+  const availableSizes = isReadyDelivery ? sizes : displaySizes(sizes);
   const automaticName = team.trim() ? [team.trim(), uniformNames[type], season].join(' ') : '';
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -297,7 +298,7 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    if (!sizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
+    if (!availableSizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
     const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice[version];
     const parsedOriginalPrice = isReadyDelivery && originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
@@ -312,7 +313,7 @@ export default function AdminDashboardPage() {
       originalPrice: parsedOriginalPrice,
       description: description.trim() || `Camisa ${team} temporada ${season}. Confeccionada com materiais de alta qualidade e respirabilidade.`,
       images,
-      sizes,
+      sizes: availableSizes,
       type,
       season,
       version,
@@ -956,21 +957,22 @@ export default function AdminDashboardPage() {
               {/* Sizes */}
               <div>
                 <label className="text-[11px] font-black uppercase text-neutral-700 block mb-1.5">
-                  Tamanhos Disponíveis:
+                  {isReadyDelivery ? 'Tamanhos disponíveis' : 'Todos os tamanhos disponíveis sob encomenda'}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {displaySizes(sizes).map((sz) => (
                     <button
                       key={sz}
                       type="button"
+                      disabled={!isReadyDelivery}
                       onClick={() => handleToggleSize(sz)}
                       className={`px-3 py-1 rounded-lg text-xs font-black border transition ${
-                        sizes.includes(sz)
+                        availableSizes.includes(sz)
                           ? 'bg-black text-[#FFD900] border-black'
                           : 'bg-white text-neutral-700 border-neutral-300'
                       }`}
                     >
-                      {sz} {sizes.includes(sz) ? '✓' : ''}
+                      {sz} {availableSizes.includes(sz) ? '✓' : ''}
                     </button>
                   ))}
                 </div>
