@@ -2,12 +2,15 @@
 
 import React from 'react';
 import Link from 'next/link';
+import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliverySwitch';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
 
 export default function LancamentosPage() {
-  const { products, catalogStatus } = useStore();
-  const newProducts = catalogStatus === 'ready' ? products.filter(p => p.isNew) : [];
+  const { products } = useStore();
+  const newProducts = products.filter(p => p.isNew);
+
+  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(newProducts);
 
   return (
     <div className="py-8 sm:py-12">
@@ -27,11 +30,14 @@ export default function LancamentosPage() {
           </p>
         </div>
 
-        {catalogStatus === 'loading' && <p>Carregando lançamentos…</p>}
-        {catalogStatus === 'error' && <p>Não foi possível consultar os lançamentos.</p>}
-        {catalogStatus === 'ready' && !newProducts.length && <p className="text-neutral-300">Nenhum lançamento disponível no momento.</p>}
+        <div className="mb-5"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
+        {status === 'loading' && <p role="status">Carregando camisas…</p>}
+        {status === 'error' && <p role="alert">Não foi possível consultar a disponibilidade.</p>}
+        {status === 'ready' && !visible.length && (
+          <p role="status" className="text-neutral-300">{readyOnly ? 'Nenhuma camisa à pronta entrega nesta categoria.' : 'Nenhuma camisa disponível no momento.'}</p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {newProducts.map((product) => (
+          {visible.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

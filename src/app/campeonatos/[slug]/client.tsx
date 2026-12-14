@@ -3,6 +3,7 @@ import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliverySwitch';
 import ProductCard from '@/components/ProductCard';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
@@ -23,7 +24,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
   const [selectedTeam, setSelectedTeam] = useState<string>('all');
   const [selectedSeason, setSelectedSeason] = useState<string>('all');
   const [selectedVersion, setSelectedVersion] = useState<string>('all');
-  const [selectedDelivery, setSelectedDelivery] = useState<string>('all');
+  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(categoryProducts);
 
   const availableTeams = useMemo(() => {
     const teams = new Set(categoryProducts.map((p) => p.team));
@@ -36,23 +37,21 @@ export default function ChampionshipSlugPage({ slug }: Props) {
   }, [categoryProducts]);
 
   const filteredProducts = useMemo(() => {
-    return categoryProducts.filter((p) => {
+    return visible.filter((p) => {
       if (selectedTeam !== 'all' && p.team !== selectedTeam) return false;
       if (selectedSeason !== 'all' && p.season !== selectedSeason) return false;
       if (selectedVersion !== 'all' && p.version !== selectedVersion) return false;
-      if (selectedDelivery === 'ready' && !p.isReadyDelivery) return false;
-      if (selectedDelivery === 'order' && p.isReadyDelivery) return false;
       return true;
     });
-  }, [categoryProducts, selectedTeam, selectedSeason, selectedVersion, selectedDelivery]);
+  }, [visible, selectedTeam, selectedSeason, selectedVersion]);
 
-  const hasActiveFilters = selectedTeam !== 'all' || selectedSeason !== 'all' || selectedVersion !== 'all' || selectedDelivery !== 'all';
+  const hasActiveFilters = selectedTeam !== 'all' || selectedSeason !== 'all' || selectedVersion !== 'all' || readyOnly;
 
   const clearFilters = () => {
     setSelectedTeam('all');
     setSelectedSeason('all');
     setSelectedVersion('all');
-    setSelectedDelivery('all');
+    setReadyOnly(false);
   };
 
   const handleWhatsAppCustom = () => openEncomenda(storeConfig.whatsappNumber, category?.name);
@@ -124,12 +123,12 @@ export default function ChampionshipSlugPage({ slug }: Props) {
           </button>
         </div>
 
-        {/* Filter Bar */}
+        <div className="mb-3"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
         <div className="bg-[#1e2021] border border-[#333537] p-4 mb-8">
-          <div className="flex items-center justify-between pb-3 border-b border-[#333537]/60 mb-3">
+          <div className="flex flex-wrap gap-2 items-center justify-between pb-3 border-b border-[#333537]/60 mb-3">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-white">
               <Filter size={15} className="text-[#FFD900]" />
-              <span>Filtrar Mantos ({filteredProducts.length} de {categoryProducts.length})</span>
+              <span aria-live="polite">Filtrar Mantos ({filteredProducts.length} de {categoryProducts.length})</span>
             </div>
 
             {hasActiveFilters && (
@@ -142,7 +141,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Filter by Team */}
             <div>
               <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Clube:</label>
@@ -186,25 +185,13 @@ export default function ChampionshipSlugPage({ slug }: Props) {
                 <option value="jogador">Jogador</option>
               </select>
             </div>
-
-            {/* Filter by Delivery */}
-            <div>
-              <label className="block text-[10px] font-mono uppercase text-[#c6c9ac] mb-1">Disponibilidade:</label>
-              <select
-                value={selectedDelivery}
-                onChange={e => setSelectedDelivery(e.target.value)}
-                className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] text-xs font-mono text-white p-2 focus:outline-none"
-              >
-                <option value="all">Todas as Opções</option>
-                <option value="ready">Pronta Entrega</option>
-                <option value="order">Sob Encomenda</option>
-              </select>
-            </div>
           </div>
         </div>
 
         {/* Product Grid */}
-        {filteredProducts.length > 0 ? (
+        {status === 'loading' ? <p role="status">Carregando camisas…</p>
+          : status === 'error' ? <p role="alert">Não foi possível consultar a disponibilidade.</p>
+          : filteredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />

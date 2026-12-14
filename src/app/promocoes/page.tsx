@@ -2,15 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
+import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliverySwitch';
 import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
-import { Flame, Zap } from 'lucide-react';
+import { Flame } from 'lucide-react';
 
 export default function PromocoesPage() {
   const { products } = useStore();
   const promoProducts = products.filter(
     (p) => p.originalPrice && p.originalPrice > p.price
   );
+
+  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(promoProducts.length ? promoProducts : products.slice(0, 8));
 
   return (
     <div className="py-8 sm:py-12">
@@ -34,8 +37,14 @@ export default function PromocoesPage() {
           </p>
         </div>
 
+        <div className="mb-5"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
+        {status === 'loading' && <p role="status">Carregando camisas…</p>}
+        {status === 'error' && <p role="alert">Não foi possível consultar a disponibilidade.</p>}
+        {status === 'ready' && !visible.length && (
+          <p role="status" className="text-neutral-300">{readyOnly ? 'Nenhuma camisa à pronta entrega nesta categoria.' : 'Nenhuma camisa disponível no momento.'}</p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {(promoProducts.length > 0 ? promoProducts : products.slice(0, 8)).map((product) => (
+          {visible.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
