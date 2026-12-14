@@ -955,8 +955,8 @@ export default function AdminDashboardPage() {
                   />
                 </div> : (
                   <p className="self-center text-xs text-neutral-700" role="status">
-                    Retrô R$ {formatPrice(preorderPrice('retro', version))} · Edição Especial R$ {formatPrice(preorderPrice('special', version))}, em ambas as versões.
-                    Nos demais modelos, Torcedor R$ {formatPrice(preorderPrice('home', 'torcedor'))} e Jogador R$ {formatPrice(preorderPrice('home', 'jogador'))}.
+                    Camisas Retrô e todas as versões Jogador custam R$ {formatPrice(preorderPrice('retro', version))}.
+                    As demais camisas Torcedor, incluindo Edição Especial, custam R$ {formatPrice(preorderPrice('special', 'torcedor'))}.
                   </p>
                 )}
               </div>
