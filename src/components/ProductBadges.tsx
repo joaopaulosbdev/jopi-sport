@@ -9,12 +9,12 @@ export function VersionBadge({ version }: { version: Product['version'] }) {
 
 export function AvailabilityBadge({ product, quantity }: { product: Product; quantity: number }) {
   if (!product.isReadyDelivery) {
-    return <span className={`${badge} border-[#333537] bg-[#121415] text-[#c6c9ac]`}>Sob encomenda</span>;
+    return <span className={`${badge} border-[#333537] bg-[#121415] text-[#FF48BC]`}>Sob encomenda</span>;
   }
   if (!product.inStock || !(quantity > 0)) {
     return <span className={`${badge} border-red-500 bg-red-700 text-white`}>Fora de estoque</span>;
   }
-  return <span className={`${badge} border-[#333537] bg-[#121415] text-[#FFD900]`}>
+  return <span className={`${badge} border-[#333537] bg-[#121415] text-[#39FF14]`}>
     <span aria-hidden className="size-1.5 rounded-full bg-current" />Pronta entrega
   </span>;
 }
