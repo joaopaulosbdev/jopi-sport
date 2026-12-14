@@ -4,7 +4,10 @@ const badge = 'inline-flex w-fit items-center gap-1.5 border px-2 py-0.5 text-[1
 
 export function VersionBadge({ version }: { version: Product['version'] }) {
   if (version !== 'jogador' && version !== 'torcedor') return null;
-  return <span className={`${badge} border-[#FFD900] bg-[#FFD900] text-[#121415]`}>Versão {version}</span>;
+  const colors = version === 'jogador'
+    ? 'bg-black text-[#FFD900]'
+    : 'bg-[#FFD900] text-[#121415]';
+  return <span className={`${badge} border-[#FFD900] ${colors}`}>Versão {version}</span>;
 }
 
 export function AvailabilityBadge({ product, quantity }: { product: Product; quantity: number }) {
