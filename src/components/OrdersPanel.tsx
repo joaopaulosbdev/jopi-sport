@@ -108,7 +108,7 @@ export default function OrdersPanel() {
       || [order.id, displayOrderNumber(order.id)].some(value => value.toLowerCase().replaceAll('-', '').includes(compactTerm));
   });
   return <section className="my-6 space-y-4 text-black">
-    <h2 className="text-2xl font-bold">Pedidos de pronta entrega</h2>
+    <h2 className="text-xl sm:text-2xl font-bold">Pedidos de pronta entrega</h2>
     <div className="flex gap-2">
       <button type="button" aria-pressed={!showArchived} onClick={() => { setShowArchived(false); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-white text-black' : 'px-3 py-2 border rounded bg-black text-white'}>Pedidos ativos</button>
       <button type="button" aria-pressed={showArchived} onClick={() => { setShowArchived(true); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-black text-white' : 'px-3 py-2 border rounded bg-white text-black'}>Arquivados</button>

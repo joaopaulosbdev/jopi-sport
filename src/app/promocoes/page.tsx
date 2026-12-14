@@ -20,15 +20,15 @@ export default function PromocoesPage() {
 
   const visible = genderFilter === 'all' ? available : available.filter(p => p.gender === genderFilter);
   return (
-    <div className="py-8 sm:py-12">
+    <div className="page-spacing">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-8">
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-4 md:mb-6">
           <Link href="/" className="hover:text-[#FFD900] transition-colors">Início</Link>
           <span>/</span>
           <span className="text-[#FFD900]">Promoções</span>
         </nav>
 
-        <div className="mb-10 pb-6 border-b border-[#333537]">
+        <div className="section-heading border-b border-[#333537]">
           <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#ffb4ab]/40 text-[#ffb4ab] px-3 py-1 text-xs font-mono font-bold uppercase mb-3">
             <Flame size={14} className="fill-[#ffb4ab]" />
             OFERTAS RELÂMPAGO
@@ -50,7 +50,7 @@ export default function PromocoesPage() {
         {status === 'ready' && !visible.length && (
           <p role="status" className="text-neutral-300">{genderFilter !== 'all' ? 'Nenhuma camisa encontrada com esses filtros.' : readyOnly ? 'Nenhuma camisa à pronta entrega nesta categoria.' : 'Nenhuma camisa disponível no momento.'}</p>
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
           {visible.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

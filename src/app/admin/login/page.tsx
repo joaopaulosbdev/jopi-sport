@@ -69,8 +69,8 @@ export default function AdminLoginPage() {
     : accessStatus === 'unavailable' ? 'Aguardando conexão com o Firebase para validar seu acesso.' : '');
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 bg-[#0c0e10]">
-      <div className="max-w-md w-full bg-[#181a1b] border-2 border-[#FFD900] p-6 sm:p-8 shadow-2xl space-y-6">
+    <div className="min-h-[85vh] flex items-center justify-center px-4 page-spacing bg-[#0c0e10]">
+      <div className="max-w-md w-full bg-[#181a1b] border-2 border-[#FFD900] p-4 sm:p-6 shadow-2xl space-y-6">
 
         {/* Brand Header */}
         <div className="text-center">

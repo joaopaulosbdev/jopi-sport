@@ -21,10 +21,10 @@ export default function Footer() {
   const handleWhatsAppContact = () => openEncomenda(storeConfig.whatsappNumber);
 
   return (
-    <footer className="bg-[#0c0e10] text-[#e2e2e4] border-t border-[#333537] mt-16">
+    <footer className="bg-[#0c0e10] text-[#e2e2e4] border-t border-[#333537]">
       {/* Main Footer Links */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-12 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+      <div className="max-w-7xl mx-auto px-4 lg:px-12 py-8 md:py-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
@@ -87,7 +87,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom copyright & badges */}
-        <div className="border-t border-[#333537]/60 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#c6c9ac]">
+        <div className="border-t border-[#333537]/60 mt-6 pt-5 md:mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#c6c9ac]">
           <div>
             © {new Date().getFullYear()} JOPI SPORT SHOP. Todos os direitos reservados.
           </div>

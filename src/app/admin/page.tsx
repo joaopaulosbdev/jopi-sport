@@ -177,7 +177,7 @@ export default function AdminDashboardPage() {
   if (!isAdmin) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
-        <div className="bg-[#1e2021] border border-[#333537] p-8 text-center max-w-md w-full shadow-2xl">
+        <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-md w-full shadow-2xl">
           <div className="w-16 h-16 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center mx-auto mb-4">
             <AlertCircle size={32} />
           </div>
@@ -446,8 +446,8 @@ export default function AdminDashboardPage() {
   const currentPage = Math.min(page, Math.max(0, pages - 1));
 
   return (
-    <div className="bg-[#F4F5F7] py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <div className="bg-[#F4F5F7] page-spacing">
+      <div className="max-w-7xl mx-auto px-4 lg:px-12">
         
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
@@ -455,7 +455,7 @@ export default function AdminDashboardPage() {
             <div className="inline-flex items-center gap-2 bg-[#FFD900] text-black px-3 py-0.5 rounded text-xs font-black uppercase mb-1">
               PAINEL ADMIN JOPI SPORT SHOP
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+            <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight text-black">
               Gestão da Loja &amp; Catálogo
             </h1>
           </div>
@@ -779,7 +779,7 @@ export default function AdminDashboardPage() {
         {/* TAB 2: REGISTER / EDIT FORM */}
         {activeTab === 'new_product' && (
           <div className="mt-6">
-            <form onSubmit={e => handleSaveProduct(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <form onSubmit={e => handleSaveProduct(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
                 <h2 className="text-base font-black uppercase text-black">
                   {editingProductId ? 'Editar Manto' : 'Cadastrar Novo Manto'}
@@ -1113,7 +1113,7 @@ export default function AdminDashboardPage() {
           <div className="mt-6 space-y-6">
             
             {/* Category Form */}
-            <form onSubmit={e => handleSaveCategory(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-4">
+            <form onSubmit={e => handleSaveCategory(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
                 <h2 className="text-base font-black uppercase text-black">
                   {editingCategoryId ? 'Editar Categoria / Campeonato' : 'Cadastrar Nova Categoria / Campeonato'}
@@ -1325,7 +1325,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'settings' && (
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8">
-              <form onSubmit={e => handleSaveConfig(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4">
+              <form onSubmit={e => handleSaveConfig(e).catch(reportFailure)} className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-sm space-y-4">
                 <h2 className="text-base font-black uppercase text-black pb-3 border-b border-neutral-100">
                   Configurações Gerais &amp; WhatsApp
                 </h2>
@@ -1444,7 +1444,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="lg:col-span-4 space-y-4">
-              <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-3">
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-sm space-y-3">
                 <h3 className="text-xs font-black uppercase text-black pb-2 border-b border-neutral-100">
                   Backup &amp; Catálogo
                 </h3>

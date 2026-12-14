@@ -150,11 +150,11 @@ export default function AccountPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-8 text-white md:px-8 md:py-12">
+    <section className="mx-auto w-full max-w-7xl px-4 page-spacing text-white lg:px-12">
       <Link href="/" className="mb-3 inline-flex items-center gap-2 text-sm text-neutral-300 hover:text-[#FFD900]">
         <ArrowLeft size={16} aria-hidden /> Voltar à loja
       </Link>
-      <h1 className="mb-6 text-3xl font-black tracking-tight sm:text-4xl">Minha conta</h1>
+      <h1 className="mb-5 text-[22px] font-black tracking-tight sm:text-3xl">Minha conta</h1>
       <div className={profile ? 'grid items-start gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6' : 'max-w-xl'}>
         {profile && <nav aria-label="Minha conta" className="grid grid-cols-2 gap-1 rounded-lg border border-[#333537] bg-[#1e2021] p-2 md:grid-cols-1">
           {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={tab === id} disabled={busy}

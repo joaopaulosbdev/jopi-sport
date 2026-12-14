@@ -22,18 +22,18 @@ function Selections() {
   const others = nationalTeams.filter((c) => c.continent !== 'América do Sul' && c.continent !== 'Europa');
 
   return (
-    <div className="py-8 sm:py-12">
+    <div className="page-spacing">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
         
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-8">
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-4 md:mb-6">
           <Link href="/" className="hover:text-[#FFD900] transition-colors">Início</Link>
           <span>/</span>
           <span className="text-[#FFD900]">Seleções Mundiais</span>
         </nav>
 
         {/* Page Header */}
-        <div className="mb-10 pb-6 border-b border-[#333537]">
+        <div className="section-heading border-b border-[#333537]">
           <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#FFD900]/40 text-[#FFD900] px-3 py-1 text-xs font-mono font-bold uppercase mb-3">
             <Globe2 size={14} className="text-[#FFD900]" />
             SELEÇÕES NACIONAIS & COPAS
@@ -48,8 +48,8 @@ function Selections() {
 
         {/* América do Sul */}
         {southAmerica.length > 0 && (
-          <section className="mb-12">
-            <div className="flex items-center gap-2 mb-6 pb-2 border-b border-[#333537]">
+          <section className="mb-8 last:mb-0 md:mb-10">
+            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#333537]">
               <span className="w-2.5 h-5 bg-[#FFD900]" />
               <h2 className="text-xl sm:text-2xl font-black uppercase text-white font-headline-sm">
                 Seleções Sul-Americanas
@@ -65,8 +65,8 @@ function Selections() {
 
         {/* Europa */}
         {europe.length > 0 && (
-          <section className="mb-12">
-            <div className="flex items-center gap-2 mb-6 pb-2 border-b border-[#333537]">
+          <section className="mb-8 last:mb-0 md:mb-10">
+            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#333537]">
               <span className="w-2.5 h-5 bg-[#FFD900]" />
               <h2 className="text-xl sm:text-2xl font-black uppercase text-white font-headline-sm">
                 Seleções Europeias
@@ -82,8 +82,8 @@ function Selections() {
 
         {/* Outras Seleções */}
         {others.length > 0 && (
-          <section className="mb-12">
-            <div className="flex items-center gap-2 mb-6 pb-2 border-b border-[#333537]">
+          <section className="mb-8 last:mb-0 md:mb-10">
+            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#333537]">
               <span className="w-2.5 h-5 bg-[#FFD900]" />
               <h2 className="text-xl sm:text-2xl font-black uppercase text-white font-headline-sm">
                 Outras Confederações

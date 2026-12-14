@@ -149,8 +149,8 @@ export default function CartPage() {
     } finally { submitting.current = false; setBusy(false); }
   };
 
-  if (receipt) return <section className="max-w-xl mx-auto py-16 px-5 space-y-4">
-    <h1 className="text-3xl font-black">Pedido recebido</h1>
+  if (receipt) return <section className="max-w-xl mx-auto page-spacing px-4 space-y-4">
+    <h1 className="text-[22px] sm:text-3xl font-black">Pedido recebido</h1>
     <p>Guarde o número para consultar sua entrega com a loja.</p>
     <p className="font-mono text-[#FFD900] break-words">{displayOrderNumber(receipt)}</p>
     <p>Acompanhe o pagamento em Minha conta → Pedidos.</p>
@@ -159,8 +159,8 @@ export default function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto px-4 lg:px-12 py-16 text-center">
-        <div className="bg-[#1e2021] border border-[#333537] p-12 max-w-lg mx-auto shadow-2xl">
+      <div className="max-w-4xl mx-auto px-4 lg:px-12 page-spacing text-center">
+        <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 max-w-lg mx-auto shadow-2xl">
           <div className="w-16 h-16 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center mx-auto mb-4">
             <ShoppingBag size={32} />
           </div>
@@ -184,10 +184,10 @@ export default function CartPage() {
 
   return (
     <fieldset disabled={busy} className="min-w-0">
-    <div className="max-w-7xl mx-auto px-4 lg:px-12 py-10">
+    <div className="max-w-7xl mx-auto px-4 lg:px-12 page-spacing">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-[#333537]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 section-heading border-b border-[#333537]">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -215,7 +215,7 @@ export default function CartPage() {
       </div>
 
       {/* Free Shipping Progress Tracker */}
-      <div className="bg-[#1e2021] border border-[#333537] p-4 mb-8">
+      <div className="bg-[#1e2021] border border-[#333537] p-4 mb-5 md:mb-6">
         <div className="flex items-center justify-between text-xs font-mono font-bold uppercase mb-2">
           <span className="flex items-center gap-2 text-white">
             <Truck size={16} className="text-[#FFD900]" />
@@ -235,7 +235,7 @@ export default function CartPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8">
         
         {/* Left: Cart Items List */}
         <div className="lg:col-span-7 space-y-4">
@@ -330,7 +330,7 @@ export default function CartPage() {
           ))}
 
           {/* Delivery & Checkout Form */}
-          <div className="bg-[#1e2021] border border-[#333537] p-6 space-y-4 mt-6">
+          <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-4 mt-6">
             <h3 className="font-headline-sm text-lg uppercase text-white font-bold flex items-center gap-2">
               <span className="w-2 h-4 bg-[#FFD900]" />
               Dados para entrega
@@ -409,7 +409,7 @@ export default function CartPage() {
 
         {/* Right: Order Summary */}
         <div className="lg:col-span-5">
-          <div className="bg-[#1e2021] border border-[#333537] p-6 space-y-6 sticky top-28 shadow-2xl">
+          <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-6 sticky top-28 shadow-2xl">
             <h3 className="font-headline-sm text-xl uppercase text-white font-bold pb-3 border-b border-[#333537]">
               Resumo do Pedido
             </h3>

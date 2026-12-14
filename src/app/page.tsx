@@ -49,7 +49,7 @@ function CatalogGrid({ items }: { items: Product[] }) {
   return (
     <div ref={start} tabIndex={-1} className="scroll-mt-44 outline-none">
       <p className="sr-only" aria-live="polite">{pages > 0 && `Página ${page} de ${pages}`}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
         {items.slice(offset, offset + pageSize).map(product => <ProductCard key={product.id} product={product} />)}
       </div>
       {pages > 1 && (
@@ -91,7 +91,7 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
   }
   return (
     <section id={id} aria-labelledby={id + '-title'} className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
-      <div className="mb-6 border-b border-[#333537] pb-4">
+      <div className="section-heading border-b border-[#333537]">
         <h2 id={id + '-title'} className="flex items-center gap-2 text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
           <span className="w-2.5 h-6 shrink-0 bg-[#FFD900]" />
           {title}
@@ -151,8 +151,8 @@ export default function Home() {
   // If user searched for something
   if (searchQuery.trim()) {
     return (
-      <div className="max-w-7xl mx-auto px-4 lg:px-12 py-10">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-[#333537]">
+      <div className="max-w-7xl mx-auto px-4 lg:px-12 page-spacing">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 section-heading border-b border-[#333537]">
           <div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-6 bg-[#FFD900]" />
@@ -177,7 +177,7 @@ export default function Home() {
           <p role="alert">Não foi possível carregar o catálogo.</p> : filteredProducts.length > 0 ? (
           <CatalogGrid key={searchQuery + genderFilter} items={filteredProducts} />
         ) : (
-          <div className="bg-[#1e2021] border border-[#333537] p-12 text-center max-w-lg mx-auto shadow-2xl">
+          <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
             <div className="w-12 h-12 bg-[#0c0e10] border border-[#333537] flex items-center justify-center mx-auto mb-3 text-[#FFD900]">
               <Search size={24} />
             </div>
@@ -212,8 +212,8 @@ export default function Home() {
   const leagues = categories.filter(category => category.type === 'championship');
 
   return (
-    <div className="space-y-16 pb-16">
-      <div className="space-y-8">
+    <div className="space-y-8 md:space-y-12 pb-8 md:pb-12">
+      <div className="space-y-6 md:space-y-10">
         <HeroSection />
         {leagues.length > 0 && <LeagueStrip leagues={leagues} />}
       </div>
@@ -231,10 +231,10 @@ export default function Home() {
         subtitle="Camisas importadas da China, com prazo de entrega mais longo." items={preorders}>
 
       {/* Pedidos de camisas fora do catálogo */}
-        <div className="relative mt-8 bg-[#1e2021] border border-[#FFD900]/40 p-8 md:p-12 overflow-hidden shadow-2xl">
+        <div className="relative mt-6 md:mt-8 bg-[#1e2021] border border-[#FFD900]/40 p-5 md:p-8 overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#FFD900]/5 rounded-full blur-3xl pointer-events-none" />
           
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
               <h2 className="text-3xl sm:text-4xl font-black uppercase text-white font-headline-md leading-tight">
                 Não encontrou a camisa que procura?
@@ -258,13 +258,13 @@ export default function Home() {
 
       {storeConfig.faqItems.length > 0 && (
         <section aria-labelledby="faq-title" className="mx-auto max-w-4xl px-4 lg:px-12">
-          <h2 id="faq-title" className="mb-8 text-center font-headline-md text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
+          <h2 id="faq-title" className="mb-4 md:mb-6 text-center font-headline-md text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
             {storeConfig.faqTitle}
           </h2>
           <div className="divide-y divide-[#333537] border-y border-[#333537] [overflow-wrap:anywhere]">
             {storeConfig.faqItems.map(({ question, answer }, index) => (
               <details key={index} className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-sm font-bold text-white hover:text-[#FFD900] focus-visible:outline-[#FFD900] group-open:text-[#FFD900] sm:text-base [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-4 text-sm font-bold text-white hover:text-[#FFD900] focus-visible:outline-[#FFD900] group-open:text-[#FFD900] sm:text-base [&::-webkit-details-marker]:hidden">
                   {question}
                   <ChevronDown aria-hidden size={19} className="shrink-0 text-[#FFD900] motion-safe:transition-transform group-open:rotate-180" />
                 </summary>

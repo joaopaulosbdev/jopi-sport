@@ -49,8 +49,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
   if (!product) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <div className="bg-[#1e2021] border border-[#333537] p-12 max-w-lg mx-auto shadow-2xl">
+      <div className="max-w-4xl mx-auto px-4 page-spacing text-center">
+        <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 max-w-lg mx-auto shadow-2xl">
           <h1 className="text-2xl font-bold uppercase text-white font-headline-md mb-2">
             Manto não encontrado
           </h1>
@@ -104,11 +104,11 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const chartKey = product.gender === 'Feminino' ? 'feminino' : product.version === 'jogador' ? 'jogador' : 'torcedor';
   const chart = storeConfig.sizeCharts?.[chartKey] ?? defaultChart;
   return (
-    <div className="py-8 sm:py-12">
+    <div className="page-spacing">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
         
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-8">
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-4 md:mb-6">
           <Link href="/" className="hover:text-[#FFD900] transition-colors">Início</Link>
           <span>/</span>
           <Link href="/campeonatos" className="hover:text-[#FFD900] transition-colors">Catálogo</Link>
@@ -116,7 +116,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
           <span className="text-[#FFD900] truncate max-w-xs sm:max-w-sm">{productTitle(product)}</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
           
           {/* Left Column: Gallery */}
           <div className="lg:col-span-7 space-y-4">
@@ -166,7 +166,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
             )}
 
             {/* Technical Garment Specs */}
-            <div className="bg-[#1e2021] border border-[#333537] p-6 space-y-4">
+            <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-4">
               <h3 className="font-headline-sm text-lg uppercase text-white font-bold flex items-center gap-2">
                 <span className="w-2 h-4 bg-[#FFD900]" />
                 Especificações do Manto

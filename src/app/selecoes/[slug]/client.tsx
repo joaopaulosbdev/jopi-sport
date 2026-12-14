@@ -55,7 +55,7 @@ export default function SelectionSlugPage({ slug }: Props) {
   if (!category) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">
-        <div className="bg-[#1e2021] border border-[#333537] p-8 text-center max-w-md w-full shadow-2xl">
+        <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-md w-full shadow-2xl">
           <div className="w-16 h-16 bg-[#0c0e10] border border-[#333537] text-[#FFD900] flex items-center justify-center mx-auto mb-3">
             <Globe2 size={32} />
           </div>
@@ -75,11 +75,11 @@ export default function SelectionSlugPage({ slug }: Props) {
   }
 
   return (
-    <div className="py-8 sm:py-12">
+    <div className="page-spacing">
       <div className="max-w-7xl mx-auto px-4 lg:px-12">
         
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-8">
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#c6c9ac] uppercase mb-4 md:mb-6">
           <Link href="/" className="hover:text-[#FFD900] transition-colors">Início</Link>
           <span>/</span>
           <Link href="/selecoes" className="hover:text-[#FFD900] transition-colors">Seleções</Link>
@@ -88,7 +88,7 @@ export default function SelectionSlugPage({ slug }: Props) {
         </nav>
 
         {/* Header Banner */}
-        <div className="bg-[#1e2021] border border-[#333537] p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
+        <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 mb-5 md:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
           <div className="flex items-center gap-4 sm:gap-6">
             <div className="w-16 h-16 bg-surface-container flex items-center justify-center overflow-hidden shrink-0 p-1">
               {category.imageUrl ? (
@@ -112,7 +112,7 @@ export default function SelectionSlugPage({ slug }: Props) {
         </div>
 
         <div className="mb-3"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
-        <div className="bg-[#1e2021] border border-[#333537] p-4 mb-8">
+        <div className="bg-[#1e2021] border border-[#333537] p-4 mb-5 md:mb-6">
           <div className="flex flex-wrap gap-2 items-center justify-between pb-3 border-b border-[#333537]/60 mb-3">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-white">
               <Filter size={15} className="text-[#FFD900]" />
@@ -167,13 +167,13 @@ export default function SelectionSlugPage({ slug }: Props) {
         {status === 'loading' ? <p role="status">Carregando camisas…</p>
           : status === 'error' ? <p role="alert">Não foi possível consultar a disponibilidade.</p>
           : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         ) : (
-          <div className="bg-[#1e2021] border border-[#333537] p-12 text-center max-w-lg mx-auto shadow-2xl">
+          <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
             <h3 className="font-headline-sm text-lg font-bold uppercase text-white mb-2">
               Nenhuma camisa encontrada
             </h3>

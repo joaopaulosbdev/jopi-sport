@@ -44,11 +44,11 @@ export default function HeroSection() {
           }}
         />
 
-        <div className="relative max-w-7xl mx-auto px-4 lg:px-12 py-12 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="relative max-w-7xl mx-auto px-4 lg:px-12 py-8 md:py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
             
             {/* Left Column: Headlines & Call to Actions */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-7 space-y-5 md:space-y-6 text-center lg:text-left">
               
 
               <div className="space-y-2">
@@ -63,7 +63,7 @@ export default function HeroSection() {
               </div>
 
               {/* CTAs */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
                 <Link
                   href="/lancamentos"
                   className="w-full sm:w-auto flex items-center justify-center gap-3 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black font-black uppercase text-sm tracking-wider px-8 py-3.5 transition-all shadow-[0_0_25px_rgba(255,217,0,0.35)]"
@@ -84,7 +84,7 @@ export default function HeroSection() {
               </div>
 
               {/* Quick Trust Highlights */}
-              <div className="grid grid-cols-3 gap-2 pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
+              <div className="grid grid-cols-3 gap-2 pt-4 md:pt-6 border-t border-[#333537]/50 max-w-lg mx-auto lg:mx-0">
                 <div className="flex flex-col text-left">
                   <span className="text-[#FFD900] font-headline-sm font-black text-xl">100%</span>
                   <span className="text-[10px] text-[#c6c9ac] uppercase font-bold tracking-wider">Qualidade Premium</span>

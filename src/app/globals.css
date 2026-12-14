@@ -109,8 +109,8 @@ body {
 
 .font-headline-lg {
   font-family: var(--font-oswald), "Oswald", sans-serif;
-  font-size: 48px;
-  line-height: 52px;
+  font-size: clamp(2rem, 8vw, 3rem);
+  line-height: 1.1;
   letter-spacing: -0.01em;
   font-weight: 700;
   text-transform: uppercase;
@@ -118,8 +118,8 @@ body {
 
 .font-headline-md {
   font-family: var(--font-oswald), "Oswald", sans-serif;
-  font-size: 32px;
-  line-height: 36px;
+  font-size: clamp(1.25rem, 4vw, 2rem);
+  line-height: 1.2;
   letter-spacing: 0em;
   font-weight: 600;
   text-transform: uppercase;
@@ -220,10 +220,31 @@ body {
   animation: announcement-right 36s linear infinite reverse;
 }
 
+/* Shared spacing for page content and section headings. */
+@utility page-spacing {
+  padding-block: clamp(1.5rem, 4vw, 2.5rem);
+}
+@utility section-heading {
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+  padding-bottom: 0.75rem;
+}
+
+@media (width < 40rem) {
+  h1.font-headline-md { font-size: 1.375rem; }
+  :is(h1, h2, h3, h4).font-headline-sm { font-size: 1.125rem; line-height: 1.25; }
+  .font-headline-lg, .font-headline-md, .font-headline-sm { overflow-wrap: anywhere; }
+}
+
 @keyframes league-scroll {
   to { transform: translateX(-50%); }
 }
 .league-window { overflow: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .league-window:not(:has(:focus-visible)) {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+}
 .league-track {
   display: flex;
   width: max-content;
