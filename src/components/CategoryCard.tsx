@@ -1,6 +1,6 @@
 'use client';
 import CatalogPhoto from '@/components/CatalogPhoto';
-import { championshipUrl } from '@/utils/championshipUrl';
+import { championshipUrl, nationalTeamUrl } from '@/utils/championshipUrl';
 
 import React from 'react';
 import Link from 'next/link';
@@ -9,13 +9,12 @@ import { ArrowRight, Trophy, Globe2 } from 'lucide-react';
 
 interface CategoryCardProps {
   category: Category;
-  basePath: string;
 }
 
-export default function CategoryCard({ category, basePath }: CategoryCardProps) {
+export default function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
-      href={category.type === 'championship' ? championshipUrl(category.slug) : `${basePath}/${category.slug}`}
+      href={category.type === 'championship' ? championshipUrl(category.slug) : nationalTeamUrl(category.slug)}
       className="group relative bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] p-4 sm:p-5 shadow-lg hover:shadow-[0_0_20px_rgba(255, 217, 0,0.15)] transition-all flex flex-col justify-between overflow-hidden"
     >
       <div className="flex items-center justify-between mb-3">

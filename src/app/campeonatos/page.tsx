@@ -57,7 +57,7 @@ function Championships() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {southAmerica.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/campeonatos" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>
@@ -74,7 +74,7 @@ function Championships() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {europe.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/campeonatos" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>
@@ -91,7 +91,7 @@ function Championships() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {others.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/campeonatos" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>

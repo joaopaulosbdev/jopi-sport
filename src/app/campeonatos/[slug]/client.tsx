@@ -14,9 +14,9 @@ interface Props {
 }
 
 export default function ChampionshipSlugPage({ slug }: Props) {
-  const { products, storeConfig, categories } = useStore();
+  const { products, storeConfig, categories, categoryStatus } = useStore();
 
-  const category = categories.find((c) => c.slug === slug);
+  const category = categories.find((c) => c.type === 'championship' && c.slug === slug);
   const categoryProducts = useMemo(() => {
     return products.filter((p) => p.subcategory.toLowerCase() === slug.toLowerCase());
   }, [products, slug]);
@@ -56,6 +56,8 @@ export default function ChampionshipSlugPage({ slug }: Props) {
 
   const handleWhatsAppCustom = () => openEncomenda(storeConfig.whatsappNumber, category?.name);
 
+  if (!category && categoryStatus === 'loading') return <p role="status" className="p-8">Carregando categoria…</p>;
+  if (!category && categoryStatus === 'error') return <p role="alert" className="p-8">Não foi possível carregar a categoria.</p>;
   if (!category) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">

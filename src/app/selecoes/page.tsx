@@ -1,13 +1,21 @@
 'use client';
 
 import React from 'react';
+import { useSearchParams } from 'next/navigation';
+import SelectionSlugPage from './[slug]/client';
 import Link from 'next/link';
 import CategoryCard from '@/components/CategoryCard';
 import { useStore } from '@/contexts/StoreContext';
-import { Globe2, ChevronRight, Zap } from 'lucide-react';
+import { Globe2 } from 'lucide-react';
 
 export default function SelecoesPage() {
+  return <React.Suspense fallback={<p className="p-8">Carregando seleções…</p>}><Selections /></React.Suspense>;
+}
+
+function Selections() {
   const { categories } = useStore();
+  const slug = useSearchParams().get('selecao');
+  if (slug) return <SelectionSlugPage key={slug} slug={slug} />;
   const nationalTeams = categories.filter((c) => c.type === 'national');
   const southAmerica = nationalTeams.filter((c) => c.continent === 'América do Sul');
   const europe = nationalTeams.filter((c) => c.continent === 'Europa');
@@ -49,7 +57,7 @@ export default function SelecoesPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {southAmerica.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/selecoes" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>
@@ -66,7 +74,7 @@ export default function SelecoesPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {europe.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/selecoes" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>
@@ -83,7 +91,7 @@ export default function SelecoesPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {others.map((category) => (
-                <CategoryCard key={category.id} category={category} basePath="/selecoes" />
+                <CategoryCard key={category.id} category={category} />
               ))}
             </div>
           </section>

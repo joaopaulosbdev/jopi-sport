@@ -7,6 +7,6 @@ export function generateStaticParams() {
     .map((c) => ({ slug: c.slug }));
 }
 
-export default function Page({ params }: { params: Promise<{ slug: string }> }) {
-  return <SelecaoSlugClient params={params} />;
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  return <SelecaoSlugClient slug={(await params).slug} />;
 }

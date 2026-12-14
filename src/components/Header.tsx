@@ -1,6 +1,6 @@
 'use client';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
-import { championshipUrl } from '@/utils/championshipUrl';
+import { championshipUrl, nationalTeamUrl } from '@/utils/championshipUrl';
 import { getAssetUrl } from '@/utils/basePath';
 import { openEncomenda } from '@/lib/encomenda';
 
@@ -177,7 +177,7 @@ export default function Header() {
                   {nationalTeams.map((cat) => (
                     <Link
                       key={cat.id}
-                      href={`/selecoes/${cat.slug}`}
+                      href={nationalTeamUrl(cat.slug)}
                       className="flex items-center justify-between px-3 py-2 text-xs text-[#e2e2e4] hover:bg-[#282a2c] hover:text-[#FFD900] transition-colors"
                     >
                       <span>{cat.name}</span>

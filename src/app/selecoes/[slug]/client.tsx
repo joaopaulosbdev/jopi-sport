@@ -1,7 +1,7 @@
 'use client';
 import { openEncomenda } from '@/lib/encomenda';
 
-import React, { use, useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliverySwitch';
 import ProductCard from '@/components/ProductCard';
@@ -10,14 +10,13 @@ import { useStore } from '@/contexts/StoreContext';
 import { ChevronRight, ArrowLeft, MessageCircle, Filter, X, Globe2 } from 'lucide-react';
 
 interface Props {
-  params: Promise<{ slug: string }>;
+  slug: string;
 }
 
-export default function SelectionSlugPage({ params }: Props) {
-  const { slug } = use(params);
-  const { products, storeConfig, categories } = useStore();
+export default function SelectionSlugPage({ slug }: Props) {
+  const { products, storeConfig, categories, categoryStatus } = useStore();
 
-  const category = categories.find((c) => c.slug === slug);
+  const category = categories.find((c) => c.type === 'national' && c.slug === slug);
   const categoryProducts = useMemo(() => {
     return products.filter((p) => p.subcategory.toLowerCase() === slug.toLowerCase());
   }, [products, slug]);
@@ -49,6 +48,8 @@ export default function SelectionSlugPage({ params }: Props) {
 
   const handleWhatsAppCustom = () => openEncomenda(storeConfig.whatsappNumber, category?.name);
 
+  if (!category && categoryStatus === 'loading') return <p role="status" className="p-8">Carregando categoria…</p>;
+  if (!category && categoryStatus === 'error') return <p role="alert" className="p-8">Não foi possível carregar a categoria.</p>;
   if (!category) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-4">

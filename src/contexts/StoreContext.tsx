@@ -34,6 +34,7 @@ interface StoreContextType {
   catalogStatus: 'loading' | 'ready' | 'error';
   products: Product[];
   categories: Category[];
+  categoryStatus: 'loading' | 'ready' | 'error';
   cart: CartItem[];
   addToCart: (params: AddToCartParams) => void;
   removeFromCart: (cartItemId: string) => void;
@@ -108,6 +109,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [inventoryStatus, setInventoryStatus] = useState<StoreContextType['inventoryStatus']>('loading');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [categoryStatus, setCategoryStatus] = useState<StoreContextType['categoryStatus']>('loading');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeConfig, setStoreConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>('checking');
@@ -130,7 +132,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const app = getFirebaseApp();
-    if (!app) { setCatalogStatus('error'); return; }
+    if (!app) { setCatalogStatus('error'); setCategoryStatus('error'); return; }
     const subscriptions = [
       onSnapshot(collection(getFirestore(app), 'inventory'), {includeMetadataChanges:true}, snapshot => {
         if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
@@ -143,7 +145,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setProducts(snap.data()?.items ?? []);
         setCatalogStatus('ready');
       }, () => setCatalogStatus('error')),
-      onSnapshot(storeDocument('categories'), snap => setCategories(snap.data()?.items ?? initialCategories)),
+      onSnapshot(storeDocument('categories'), { includeMetadataChanges: true }, snap => {
+        setCategories(snap.data()?.items ?? initialCategories);
+        if (!snap.metadata.fromCache) setCategoryStatus('ready');
+      }, () => setCategoryStatus('error')),
       onSnapshot(storeDocument('settings'), snap => setStoreConfig({ ...DEFAULT_CONFIG, ...snap.data() })),
     ];
     return () => subscriptions.forEach(stop => stop());
@@ -307,6 +312,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         catalogStatus,
         products,
         categories,
+        categoryStatus,
         cart,
         addToCart,
         removeFromCart,
