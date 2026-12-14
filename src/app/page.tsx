@@ -71,6 +71,22 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
   id: string; title: string; subtitle: string; items: Product[]; children?: React.ReactNode;
 }) {
   const latest = [...items].sort(seasonFirst).slice(0, 8);
+  const track = React.useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState(0);
+  const active = Math.min(position, latest.length - 1);
+
+  function updatePosition(row: HTMLDivElement) {
+    if (row.children.length < 2 || row.scrollWidth <= row.clientWidth) return setPosition(0);
+    const step = row.children[1].getBoundingClientRect().left - row.children[0].getBoundingClientRect().left;
+    if (step > 0) setPosition(Math.max(0, Math.round(row.scrollLeft / step)));
+  }
+
+  function moveTo(index: number) {
+    const row = track.current;
+    const card = row?.children[index];
+    if (!row || !card) return;
+    row.scrollBy({ left: card.getBoundingClientRect().left - row.getBoundingClientRect().left });
+  }
   return (
     <section id={id} aria-labelledby={id + '-title'} className="scroll-mt-36 max-w-7xl mx-auto px-4 lg:px-12">
       <div className="mb-6 border-b border-[#333537] pb-4">
@@ -80,7 +96,28 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
         </h2>
         <p className="mt-1 pl-[18px] text-xs sm:text-sm text-[#c6c9ac]">{subtitle}</p>
       </div>
-      {latest.length > 0 && <CatalogGrid items={latest} />}
+      {latest.length > 0 && (
+        <div ref={track} aria-label={title} role="group"
+          onScroll={event => updatePosition(event.currentTarget)}
+          className={`grid grid-flow-col ${latest.length === 1 ? 'auto-cols-[100%]' : 'auto-cols-[89%]'} gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start [&>*]:min-w-0 md:grid-flow-row md:grid-cols-3 md:gap-6 md:overflow-visible md:snap-none lg:grid-cols-4`}>
+          {latest.map(product => <ProductCard key={product.id} product={product} />)}
+        </div>
+      )}
+      {latest.length > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-1 md:hidden" role="group" aria-label={'Navegar em ' + title}>
+          <button type="button" aria-label="Camisa anterior" disabled={active === 0} onClick={() => moveTo(active - 1)}
+            className="grid size-11 place-items-center text-[#FFD900] disabled:opacity-30"><ChevronLeft size={19} /></button>
+          {latest.map((product, index) => (
+            <button key={product.id} type="button" aria-label={`Ver camisa ${index + 1} de ${latest.length}: ${product.name}`}
+              aria-current={index === active ? 'true' : undefined} onClick={() => moveTo(index)}
+              className="grid h-11 w-6 place-items-center">
+              <span className={index === active ? 'h-1.5 w-5 rounded-full bg-[#FFD900]' : 'size-1.5 rounded-full bg-neutral-500'} />
+            </button>
+          ))}
+          <button type="button" aria-label="Próxima camisa" disabled={active === latest.length - 1} onClick={() => moveTo(active + 1)}
+            className="grid size-11 place-items-center text-[#FFD900] disabled:opacity-30"><ChevronRight size={19} /></button>
+        </div>
+      )}
       {children}
     </section>
   );

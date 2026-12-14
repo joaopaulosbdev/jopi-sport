@@ -1,6 +1,7 @@
 'use client';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { championshipUrl } from '@/utils/championshipUrl';
+import { getAssetUrl } from '@/utils/basePath';
 import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useEffect, useState } from 'react';
@@ -240,7 +241,9 @@ export default function Header() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="xl:hidden p-2 text-white bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] transition-colors"
-            aria-label="Abrir Menu"
+            aria-label={mobileMenuOpen ? 'Fechar Menu' : 'Abrir Menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -271,7 +274,7 @@ export default function Header() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-[#121415] border-b border-[#333537] px-4 py-4 space-y-3">
+        <div id="mobile-navigation" className="xl:hidden max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain bg-[#121415] border-b border-[#333537] px-4 py-4 space-y-3">
           <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-wider">
             <Link
               href="/"
@@ -294,13 +297,14 @@ export default function Header() {
             >
               Clubes & Ligas
             </Link>
-            <Link
-              href="/selecoes"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 bg-[#1e2021] border border-[#333537] text-white hover:text-[#FFD900]"
+            <a
+              href={getAssetUrl('/selecoes/')}
+              onClick={() => { setSearchQuery(''); setMobileMenuOpen(false); }}
+              className="flex min-h-12 touch-manipulation items-center justify-between px-3 py-2 bg-[#1e2021] border border-[#333537] text-white active:text-[#FFD900]"
             >
               Seleções Nacionais
-            </Link>
+              <ChevronDown aria-hidden size={16} className="-rotate-90 text-[#FFD900]" />
+            </a>
             <Link
               href="/promocoes"
               onClick={() => setMobileMenuOpen(false)}
