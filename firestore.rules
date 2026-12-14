@@ -303,6 +303,16 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'cpf', 'defaultAddress','secondaryAddress']);
     }
 
+    match /preorderDrafts/catalog {
+      allow get: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items'])
+        && request.resource.data.items is map
+        && request.resource.data.items.diff(resource.data.items).addedKeys().size() == 0
+        && request.resource.data.items.diff(resource.data.items).changedKeys().size() == 0
+        && request.resource.data.items.diff(resource.data.items).removedKeys().size() == 1;
+    }
+
     match /jopiStore/{section} {
       allow get: if section in ['products', 'categories', 'settings'];
       allow create, update: if section in ['products', 'categories', 'settings'] && isAdmin();

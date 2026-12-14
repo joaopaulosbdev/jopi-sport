@@ -1,5 +1,4 @@
 'use client';
-import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -7,14 +6,14 @@ import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliver
 import ProductCard from '@/components/ProductCard';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
-import { ChevronRight, ArrowLeft, MessageCircle, Filter, X, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Filter, X, Trophy } from 'lucide-react';
 
 interface Props {
   slug: string;
 }
 
 export default function ChampionshipSlugPage({ slug }: Props) {
-  const { products, storeConfig, categories, categoryStatus } = useStore();
+  const { products, categories, categoryStatus } = useStore();
 
   const category = categories.find((c) => c.type === 'championship' && c.slug === slug);
   const categoryProducts = useMemo(() => {
@@ -53,8 +52,6 @@ export default function ChampionshipSlugPage({ slug }: Props) {
     setSelectedVersion('all');
     setReadyOnly(false);
   };
-
-  const handleWhatsAppCustom = () => openEncomenda(storeConfig.whatsappNumber, category?.name);
 
   if (!category && categoryStatus === 'loading') return <p role="status" className="p-8">Carregando categoria…</p>;
   if (!category && categoryStatus === 'error') return <p role="alert" className="p-8">Não foi possível carregar a categoria.</p>;
@@ -115,14 +112,6 @@ export default function ChampionshipSlugPage({ slug }: Props) {
               </p>
             </div>
           </div>
-
-          <button
-            onClick={handleWhatsAppCustom}
-            className="cursor-pointer self-start md:self-auto px-5 py-3.5 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(255, 217, 0,0.3)] transition-all"
-          >
-            <MessageCircle size={16} />
-            <span>Consultar Outro Time no Zap</span>
-          </button>
         </div>
 
         <div className="mb-3"><ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} /></div>
@@ -205,7 +194,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
               Nenhuma camisa encontrada com esses filtros
             </h3>
             <p className="text-xs text-[#c6c9ac] mb-6 font-mono">
-              Tente redefinir seus filtros ou peça o manto desejado diretamente no WhatsApp.
+              Limpe os filtros para ver todas as camisas desta categoria.
             </p>
             <button
               onClick={clearFilters}

@@ -1,7 +1,6 @@
 'use client';
 import { openEncomenda } from '@/lib/encomenda';
 
-import WhatsAppIcon from '@/components/WhatsAppIcon';
 import React from 'react';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
@@ -23,16 +22,6 @@ export default function Footer() {
 
   return (
     <footer className="bg-[#0c0e10] text-[#e2e2e4] border-t border-[#333537] mt-16">
-      {/* Floating WhatsApp Action Button */}
-      <button
-        onClick={handleWhatsAppContact}
-        className="cursor-pointer fixed bottom-6 right-6 z-50 bg-[#FFD900] hover:bg-white text-[#121415] hover:text-black px-4 py-3 shadow-[0_0_25px_rgba(255,217,0,0.4)] flex items-center gap-2.5 font-black text-xs uppercase tracking-wider transition-all transform hover:scale-105 active:scale-95 group border border-[#121415]"
-        aria-label="Encomendar pelo WhatsApp"
-      >
-        <WhatsAppIcon size={22} />
-        <span className="hidden sm:inline">Encomendar pelo WhatsApp</span>
-      </button>
-
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 lg:px-12 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">

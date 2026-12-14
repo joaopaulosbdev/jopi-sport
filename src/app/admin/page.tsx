@@ -1,6 +1,7 @@
 'use client';
 
 import { displaySizes } from '@/lib/shirtSizes';
+import { finishDraft, watchDrafts } from '@/lib/preorderDrafts';
 import leagueClubs from '@/data/league-clubs.json';
 import React, { useState } from 'react';
 import SeasonPicker from '@/components/SeasonPicker';
@@ -92,6 +93,15 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings' | 'sizes' | 'coupons'>('products');
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [drafts, setDrafts] = useState<Product[]>([]);
+  const [draftError, setDraftError] = useState(false);
+  const [editingDraft, setEditingDraft] = useState(false);
+  const [page, setPage] = useState(0);
+  React.useEffect(() => {
+    if (!isAdmin) return;
+    return watchDrafts(items => { setDrafts(items); setDraftError(false); }, () => setDraftError(true));
+  }, [isAdmin]);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -209,6 +219,7 @@ export default function AdminDashboardPage() {
   };
 
   const resetProductForm = () => {
+    setEditingDraft(false);
     setPhotoFormKey((key) => key + 1);
     setEditingProductId(null);
     setName('');
@@ -237,6 +248,7 @@ export default function AdminDashboardPage() {
   };
 
   const startEditProduct = (prod: Product) => {
+    setEditingDraft(pendingOnly);
     setEditingProductId(prod.id);
     const generated = [prod.team, uniformNames[prod.type], prod.season].join(' ');
     setName(prod.name === generated ? '' : prod.name);
@@ -313,7 +325,11 @@ export default function AdminDashboardPage() {
       customizationPrice: parseFloat(customizationPrice) || 20,
     };
 
-    if (editingProductId) {
+    if (editingProductId && editingDraft) {
+      if (!images.length) { alert('Adicione uma foto antes de publicar a camisa.'); return; }
+      await finishDraft(editingProductId, productPayload);
+      showNotification('Camisa publicada na loja!');
+    } else if (editingProductId) {
       await updateProduct(editingProductId, productPayload);
       showNotification('Camisa atualizada com sucesso!');
     } else {
@@ -409,14 +425,14 @@ export default function AdminDashboardPage() {
     downloadAnchor.remove();
   };
 
-  const filteredProducts = products.filter((p) => {
-    const q = filterSearch.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.team.toLowerCase().includes(q) ||
-      p.subcategory.toLowerCase().includes(q)
-    );
+  const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replaceAll('-', ' ');
+  const terms = normalize(filterSearch).trim().split(/\s+/);
+  const filteredProducts = (pendingOnly ? drafts : products).filter((p) => {
+    const text = normalize([p.name, p.team, p.season, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
+    return terms.every(term => text.includes(term));
   });
+  const pages = Math.ceil(filteredProducts.length / 24);
+  const currentPage = Math.min(page, Math.max(0, pages - 1));
 
   return (
     <div className="bg-[#F4F5F7] py-8 sm:py-12">
@@ -576,6 +592,14 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-black">
+              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setPendingOnly(false); setPage(0); setFilterSearch(''); }}
+                className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Na loja ({products.length})</button>
+              <button type="button" aria-pressed={pendingOnly} onClick={() => { setPendingOnly(true); setPage(0); setFilterSearch(''); }}
+                className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Pendentes de foto ({drafts.length})</button>
+              {pendingOnly && <p className="font-normal">Visível apenas para administradores. Adicione a foto e salve para publicar.</p>}
+              {draftError && <p role="alert">Não foi possível consultar as camisas pendentes. Recarregue a página.</p>}
+            </div>
             {/* Filter and Add */}
             <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1">
@@ -583,7 +607,7 @@ export default function AdminDashboardPage() {
                   type="text"
                   placeholder="Buscar camisa por nome, time ou liga..."
                   value={filterSearch}
-                  onChange={(e) => setFilterSearch(e.target.value)}
+                  onChange={(e) => { setFilterSearch(e.target.value); setPage(0); }}
                   className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-4 py-2 pl-10 text-xs text-black focus:outline-none focus:border-black font-medium"
                 />
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
@@ -601,6 +625,11 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
+            {pages > 1 && <div className="flex items-center justify-end gap-3 text-xs text-black">
+              <button disabled={!currentPage} onClick={() => setPage(currentPage - 1)} className="rounded border bg-white p-3 disabled:opacity-40">Anterior</button>
+              <span>Página {currentPage + 1} de {pages}</span>
+              <button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)} className="rounded border bg-white p-3 disabled:opacity-40">Próxima</button>
+            </div>}
             {/* Table */}
             <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
@@ -611,13 +640,13 @@ export default function AdminDashboardPage() {
                       <th className="p-3.5">Versão</th>
                       <th className="p-3.5">Disponibilidade</th>
                       <th className="p-3.5">Preço</th>
-                      <th className="p-3.5">Estoque</th>
-                      <th className="p-3.5">Destaque</th>
+                      {!pendingOnly && <th className="p-3.5">Estoque</th>}
+                      {!pendingOnly && <th className="p-3.5">Destaque</th>}
                       <th className="p-3.5 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {filteredProducts.map((prod) => (
+                    {filteredProducts.slice(currentPage * 24, currentPage * 24 + 24).map((prod) => (
                       <tr key={prod.id} className="hover:bg-neutral-50 transition">
                         <td className="p-3.5">
                           <div className="flex items-center gap-3">
@@ -625,11 +654,13 @@ export default function AdminDashboardPage() {
                               {prod.images && prod.images.length > 0 ? (
                                 <CatalogPhoto src={prod.images[0]} alt={prod.name} loading="lazy" className="w-full h-full object-cover" />
                               ) : (
-                                <span className="text-[10px] font-bold text-neutral-400 uppercase">Manto</span>
+                                <ImageIcon aria-label="Sem foto" size={20} className="text-neutral-400" />
                               )}
                             </div>
                             <div>
                               <div className="font-black text-black uppercase">{prod.name}</div>
+                              {pendingOnly && <button type="button" onClick={() => startEditProduct(prod)}
+                                className="mt-1 cursor-pointer whitespace-nowrap rounded bg-[#FFD900] px-3 py-2 font-bold text-black">Adicionar foto</button>}
                               <div className="text-[11px] text-neutral-500 font-medium">
                                 {prod.team} • {prod.season}
                               </div>
@@ -649,6 +680,7 @@ export default function AdminDashboardPage() {
 
                         <td className="p-3.5">
                           <button
+                            disabled={pendingOnly}
                             onClick={() => updateProduct(prod.id, { isReadyDelivery: !prod.isReadyDelivery }).catch(reportFailure)}
                             className={`text-[10px] font-black uppercase px-2 py-0.5 rounded transition ${
                               prod.isReadyDelivery
@@ -669,7 +701,7 @@ export default function AdminDashboardPage() {
                           )}
                         </td>
 
-                        <td className="p-3.5">
+                        {!pendingOnly && <><td className="p-3.5">
                           <StockQuantityControl
                             key={`${prod.id}:${stock[prod.id] ?? 0}`}
                             quantity={stock[prod.id] ?? 0}
@@ -688,17 +720,17 @@ export default function AdminDashboardPage() {
                           >
                             {prod.featured ? 'Destaque' : 'Normal'}
                           </button>
-                        </td>
+                        </td></>}
 
                         <td className="p-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            <Link
+                            {!pendingOnly && <Link
                               href={productUrl(prod.id)}
                               className="p-1.5 rounded text-neutral-500 hover:text-black hover:bg-neutral-100 transition"
                               title="Ver na loja"
                             >
                               <Eye size={15} />
-                            </Link>
+                            </Link>}
                             <button
                               onClick={() => startEditProduct(prod)}
                               className="p-1.5 rounded text-black hover:bg-neutral-100 transition"
@@ -709,7 +741,7 @@ export default function AdminDashboardPage() {
                             <button
                               onClick={async () => {
                                 if (confirm(`Deseja excluir "${prod.name}"?`)) {
-                                  await deleteProduct(prod.id).then(() => showNotification('Camisa excluída com sucesso!')).catch(reportFailure);
+                                  await (pendingOnly ? finishDraft(prod.id) : deleteProduct(prod.id)).then(() => showNotification('Camisa excluída com sucesso!')).catch(reportFailure);
                                 }
                               }}
                               className="p-1.5 rounded text-red-600 hover:bg-red-50 transition"
@@ -1047,7 +1079,7 @@ export default function AdminDashboardPage() {
                   disabled={uploadingPhoto}
                   className="px-6 py-2.5 rounded-lg bg-[#FFD900] hover:bg-[#E6C300] text-black text-xs font-black uppercase shadow"
                 >
-                  {editingProductId ? 'Salvar Alterações' : 'Cadastrar Camisa'}
+                  {editingDraft ? 'Salvar e publicar camisa' : editingProductId ? 'Salvar Alterações' : 'Cadastrar Camisa'}
                 </button>
               </div>
             </form>
