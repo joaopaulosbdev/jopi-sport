@@ -14,7 +14,7 @@ import { ArrowRight, Zap } from 'lucide-react';
 
 
 export default function HeroSection() {
-  const { storeConfig, products, stock } = useStore();
+  const { storeConfig, configReady, products, stock } = useStore();
   const destaques = useMemo(() => products.filter(product => product.featured)
     .sort((a, b) => (b.featuredAt || b.createdAt || '').localeCompare(a.featuredAt || a.createdAt || '')), [products]);
   const [index, setIndex] = useState(0);
@@ -51,7 +51,7 @@ export default function HeroSection() {
             <div className="lg:col-span-7 space-y-5 md:space-y-6 text-center lg:text-left">
               
 
-              <div className="space-y-2">
+              {configReady ? <div className="space-y-2">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white leading-none font-headline-lg">
                   {storeConfig.heroTitle.split('\n').map((line, index) => (
                     <span key={index} className={index ? 'block text-[#FFD900]' : 'block'}>{line}</span>
@@ -60,7 +60,13 @@ export default function HeroSection() {
                 <p className="text-sm sm:text-base text-[#c6c9ac] max-w-xl mx-auto lg:mx-0 font-body-md pt-2">
                   {storeConfig.heroDescription}
                 </p>
-              </div>
+              </div> : (
+                <div role="status" aria-label="Carregando destaque" className="space-y-2 motion-safe:animate-pulse">
+                  <div className="h-9 sm:h-12 lg:h-[60px] w-3/4 mx-auto lg:mx-0 bg-white/10" />
+                  <div className="h-9 sm:h-12 lg:h-[60px] w-5/6 mx-auto lg:mx-0 bg-white/10" />
+                  <div className="h-12 max-w-xl mx-auto lg:mx-0 bg-white/5" />
+                </div>
+              )}
 
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">

@@ -1,21 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { Category } from '@/types';
 import { championshipUrl, leagueLogo } from '@/utils/championshipUrl';
-import CatalogPhoto from './CatalogPhoto';
+import { catalogPhotoId, loadCatalogPhoto } from '@/lib/catalogPhotos';
 
 function LeagueLogo({ league }: { league: Category }) {
   const src = leagueLogo(league.slug, league.imageUrl);
+  const id = catalogPhotoId(src);
+  const [logo, setLogo] = useState<{id: string; url: string}>();
   const [failed, setFailed] = useState('');
+  // Todas as cópias da faixa compartilham a mesma leitura por imagem.
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    let timer: number | undefined;
+    async function load(key: string, attempt = 0) {
+      try {
+        const url = await loadCatalogPhoto(key);
+        if (active) setLogo({id: key, url});
+      } catch {
+        if (active && attempt < 2) timer = window.setTimeout(() => load(key, attempt + 1), 800 * (attempt + 1));
+      }
+    }
+    void load(id);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [id]);
+  const url = id ? (logo?.id === id ? logo.url : undefined) : src;
   const words = league.name.trim().split(/\s+/);
   const initials = words.length === 1 ? words[0].slice(0, 3) : words.map(word => word[0]).join('').slice(0, 3);
   return (
     <span className="flex h-12 items-center justify-center sm:h-16">
-      {src && failed !== src
-        ? <CatalogPhoto src={src} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(src)} />
+      {url && failed !== url
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={url} alt="" loading="eager" className="h-full w-full object-contain" onError={() => setFailed(url)} />
         : <span aria-hidden className="font-headline-md text-xl font-bold uppercase text-[#FFD900] sm:text-3xl">{initials}</span>}
     </span>
   );

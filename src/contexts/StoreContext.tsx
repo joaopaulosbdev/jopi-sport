@@ -47,6 +47,7 @@ interface StoreContextType {
   cartTotal: number;
   cartCount: number;
   storeConfig: SiteConfig;
+  configReady: boolean;
   updateStoreConfig: (newConfig: Partial<SiteConfig>) => Promise<void>;
   isAdmin: boolean;
   accessStatus: AccessStatus;
@@ -121,6 +122,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [categoryStatus, setCategoryStatus] = useState<StoreContextType['categoryStatus']>('loading');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeConfig, setStoreConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
+  const [configReady, setConfigReady] = useState(false);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>('checking');
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,7 +143,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const app = getFirebaseApp();
-    if (!app) { setCatalogStatus('error'); setCategoryStatus('error'); return; }
+    if (!app) { setCatalogStatus('error'); setCategoryStatus('error'); setConfigReady(true); return; }
     const subscriptions = [
       onSnapshot(collection(getFirestore(app), 'inventory'), {includeMetadataChanges:true}, snapshot => {
         if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
@@ -157,7 +159,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCategories(snap.data()?.items ?? initialCategories);
         if (!snap.metadata.fromCache) setCategoryStatus('ready');
       }, () => setCategoryStatus('error')),
-      onSnapshot(storeDocument('settings'), snap => setStoreConfig({ ...DEFAULT_CONFIG, ...snap.data() })),
+      onSnapshot(storeDocument('settings'), { includeMetadataChanges: true }, snap => {
+        if (snap.metadata.fromCache) return;
+        setStoreConfig({ ...DEFAULT_CONFIG, ...snap.data() });
+        setConfigReady(true);
+      }, () => setConfigReady(true)),
     ];
     return () => subscriptions.forEach(stop => stop());
   }, []);
@@ -334,6 +340,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cartTotal,
         cartCount,
         storeConfig,
+        configReady,
         updateStoreConfig,
         isAdmin: accessStatus === 'allowed',
         accessStatus,

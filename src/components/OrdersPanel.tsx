@@ -11,6 +11,7 @@ import { displayOrderNumber } from '@/lib/orderNumber';
 interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3 | 4; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
+  const jadlog = order.shipping?.name === 'Jadlog';
   const [lines,setLines] = useState<OrderLine[]>([]);
   const [error,setError] = useState('');
   const [tracking,setTracking] = useState(order.trackingCode ?? '');
@@ -68,8 +69,9 @@ function OrderDetails({order}: {order:Order}) {
       catch { setNotice('Não foi possível salvar o rastreamento.'); }
       finally { setSaving(false); }
     }}>
-      <label className="block">Código de rastreio dos Correios
-        <input className="block rounded border p-2" value={tracking} onChange={e=>{setTracking(e.target.value.trim().toUpperCase());setNotice('');}} pattern="[A-Z]{2}[0-9]{9}[A-Z]{2}" placeholder="AA123456789BR" maxLength={13}/>
+      <label className="block">{jadlog ? 'Código de remessa da Jadlog' : 'Código de rastreio dos Correios'}
+        <input className="block rounded border p-2" value={tracking} onChange={e=>{setTracking(e.target.value.trim().toUpperCase());setNotice('');}}
+          pattern={jadlog ? '[A-Z0-9\\-]{6,32}' : '[A-Z]{2}[0-9]{9}[A-Z]{2}'} placeholder={jadlog ? 'Número da remessa' : 'AA123456789BR'} maxLength={jadlog ? 32 : 13}/>
       </label>
       <button disabled={saving} className="rounded border px-3 py-2">Salvar rastreio</button>
       <p role="status">{notice}</p>

@@ -99,7 +99,9 @@ export default function CustomerOrders({ uid }: { uid: string }) {
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
           <DeliveryEstimate order={order} />
           {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>
-            <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href={'https://rastreamento.correios.com.br/app/index.php?objetos='+encodeURIComponent(order.trackingCode)}>Rastrear pedido</a></div>}
+            {order.shipping?.name === 'Jadlog' ?
+              <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href="https://www.jadlog.com.br/siteInstitucional/tracking.jad">Rastrear na Jadlog com o código acima</a> :
+              <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href={'https://rastreamento.correios.com.br/app/index.php?objetos='+encodeURIComponent(order.trackingCode)}>Rastrear pedido</a>}</div>}
           <PurchaseDetails order={order}/>
         </li>
       ))}

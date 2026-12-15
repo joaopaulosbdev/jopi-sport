@@ -32,24 +32,31 @@ def quote(cep, quantity, token, *, production=False):
         raise ValueError("Quantidade inválida.")
     if is_local(cep):
         return [{"name": "Entrega local em Maceió", "cents": 0, "days": None}]
-    if quantity >= 3:
-        return [{"name": "Frete grátis", "cents": 0, "days": None}]
     host = "api.superfrete.com" if production else "sandbox.superfrete.com"
+    services = {"1": "PAC", "2": "SEDEX", "3": "Jadlog"}
     rows = fetch_json(f"https://{host}/api/v0/calculator", {
         "from": {"postal_code": "57074500"}, "to": {"postal_code": cep},
-        "services": "1,2", "package": {"width": 30, "length": 30,
+        "services": ",".join(services), "package": {"width": 30, "length": 30,
                                        "height": quantity, "weight": quantity * 0.25}
     }, token)
-    options = []
+    options = {}
     for row in rows:
-        name = {"1": "PAC", "2": "SEDEX"}.get(str(row.get("id")))
+        name = services.get(str(row.get("id")))
         if not name or row.get("has_error") or row.get("error"):
             continue
         try:
             price = Decimal(str(row["price"]))
             days = int(row["delivery_time"])
-            if price.is_finite() and price > 0 and days >= 0:
-                options.append({"name": name, "cents": int(round(price * 100)), "days": days})
-        except (KeyError, ValueError, TypeError, InvalidOperation):
+            if not price.is_finite() or price <= 0 or days < 0:
+                continue
+            cents = int(round(price * 100))
+            if cents and (name not in options or (cents, days) < options[name]):
+                options[name] = (cents, days)
+        except (KeyError, ValueError, TypeError, InvalidOperation, OverflowError):
             continue
-    return sorted(options, key=lambda option: option["cents"])
+    # Compare os custos antes de zerar a tarifa do cliente. Desempate pelo prazo.
+    ranked = sorted(options, key=options.get)
+    if quantity >= 3:
+        ranked = ranked[:1]
+    return [{"name": name, "cents": 0 if quantity >= 3 else options[name][0],
+             "days": options[name][1]} for name in ranked]

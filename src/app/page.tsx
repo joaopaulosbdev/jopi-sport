@@ -73,7 +73,7 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
 }
 
 export default function Home() {
-  const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
+  const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus, categoryStatus } = useStore();
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
@@ -159,7 +159,8 @@ export default function Home() {
     <div className="space-y-8 md:space-y-12 pb-8 md:pb-12">
       <div className="space-y-6 md:space-y-10">
         <HeroSection />
-        {leagues.length > 0 && <LeagueStrip leagues={leagues} />}
+        {categoryStatus === 'loading' ? <div aria-hidden className="h-32 sm:h-40" /> :
+          leagues.length > 0 && <LeagueStrip leagues={leagues} />}
       </div>
 
       <ShirtShelf id="camisas" title="Camisas à pronta entrega"

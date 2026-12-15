@@ -206,7 +206,7 @@ export default function AccountPage() {
             <label htmlFor="perfil-cpf">CPF (opcional)</label>
             <input id="perfil-cpf" name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" aria-describedby="cpf-ajuda"
               defaultValue={formatCpf(profile?.cpf ?? '')} onChange={event => { event.currentTarget.value = formatCpf(event.currentTarget.value); }} className={inputStyle} />
-            <p id="cpf-ajuda" className="mt-2 text-sm text-neutral-300">Salve seu CPF para preencher os dados de envio quando seu pedido for entregue pelos Correios.</p>
+            <p id="cpf-ajuda" className="mt-2 text-sm text-neutral-300">Salve seu CPF para preencher os dados de envio pelos Correios ou pela Jadlog.</p>
           </div>
           <dl className="sm:col-span-2"><dt className="text-sm text-neutral-300">E-mail da conta Google</dt><dd className="mt-1 break-words">{user.email}</dd></dl>
           <div className="mt-2 flex justify-end border-t border-[#383a3c] pt-4 sm:col-span-2">

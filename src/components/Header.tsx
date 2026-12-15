@@ -32,7 +32,7 @@ const mobileLinks = [
 const mobileItem = 'flex w-full min-h-12 cursor-pointer touch-manipulation items-center justify-between gap-2 px-3 py-2 bg-[#1e2021] border border-[#333537] text-left text-xs min-[360px]:text-sm font-bold uppercase min-[390px]:tracking-wider tracking-normal text-white hover:text-[#FFD900] active:text-[#FFD900]';
 
 export default function Header() {
-  const { storeConfig, cartCount, cartTotal, searchQuery, setSearchQuery, categories } = useStore();
+  const { storeConfig, configReady, cartCount, cartTotal, searchQuery, setSearchQuery, categories } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [championshipsDropdown, setChampionshipsDropdown] = useState(false);
   const [nationalDropdown, setNationalDropdown] = useState(false);
@@ -63,7 +63,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 shrink-0 w-full z-50 bg-[#121415]/95 backdrop-blur-xl border-b border-[#333537]/60 shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
-      {storeConfig.bannerText && (
+      {!configReady ? <div aria-hidden className="h-[30px] bg-[#0c0e10]" /> : storeConfig.bannerText && (
         <div className="overflow-hidden bg-[#0c0e10] py-1.5 border-b border-[#333537]/40 text-[11px] font-bold uppercase tracking-wider text-[#FFD900]">
           <span className="sr-only motion-reduce:not-sr-only motion-reduce:block motion-reduce:px-3 motion-reduce:text-center">{storeConfig.bannerText}</span>
           <div aria-hidden="true" className="flex motion-reduce:hidden">
