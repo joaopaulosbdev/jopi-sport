@@ -221,8 +221,8 @@ export default function CartPage() {
       </div>
 
       <div aria-live="polite">
-      {mixed ? <div role="alert" className="border-l-4 border-[#FFD900] bg-[#1e2021] p-4 mb-5 text-sm">
-        <strong className="text-[#FFD900]">Separe sua compra em dois pedidos</strong><p className="mt-1">{MIXED_CART}</p>
+      {mixed ? <div role="alert" className="border-l-4 border-[#FF5050] bg-[#35191B] p-4 mb-5 text-sm text-[#FFE4E4]">
+        <strong className="text-[#FF8989]">Separe sua compra em dois pedidos</strong><p className="mt-1">{MIXED_CART}</p>
       </div> : preorder ? <div className="border-l-4 border-[#FF48BC] bg-[#1e2021] p-4 mb-5 text-sm">
         <strong className="text-[#FFD900]">Sob encomenda · Frete grátis</strong>
         <p className="mt-1">{PREORDER_TERM}</p><p className="mt-1">{PREORDER_TERMS}</p>
