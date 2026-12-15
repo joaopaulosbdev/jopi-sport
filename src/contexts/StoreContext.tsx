@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
 import { applyPreorderRules } from '@/lib/preorderPricing';
-import { readProduct, storeProduct } from '@/lib/catalogProduct';
+import { bulkUpdate, type BulkChanges, readProduct, storeProduct } from '@/lib/catalogProduct';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
 import { onIdTokenChanged } from 'firebase/auth';
@@ -54,6 +54,7 @@ interface StoreContextType {
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
   addProduct: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
+  updateProducts: (ids: Set<string>, changes: BulkChanges) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
   resetToDefaultProducts: () => Promise<void>;
   addCategory: (cat: Omit<Category, 'id'>) => Promise<void>;
@@ -336,6 +337,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSearchQuery,
         addProduct,
         updateProduct,
+        updateProducts: (ids, changes) => productChange(items => bulkUpdate(items, ids, changes)),
         deleteProduct,
         resetToDefaultProducts,
         addCategory,

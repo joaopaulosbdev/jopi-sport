@@ -1,6 +1,9 @@
 'use client';
-import GenderFilter from '@/components/GenderFilter';
-import { productTitle, type GenderFilterValue } from '@/lib/productTitle';
+import { AdminFilters, BulkEditor } from '@/components/AdminCatalogTools';
+import { adminCatalog, type Filters } from '@/lib/adminCatalog';
+import { seasonOptions } from '@/lib/catalogSeasons';
+import type { Sort } from '@/lib/shirtFilters';
+import { productTitle } from '@/lib/productTitle';
 
 import { displaySizes } from '@/lib/shirtSizes';
 import { finishDraft, watchDrafts } from '@/lib/preorderDrafts';
@@ -78,7 +81,8 @@ export default function AdminDashboardPage() {
     stock,
     setStockQuantity,
     addProduct, 
-    updateProduct, 
+    updateProduct,
+    updateProducts,
     deleteProduct, 
     resetToDefaultProducts, 
     categories,
@@ -94,7 +98,9 @@ export default function AdminDashboardPage() {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'new_product' | 'categories' | 'settings' | 'sizes' | 'coupons'>('products');
-  const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
+  const [filters, setFilters] = useState<Filters>({});
+  const [sort, setSort] = useState<Sort>('season');
+  const [selection, setSelection] = useState(new Set<string>());
   const [filterSearch, setFilterSearch] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [catalogView, setCatalogView] = useState<'live' | 'missing' | 'review'>('live');
@@ -436,18 +442,32 @@ export default function AdminDashboardPage() {
     downloadAnchor.remove();
   };
 
-  const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replaceAll('-', ' ');
-  const terms = normalize(filterSearch).trim().split(/\s+/);
   const withPhotos = drafts.filter(draft => draft.images.length > 0);
   const withoutPhotos = drafts.filter(draft => !draft.images.length);
   const listed = catalogView === 'live' ? products : catalogView === 'review' ? withPhotos : withoutPhotos;
-  const filteredProducts = listed.filter((p) => {
-    if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
-    const text = normalize([productTitle(p), p.team, p.season, p.version, p.subcategory, p.category === 'national' ? 'seleções' : ''].join(' '));
-    return terms.every(term => text.includes(term));
-  });
+  const { groups, result: filteredProducts } = adminCatalog(listed, categories, filters, filterSearch, sort);
+  function changeFilters(next: Filters) {
+    if (next.team !== filters.team && next.season?.length) {
+      const available = seasonOptions(next.team?.length ? listed.filter(p=>next.team?.includes(p.team)) : listed);
+      next = { ...next, season: next.season.filter(s=>s==='older' ? available.hasOlder : available.recent.includes(s)) };
+    }
+    setFilters(next); setPage(0); setSelection(new Set());
+  }
+  function resetFilters() {
+    changeFilters({}); setFilterSearch(''); setSort('season');
+  }
   const pages = Math.ceil(filteredProducts.length / 24);
   const currentPage = Math.min(page, Math.max(0, pages - 1));
+  const rows = filteredProducts.slice(currentPage * 24, currentPage * 24 + 24);
+  const selectedIds = new Set(filteredProducts.filter(p=>selection.has(p.id)).map(p=>p.id));
+  const allOnPage = rows.length > 0 && rows.every(p=>selectedIds.has(p.id));
+  function toggleRows(items: Product[], checked: boolean) {
+    const next = new Set(selectedIds);
+    for (const item of items) {
+      if (checked) next.add(item.id); else next.delete(item.id);
+    }
+    setSelection(next);
+  }
 
   return (
     <div className="bg-[#F4F5F7] page-spacing">
@@ -608,11 +628,11 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-black">
-              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setCatalogView('live'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
+              <button type="button" aria-pressed={!pendingOnly} onClick={() => { setCatalogView('live'); resetFilters(); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Na loja ({products.length})</button>
-              <button type="button" aria-pressed={catalogView === 'missing'} onClick={() => { setCatalogView('missing'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
+              <button type="button" aria-pressed={catalogView === 'missing'} onClick={() => { setCatalogView('missing'); resetFilters(); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Pendentes de foto ({withoutPhotos.length})</button>
-              <button type="button" aria-pressed={catalogView === 'review'} onClick={() => { setCatalogView('review'); setPage(0); setFilterSearch(''); setGenderFilter('all'); }}
+              <button type="button" aria-pressed={catalogView === 'review'} onClick={() => { setCatalogView('review'); resetFilters(); }}
                 className="rounded-lg border bg-white px-4 py-3 aria-pressed:bg-[#FFD900]">Revisar fotos ({withPhotos.length})</button>
               {pendingOnly && <p className="w-full font-normal">{catalogView === 'review'
                 ? 'Estas camisas ainda não estão na loja. Confira a foto, a temporada e a versão antes de publicar.'
@@ -626,13 +646,12 @@ export default function AdminDashboardPage() {
                   type="text"
                   placeholder="Buscar camisa por nome, time ou liga..."
                   value={filterSearch}
-                  onChange={(e) => { setFilterSearch(e.target.value); setPage(0); }}
+                  onChange={(e) => { setFilterSearch(e.target.value); changeFilters(filters); }}
                   className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-4 py-2 pl-10 text-xs text-black focus:outline-none focus:border-black font-medium"
                 />
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
               </div>
 
-              <GenderFilter admin value={genderFilter} onChange={value => { setGenderFilter(value); setPage(0); }} />
               <button
                 onClick={() => {
                   resetProductForm();
@@ -645,6 +664,30 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
+            <AdminFilters key={catalogView} groups={groups} filters={filters} change={changeFilters} reset={resetFilters}
+              sort={sort} reorder={value=>{setSort(value);setPage(0);}} />
+            <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-xs text-black">
+              <div className="flex flex-wrap items-center gap-3">
+                <strong aria-live="polite">{filteredProducts.length} {filteredProducts.length===1?'resultado':'resultados'}{!pendingOnly && ' · '+selectedIds.size+(selectedIds.size===1?' selecionada':' selecionadas')}</strong>
+                {!pendingOnly && rows.length>0 && <>
+                  <label className="flex min-h-10 cursor-pointer items-center gap-2">
+                    <input type="checkbox" className="size-4 accent-black" checked={allOnPage}
+                      ref={box=>{if(box) box.indeterminate=!allOnPage && rows.some(p=>selectedIds.has(p.id));}}
+                      onChange={e=>toggleRows(rows,e.target.checked)}/>Selecionar página ({rows.length})
+                  </label>
+                  <button type="button" className="min-h-10 cursor-pointer rounded-md bg-black px-3 font-bold text-white disabled:opacity-50"
+                    disabled={selectedIds.size===filteredProducts.length} onClick={()=>toggleRows(filteredProducts,true)}>
+                    Selecionar todos os resultados ({filteredProducts.length})
+                  </button>
+                </>}
+              </div>
+              {!pendingOnly && selectedIds.size>0 && <BulkEditor count={selectedIds.size}
+                clear={()=>setSelection(new Set())} save={async changes=>{
+                  await updateProducts(selectedIds,changes);
+                  setSelection(new Set());
+                  showNotification('Alterações salvas em '+selectedIds.size+(selectedIds.size===1?' camisa.':' camisas.'));
+                }}/>}
+            </div>
             {pages > 1 && <div className="flex items-center justify-end gap-3 text-xs text-black">
               <button disabled={!currentPage} onClick={() => setPage(currentPage - 1)} className="rounded border bg-white p-3 disabled:opacity-40">Anterior</button>
               <span>Página {currentPage + 1} de {pages}</span>
@@ -666,10 +709,13 @@ export default function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {filteredProducts.slice(currentPage * 24, currentPage * 24 + 24).map((prod) => (
-                      <tr key={prod.id} className="hover:bg-neutral-50 transition">
+                    {rows.map((prod) => (
+                      <tr key={prod.id} className={!pendingOnly && selectedIds.has(prod.id) ? "bg-amber-50" : "hover:bg-neutral-50 transition"}>
                         <td className="p-3.5">
                           <div className="flex items-center gap-3">
+                            {!pendingOnly && <input type="checkbox" aria-label={'Selecionar '+productTitle(prod)+' '+prod.version}
+                              checked={selectedIds.has(prod.id)} onChange={e=>toggleRows([prod],e.target.checked)}
+                              className="size-4 shrink-0 cursor-pointer accent-black" />}
                             <div className="w-12 h-12 rounded-lg bg-[#F8F9FA] overflow-hidden shrink-0 border border-neutral-200 flex items-center justify-center">
                               {prod.images && prod.images.length > 0 ? (
                                 <CatalogPhoto src={prod.images[0]} alt={productTitle(prod)} loading="lazy" className="w-full h-full object-cover" />
@@ -683,6 +729,11 @@ export default function AdminDashboardPage() {
                                 className="mt-1 cursor-pointer whitespace-nowrap rounded bg-[#FFD900] px-3 py-2 font-bold text-black">{prod.images.length ? 'Revisar camisa' : 'Adicionar foto'}</button>}
                               <div className="text-[11px] text-neutral-500 font-medium">
                                 {prod.team} • {prod.season}
+                                {!pendingOnly && <div className="mt-1 flex flex-wrap gap-x-2">
+                                  {!prod.inStock && <span className="font-bold text-red-700">Venda desativada</span>}
+                                  {prod.isNew && <span>Lançamento</span>}
+                                  {prod.hasCustomizationOption !== false && <span>Personalizável</span>}
+                                </div>}
                               </div>
                             </div>
                           </div>
