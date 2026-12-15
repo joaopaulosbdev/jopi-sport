@@ -32,7 +32,10 @@ service cloud.firestore {
     }
     function validDelivery(d) {
       return d.keys().hasOnly(['name','phone','city','address','cep','cpf'])
-        && ((request.resource.data.shipping.name == 'Entrega local em Maceió' && !('cpf' in d)) || d.get('cpf','').matches('[0-9]{11}'))
+        && (d.get('cpf','').matches('[0-9]{11}')
+          || (!('cpf' in d) && (request.resource.data.shipping.name == 'Entrega local em Maceió'
+            || (request.resource.data.shippingPolicy == 4
+              && validRate(request.resource.data, {'name':'Entrega local em Maceió','cents':0,'days':null})))))
         && shortText(d.name,2,120) && shortText(d.city,2,120)
         && shortText(d.address,5,240) && d.cep.matches('[0-9]{8}')
         && d.phone.matches('[0-9]{10,13}');
@@ -137,12 +140,12 @@ service cloud.firestore {
         && getAfter(orderItem(id,string(order.lineCount - 1))).data.unitsThroughLine == order.units
         && (order.shippingPolicy == 4
           ? order.shipping == {'name':'Sob encomenda','cents':0,'days':null,'importFeeCents':order.units < 3 ? 4990 : 0}
-          : order.shippingPolicy == 3 && validRate(order));
+          : order.shippingPolicy == 3 && validRate(order, order.shipping));
     }
-    function validRate(order) {
+    function validRate(order, option) {
       let key = order.delivery.cep + '-' + string(order.units);
       let rates = get(/databases/$(database)/documents/shippingRates/$(key)).data;
-      return request.time < rates.expires && order.shipping in rates.options;
+      return request.time < rates.expires && option in rates.options;
     }
     function validShippingLine(id, lineId, line) {
       let order = getAfter(orderPath(id)).data;
@@ -292,12 +295,15 @@ service cloud.firestore {
           && shortText(data.lastName, 1, 100)
           && (!('cpf' in data) || (data.cpf is string && data.cpf.matches('[0-9]{11}')))
           && data.phone.matches('[1-9][0-9][0-9]{8,9}')
-          && (!('defaultAddress' in data) || validAddress(data.defaultAddress))
-          && (!('secondaryAddress' in data) || ('defaultAddress' in data && validAddress(data.secondaryAddress)));
+          && (!('defaultAddress' in data) || validAddress(data.defaultAddress, 'defaultAddress'))
+          && (!('secondaryAddress' in data) || ('defaultAddress' in data && validAddress(data.secondaryAddress, 'secondaryAddress')));
       }
-      function validAddress(a) {
+      function validAddress(a, slot) {
         return a is map
-            && a.keys().hasOnly(['address', 'city', 'cep', 'street', 'number', 'neighborhood', 'complement'])
+            && a.keys().hasOnly(['address', 'city', 'cep', 'street', 'number', 'neighborhood', 'complement', 'recipientName', 'recipientCpf'])
+            && (('recipientName' in a && shortText(a.recipientName, 2, 120) && a.recipientName.matches('.*[^\\s].*'))
+              || (resource != null && resource.data.get(slot, null) == a))
+            && (!('recipientCpf' in a) || a.recipientCpf.matches('[0-9]{11}'))
             && shortText(a.address, 5, 240)
             && shortText(a.city, 2, 120)
             && (!('street' in a) || (shortText(a.street, 1, 120)

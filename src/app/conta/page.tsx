@@ -6,18 +6,19 @@ import { ArrowLeft, ContactRound, Package, MapPin, LogOut } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
+import { isFirebaseConfigured } from '@/lib/firebase';
 import { formatCpf, validCpf } from '@/lib/cpf';
-import AddressForm, { type Address } from '@/components/AddressForm';
+import AddressForm from '@/components/AddressForm';
+import { recipientFor, type Address, type CustomerProfile as Profile } from '@/lib/delivery';
 
 import CustomerOrders from '@/components/CustomerOrders';
 
-type Profile = { firstName: string; lastName: string; phone: string; cpf?: string; defaultAddress?: Address; secondaryAddress?: Address };
 
 const inputStyle = 'mt-2 w-full rounded border border-[#484b4d] bg-[#121415] px-3 py-3 text-white focus:border-[#FFD900] focus:outline-none';
 const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disabled:opacity-50';
 
 export default function AccountPage() {
-  const [available, setAvailable] = useState(true);
+  const available = isFirebaseConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,7 +33,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     const auth = getCustomerAuth();
-    if (!auth) { setAvailable(false); return; }
+    if (!auth) return;
     let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, account => {
       const current = ++generation;
@@ -129,7 +130,7 @@ export default function AccountPage() {
     try {
       await updateDoc(doc(getFirestore(auth.app), 'customers', user.uid), { [addressSlot]: address });
       setProfile({ ...profile, [addressSlot]: address });
-      setNotice('Endereço salvo.');
+      setNotice('Dados de entrega salvos.');
       setEditing(false);
     } catch { setError('Não foi possível salvar o endereço. Tente novamente.'); }
     finally { setBusy(false); }
@@ -139,7 +140,7 @@ export default function AccountPage() {
   const sections = [
     { id: 'profile', label: 'Meu cadastro', icon: ContactRound },
     { id: 'orders', label: 'Meus pedidos', icon: Package },
-    { id: 'address', label: 'Meus endereços', icon: MapPin },
+    { id: 'address', label: 'Dados para entrega', icon: MapPin },
   ] as const;
 
   async function leave() {
@@ -185,12 +186,13 @@ export default function AccountPage() {
         <div className="space-y-4">{(['defaultAddress','secondaryAddress'] as const).map(slot => {
           if (slot === 'secondaryAddress' && !profile.defaultAddress) return null;
           const address = profile[slot];
+          const recipient = !address && slot === 'secondaryAddress' ? { name: '', cpf: '' } : recipientFor(profile, address);
           return <section key={slot} className="space-y-2">
             <h2 className="font-bold">{slot === 'defaultAddress' ? 'Endereço padrão' : 'Endereço secundário'}</h2>
             {(editing && addressSlot === slot) || (!profile.defaultAddress && slot === 'defaultAddress') ?
-              <AddressForm initial={address} busy={busy} onSave={saveAddress} onCancel={profile.defaultAddress ? () => setEditing(false) : undefined}/> :
-              <>{address && <p>{address.address}<br/>{address.city} · CEP {address.cep}</p>}
-              <button type="button" disabled={busy} className={buttonStyle} onClick={()=>{setAddressSlot(slot);setEditing(true);setError('');}}>{address ? 'Editar endereço' : 'Adicionar endereço secundário'}</button></>}
+              <AddressForm initial={address} recipient={recipient} busy={busy} onSave={saveAddress} onCancel={profile.defaultAddress ? () => setEditing(false) : undefined}/> :
+              <>{address && <p><strong>{recipient.name}</strong>{recipient.cpf && <span className="text-sm text-neutral-300"> · CPF final {recipient.cpf.slice(-2)}</span>}<br/>{address.address}<br/>{address.city} · CEP {address.cep}</p>}
+              <button type="button" disabled={busy} className={buttonStyle} onClick={()=>{setAddressSlot(slot);setEditing(true);setError('');setNotice('');}}>{address ? 'Editar dados de entrega' : 'Adicionar endereço secundário'}</button></>}
           </section>;
         })}          <Link href="/carrinho/" className="block text-[#FFD900] underline">Ir para a sacola</Link>
         </div>

@@ -10,7 +10,9 @@ import { stockLimitMessage } from '@/lib/stockMessage';
 import React, { useState } from 'react';
 import { AvailabilityBadge } from '@/components/ProductBadges';
 import { MIXED_CART, PREORDER_TERM, PREORDER_TERMS, preorderShipping, FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
-import { getCustomerAuth } from '@/lib/customerAuth';
+import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
+import { isFirebaseConfigured } from '@/lib/firebase';
+import { recipientFor, type CustomerProfile } from '@/lib/delivery';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import Link from 'next/link';
@@ -25,6 +27,8 @@ import {
   Check,
   Zap
 } from 'lucide-react';
+
+const LOCAL_DELIVERY = 'Entrega local em Maceió';
 
 export default function CartPage() {
   const { cart: savedCart, products, stock, removeFromCart, updateQuantity, clearCart } = useStore();
@@ -42,24 +46,38 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stockWarning, setStockWarning] = useState<{ productId: string; message: string } | null>(null);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [defaultAddress, setSavedAddress] = useState<{ address: string; city: string; cep: string } | null>(null);
-  const [secondaryAddress,setSecondaryAddress] = useState<typeof defaultAddress>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(isFirebaseConfigured() ? null : false);
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const { defaultAddress, secondaryAddress } = profile ?? {};
   const [useSecondary,setUseSecondary] = useState(false);
   const savedAddress = useSecondary ? secondaryAddress : defaultAddress;
-  const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  function chooseAddress(customer: CustomerProfile, secondary: boolean) {
+    const recipient = recipientFor(customer, secondary ? customer.secondaryAddress : customer.defaultAddress);
+    setUseSecondary(secondary);
+    setCustomerName(recipient.name);
+    setCpf(formatCpf(recipient.cpf));
+    setError('');
+  }
+  const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>(isFirebaseConfigured() ? 'loading' : 'error');
   React.useEffect(() => {
     const auth = getCustomerAuth();
-    if (!auth) { setSignedIn(false); setAddressStatus('error'); return; }
+    if (!auth) return;
     let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, account => {
       const current = ++generation;
       setSignedIn(Boolean(account?.emailVerified));
-      setSavedAddress(null); setSecondaryAddress(null); setUseSecondary(false); setCpf('');
+      setProfile(null); setUseSecondary(false); setCpf(''); setPhone(''); setCustomerName('');
       setAddressStatus('loading');
       if (!account?.emailVerified) { setAddressStatus('ready'); return; }
       void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
-        if (current === generation) { setCpf(formatCpf(snapshot.data()?.cpf ?? '')); setSavedAddress(snapshot.data()?.defaultAddress ?? null); setSecondaryAddress(snapshot.data()?.secondaryAddress ?? null); setAddressStatus('ready'); }
+        if (current !== generation) return;
+        if (snapshot.exists()) {
+          const customer = snapshot.data() as CustomerProfile;
+          setProfile(customer);
+          setPhone(formatCustomerPhone(customer.phone));
+          chooseAddress(customer, false);
+        }
+        setAddressStatus('ready');
       }).catch(() => { if (current === generation) setAddressStatus('error'); });
     });
     return () => { generation++; unsubscribe(); };
@@ -83,10 +101,13 @@ export default function CartPage() {
   const [testCep, setTestCep] = useState<string | null>(null);
   const estimateByCep = shippingPreview || !savedAddress;
   const cep = estimateByCep ? testCep ?? '' : savedAddress.cep;
-  const quotes = useShippingOptions(hasPreorder ? '' : cep, amounts.quantity);
+  // O prefixo só evita consultas fora de AL. O servidor confirma o município pelo CEP.
+  const checkLocalPreorder = preorder && !estimateByCep && cep.startsWith('57');
+  const quotes = useShippingOptions(!hasPreorder || checkLocalPreorder ? cep : '', amounts.quantity);
+  const awaitingCity = checkLocalPreorder && !quotes.selected;
   const freight = preorder ? { ...quotes, selected: preorderShipping(amounts.quantity) } : quotes;
   const importFee = freight.selected?.importFeeCents ?? 0;
-  const localDelivery = freight.selected?.name === 'Entrega local em Maceió';
+  const localDelivery = quotes.selected?.name === LOCAL_DELIVERY;
   const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
   const freeShippingReached = amounts.freeShipping || freight.selected?.cents === 0;
   const progressPercent = freeShippingReached ? 100 : Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
@@ -122,7 +143,7 @@ export default function CartPage() {
 
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (mixed || shippingPreview || checkingCoupon || submitting.current) return;
+    if (mixed || awaitingCity || shippingPreview || checkingCoupon || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -136,7 +157,12 @@ export default function CartPage() {
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
       if (!freight.selected) throw new Error('Selecione uma opção de entrega.');
-      const current = preorder ? [preorderShipping(amounts.quantity)] : await fetchShippingOptions(delivery.cep, amounts.quantity);
+      const verified = !preorder || localDelivery ? await fetchShippingOptions(delivery.cep, amounts.quantity) : [];
+      if (preorder && localDelivery && !verified.some(option => option.name === LOCAL_DELIVERY)) {
+        quotes.retry();
+        throw new Error('A entrega local mudou. Confira o endereço antes de continuar.');
+      }
+      const current = preorder ? [preorderShipping(amounts.quantity)] : verified;
       const selected = current.find(option => option.name === freight.selected.name &&
         option.cents === freight.selected.cents && option.days === freight.selected.days);
       if (!selected) {
@@ -351,26 +377,17 @@ export default function CartPage() {
               Dados para entrega
             </h3>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-1">Seu Nome</label>
-                <input
-                  type="text"
-                  placeholder="Nome completo"
-                  form="delivery-order" aria-label="Nome completo" required minLength={2} maxLength={120} value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full bg-[#0c0e10] border border-[#333537] focus:border-[#FFD900] px-3 py-2 text-xs text-white focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white">{secondaryAddress && defaultAddress ? <label className="block font-bold">Endereço de entrega
-                <select className="block w-full rounded bg-black p-2 text-white" value={useSecondary ? 'secondary' : 'default'} disabled={busy} onChange={e=>setUseSecondary(e.target.value === 'secondary')}>
+            {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white">{profile && secondaryAddress && defaultAddress ? <label className="block font-bold">Endereço de entrega
+                <select className="block w-full rounded bg-black p-2 text-white" value={useSecondary ? 'secondary' : 'default'} disabled={busy} onChange={e=>chooseAddress(profile, e.target.value === 'secondary')}>
                   <option value="default">Padrão · {defaultAddress.address}</option><option value="secondary">Secundário · {secondaryAddress.address}</option>
                 </select></label> : <p className="font-bold">Endereço de entrega</p>}<p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              {savedAddress && freight.selected && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
-              <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
+              <label>Nome do destinatário<input form="delivery-order" required minLength={2} maxLength={120} autoComplete="shipping name" placeholder="Nome completo" value={customerName} onChange={e=>setCustomerName(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
+              <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel-national" placeholder="(82) 99999-0000" value={phone} onChange={e=>setPhone(formatCustomerPhone(e.target.value))} className="block w-full bg-black border border-neutral-600 p-2" /></label>
+              {awaitingCity && <p role="status" className="text-sm">{quotes.error
+                ? <>Não foi possível confirmar o município pelo CEP. <button type="button" onClick={quotes.retry} className="underline">Tentar novamente</button></>
+                : 'Confirmando o município da entrega…'}</p>}
+              {savedAddress && freight.selected && !awaitingCity && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
             </div>
             {!hasPreorder && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
               <legend className="font-bold">{estimateByCep ? 'Calcular frete pelo CEP' : 'Forma de entrega'}</legend>
@@ -494,7 +511,7 @@ export default function CartPage() {
               {mixed ? <p className="text-sm text-[#FFD900]">Mantenha apenas pronta entrega ou apenas encomendas para liberar o pagamento.</p> : <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>}
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={mixed || shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
+              <button disabled={mixed || awaitingCity || shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
             </form>
 
             {/* Security note */}
