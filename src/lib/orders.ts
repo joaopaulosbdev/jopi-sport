@@ -16,8 +16,23 @@ export function orderProgress(status: OrderStatus | 'Recebido', paymentState?: s
 }
 export type Payment = 'Pix' | 'Cartao';
 export interface OrderShipping { name: string; cents: number; days: number | null; importFeeCents?: number }
-export const PREORDER_TERM = 'Entrega em 40 a 60 dias corridos, podendo chegar antes de 40 dias.';
-export const PREORDER_TERMS = 'Frete grátis para todo o Brasil. Taxa de importação de R$ 49,90 por pedido de 1 ou 2 camisas. A partir de 3, você fica isento.';
+const minDays = 40;
+const maxDays = 60;
+export const PREORDER_TERM = `Entrega em ${minDays} a ${maxDays} dias corridos. Sua camisa pode chegar antes.`;
+export const PREORDER_FEE_INFO = 'Taxa de importação de R$ 49,90 por pedido de 1 ou 2 camisas. A partir de 3, você fica isento.';
+export const PREORDER_TERMS = 'Frete grátis para todo o Brasil. ' + PREORDER_FEE_INFO;
+
+export function preorderWindow(today = new Date()) {
+  const [day, month, year] = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Maceio', day: 'numeric', month: 'numeric', year: 'numeric',
+  }).format(today).split('/').map(Number);
+  const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function arrival(days: number) {
+    const date = new Date(Date.UTC(year, month - 1, day + days));
+    return `${date.getUTCDate()}/${months[date.getUTCMonth()]}`;
+  }
+  return `Chega entre ${arrival(minDays)} e ${arrival(maxDays)}`;
+}
 export const MIXED_CART = 'Camisas à pronta entrega e sob encomenda têm prazos diferentes. Para continuar, mantenha apenas uma modalidade na sacola e faça o outro pedido separadamente.';
 export function preorderShipping(quantity: number): OrderShipping {
   return { name: 'Sob encomenda', cents: 0, days: null, importFeeCents: quantity < 3 ? 4990 : 0 };

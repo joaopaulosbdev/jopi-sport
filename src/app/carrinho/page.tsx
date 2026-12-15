@@ -9,7 +9,7 @@ import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
 import { AvailabilityBadge } from '@/components/ProductBadges';
-import { MIXED_CART, PREORDER_TERM, PREORDER_TERMS, preorderShipping, FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { MIXED_CART, PREORDER_TERM, PREORDER_FEE_INFO, preorderWindow, preorderShipping, FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { recipientFor, type CustomerProfile } from '@/lib/delivery';
@@ -24,11 +24,41 @@ import {
   ShoppingBag, 
   ArrowLeft, 
   Truck, 
+  CalendarDays,
   Check,
   Zap
 } from 'lucide-react';
 
 const LOCAL_DELIVERY = 'Entrega local em Maceió';
+
+function PreorderDelivery() {
+  const [estimate, setEstimate] = useState(() => preorderWindow());
+  React.useEffect(() => {
+    const refresh = () => setEstimate(preorderWindow());
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  return (
+    <section aria-label="Entrega sob encomenda" className="space-y-3 border-t border-neutral-700 pt-4 text-sm">
+      <p className="flex items-center gap-2 font-bold text-white">
+        <Truck aria-hidden size={18} className="shrink-0 text-[#FF75CA]" />
+        Frete grátis para todo o Brasil
+      </p>
+      <div className="flex items-start gap-2">
+        <CalendarDays aria-hidden size={18} className="mt-0.5 shrink-0 text-[#FF75CA]" />
+        <div>
+          <h4 className="font-bold text-white">Previsão de entrega</h4>
+          <p className="mt-1 font-semibold text-[#FF9BD9]">{estimate}</p>
+          <p className="mt-1 text-xs text-neutral-300">Estimativa para pagamento confirmado hoje.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function CartPage() {
   const { cart: savedCart, products, stock, removeFromCart, updateQuantity, clearCart } = useStore();
@@ -249,9 +279,9 @@ export default function CartPage() {
       <div aria-live="polite">
       {mixed ? <div role="alert" className="border-l-4 border-[#FF5050] bg-[#35191B] p-4 mb-5 text-sm text-[#FFE4E4]">
         <strong className="text-[#FF8989]">Separe sua compra em dois pedidos</strong><p className="mt-1">{MIXED_CART}</p>
-      </div> : preorder ? <div className="border-l-4 border-[#FF48BC] bg-[#1e2021] p-4 mb-5 text-sm">
-        <strong className="text-[#FFD900]">Sob encomenda · Frete grátis</strong>
-        <p className="mt-1">{PREORDER_TERM}</p><p className="mt-1">{PREORDER_TERMS}</p>
+      </div> : preorder ? <div className="border-l-4 border-[#FF48BC] bg-[#321626] p-4 mb-5 text-sm text-[#FFE1F3]">
+        <strong className="text-[#FF91D5]">Sob encomenda</strong>
+        <p className="mt-1">{PREORDER_TERM}</p><p className="mt-1">{PREORDER_FEE_INFO}</p>
       </div> : (
       <div className="bg-[#1e2021] border border-[#333537] p-4 mb-5 md:mb-6">
         <div className="flex items-center justify-between text-xs font-mono font-bold uppercase mb-2">
@@ -389,6 +419,7 @@ export default function CartPage() {
                 : 'Confirmando o município da entrega…'}</p>}
               {savedAddress && freight.selected && !awaitingCity && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
             </div>
+            {preorder && <PreorderDelivery />}
             {!hasPreorder && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
               <legend className="font-bold">{estimateByCep ? 'Calcular frete pelo CEP' : 'Forma de entrega'}</legend>
               {estimateByCep && <label className="block">CEP de destino
