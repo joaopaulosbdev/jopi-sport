@@ -1,9 +1,7 @@
 'use client';
 import { seasonFirst } from '@/lib/catalogSeasons';
-import CatalogGrid from '@/components/CatalogGrid';
-import ShirtTypeFilter, { type ShirtTypeValue } from '@/components/ShirtTypeFilter';
-import GenderFilter from '@/components/GenderFilter';
-import { productTitle, type GenderFilterValue } from '@/lib/productTitle';
+import FilteredCatalog from '@/components/FilteredCatalog';
+import { productTitle } from '@/lib/productTitle';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
@@ -74,15 +72,11 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
 
 export default function Home() {
   const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
-  const [shirtType, setShirtType] = React.useState<ShirtTypeValue>('all');
-  const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
-        if (shirtType !== 'all' && p.type !== shirtType) return false;
-        if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
         if (searchFilter) return searchFilter.matches(p);
         const query = searchQuery.toLowerCase();
         return (
@@ -91,7 +85,7 @@ export default function Home() {
           p.subcategory.toLowerCase().includes(query) ||
           (p.description && p.description.toLowerCase().includes(query))
         );
-      }).sort(seasonFirst)
+      })
     : [];
 
   const customOrderUrl = pedidoPersonalizadoUrl(storeConfig.whatsappNumber);
@@ -113,10 +107,8 @@ export default function Home() {
               Encontramos {filteredProducts.length} modelo(s) disponível(is)
             </p>
           </div>
-          <ShirtTypeFilter value={shirtType} onChange={setShirtType} />
-          <GenderFilter value={genderFilter} onChange={setGenderFilter} />
           <button
-            onClick={() => { setShirtType('all'); setGenderFilter('all'); setSearchQuery(''); }}
+            onClick={() => { setSearchQuery(''); }}
             className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#121415] bg-[#FFD900] hover:bg-white px-4 py-2 transition-all shadow"
           >
             <FilterX size={15} /> Limpar busca
@@ -125,7 +117,7 @@ export default function Home() {
 
         {catalogStatus === 'loading' ? <p role="status">Carregando catálogo…</p> : catalogStatus === 'error' ?
           <p role="alert">Não foi possível carregar o catálogo.</p> : filteredProducts.length > 0 ? (
-          <CatalogGrid key={JSON.stringify([searchQuery, genderFilter, shirtType])} items={filteredProducts} />
+          <FilteredCatalog key={searchQuery} items={filteredProducts} />
         ) : (
           <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
             <div className="w-12 h-12 bg-[#0c0e10] border border-[#333537] flex items-center justify-center mx-auto mb-3 text-[#FFD900]">
@@ -139,7 +131,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center">
               <button
-                onClick={() => { setShirtType('all'); setGenderFilter('all'); setSearchQuery(''); }}
+                onClick={() => { setSearchQuery(''); }}
                 className="px-4 py-2.5 bg-[#121415] border border-[#333537] text-white hover:text-[#FFD900] text-xs font-bold uppercase tracking-wider"
               >
                 Ver todos os mantos

@@ -270,3 +270,23 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .featured-slide { animation: featured-slide-in 450ms ease-out; }
 }
+
+.catalog-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(86vw, 23rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: #121415;
+  color: white;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+html:has(.catalog-drawer[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-drawer[open] { animation: show-catalog-filters 200ms ease-out; }
+}
+@keyframes show-catalog-filters { from { transform: translateX(-100%); } }
