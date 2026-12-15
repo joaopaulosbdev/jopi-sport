@@ -90,6 +90,7 @@ export default function CartPage() {
   }
   const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>(isFirebaseConfigured() ? 'loading' : 'error');
   const [step, setStep] = useState(0);
+  const historyDepth = React.useRef(0);
   function rememberDelivery() {
     sessionStorage.setItem('jopi_resume_delivery', '1');
   }
@@ -100,6 +101,8 @@ export default function CartPage() {
     const unsubscribe = onAuthStateChanged(auth, account => {
       if (sessionStorage.getItem('jopi_resume_delivery')) {
         sessionStorage.removeItem('jopi_resume_delivery');
+        window.history.pushState({ jopiCheckout: 1 }, '', window.location.href);
+        historyDepth.current = 1;
         setStep(1);
       }
       const current = ++generation;
@@ -121,14 +124,34 @@ export default function CartPage() {
     return () => { generation++; unsubscribe(); };
   }, []);
   const progress = React.useRef<HTMLElement>(null);
+  const [receipt, setReceipt] = useState('');
+  const submitting = React.useRef(false);
+  React.useEffect(() => {
+    if (receipt) return;
+    const cartPath = window.location.pathname;
+    const restore = (event: PopStateEvent) => {
+      if (window.location.pathname !== cartPath) return;
+      const depth = event.state?.jopiCheckout;
+      historyDepth.current = depth === 1 || depth === 2 ? depth : 0;
+      // Avançar pelo navegador também deve passar pela validação da entrega.
+      setStep(historyDepth.current ? 1 : 0);
+      window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [receipt]);
   function navigateStep(next: number) {
+    if (next > historyDepth.current) {
+      window.history.pushState({ jopiCheckout: next }, '', window.location.href);
+      historyDepth.current = next;
+    } else if (next < historyDepth.current) {
+      window.history.go(next - historyDepth.current);
+    }
     setError('');
     setStep(next);
     progress.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
-  const [receipt, setReceipt] = useState('');
-  const submitting = React.useRef(false);
   const cart = savedCart.map(item => {
     const product = products.find(product => product.id === item.product.id);
     const current = { ...item, product: product ?? { ...item.product, images: [] } };
@@ -187,6 +210,27 @@ export default function CartPage() {
     } finally { setCheckingCoupon(false); }
   };
 
+  async function openPayment(id: string) {
+    try {
+      window.location.assign(await paymentLink(id));
+    } catch {
+      setError('Não foi possível abrir a InfinitePay. Seu pedido já está salvo. Tente novamente ou consulte Meus pedidos.');
+    }
+  }
+
+  async function retryPayment() {
+    if (!receipt || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await openPayment(receipt);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
     if (mixed || exceedsStock || checkingCoupon || submitting.current) return;
@@ -226,7 +270,7 @@ export default function CartPage() {
       localStorage.removeItem('jopi_cart');
       setReceipt(result.id);
       localStorage.removeItem(result.pendingKey);
-      window.location.assign(await paymentLink(result.id));
+      await openPayment(result.id);
     } catch (err) {
       setError(err instanceof Error && !('code' in err) ? err.message : 'O pedido não foi confirmado. Confira a conexão, os preços e a disponibilidade e tente novamente.');
     } finally { submitting.current = false; setBusy(false); }
@@ -234,10 +278,14 @@ export default function CartPage() {
 
   if (receipt) return <section className="max-w-xl mx-auto page-spacing px-4 space-y-4">
     <h1 className="text-[22px] sm:text-3xl font-black">Pedido recebido</h1>
-    <p>Guarde o número para consultar sua entrega com a loja.</p>
     <p className="font-mono text-[#FFD900] break-words">{displayOrderNumber(receipt)}</p>
-    <p>Acompanhe o pagamento em Minha conta → Pedidos.</p>
-    <Link className="underline" href="/conta/?pedidos=1">Ver pedido e continuar pagamento</Link>
+    {error ? <>
+      <p role="alert" className="text-red-300">{error}</p>
+      <button type="button" className="w-full bg-[#FFD900] text-black py-3 font-bold" disabled={busy} onClick={retryPayment}>
+        Tentar abrir pagamento novamente
+      </button>
+    </> : <p role="status">Abrindo o pagamento na InfinitePay…</p>}
+    <Link className="block py-3 underline" href="/conta/?pedidos=1">Ver pedido e continuar pagamento</Link>
   </section>;
 
   if (cart.length === 0) {
