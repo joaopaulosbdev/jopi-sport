@@ -190,18 +190,27 @@ def confirm(order_id, data):
     result = request(API+"/payment_check",{"X-Api-Key":KEY},lookup)
     if result.get("success") is not True or result.get("paid") is not True or result.get("amount") != row[0] or result.get("paid_amount",0) < row[0] or result.get("capture_method") != row[1]:
         raise ValueError("Pagamento sem confirmação.")
-    url = BASE+"/orders/"+order_id+"?currentDocument.exists=true&updateMask.fieldPaths=paymentState"
     headers = {"Authorization":"Bearer "+bearer()}
     paid = {"stringValue":"Pago"}
-    try:
-        request(url+"&updateMask.fieldPaths=status", headers,
-                {"fields":{"paymentState":paid,"status":paid}}, "PATCH")
-    except HTTPError as error:
-        if error.code != 403:
-            raise
-        # As regras preservam um andamento posterior, inclusive em avisos repetidos.
-        request(url, headers, {"fields":{"paymentState":paid}}, "PATCH")
-    return {"success":True}
+    name = BASE.split("/v1/", 1)[1]+"/orders/"+order_id
+    # O primeiro commit grava a confirmação e o horário do Firestore juntos.
+    # Para pedidos já encaminhados, preserve o andamento. Repetições só podem
+    # reafirmar um pagamento existente, sem regravar a data.
+    for set_status, timestamp in [(True, True), (False, True), (False, False)]:
+        fields = {"paymentState": paid}
+        if set_status:
+            fields["status"] = paid
+        write = {"update": {"name": name, "fields": fields},
+                 "updateMask": {"fieldPaths": list(fields)},
+                 "currentDocument": {"exists": True}}
+        if timestamp:
+            write["updateTransforms"] = [{"fieldPath": "paidAt", "setToServerValue": "REQUEST_TIME"}]
+        try:
+            request(BASE+":commit", headers, {"writes": [write]})
+            return {"success": True}
+        except HTTPError as error:
+            if error.code != 403 or not timestamp:
+                raise
 
 
 class Handler(BaseHTTPRequestHandler):

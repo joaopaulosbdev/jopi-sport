@@ -237,9 +237,6 @@ service cloud.firestore {
         && request.resource.data.status == 'Cancelado' && request.resource.data.paymentState == 'Prazo encerrado'
         && (!('campaign' in resource.data) || releasedCoupon(resource.data,id))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paymentState']);
-      allow update: if paymentWorker() && resource.data.paymentState == 'Prazo encerrado'
-        && request.resource.data.paymentState == 'Pago'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
       allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','campaign','discountPolicy','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
@@ -252,14 +249,16 @@ service cloud.firestore {
         && validDelivery(request.resource.data.delivery)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
-      allow update: if request.auth != null && request.auth.uid == 'infinitepay-oracle-v1'
-        && request.auth.token.firebase.sign_in_provider == 'custom'
-        && resource.data.paymentState in ['Aguardando pagamento','Pago']
-        && request.resource.data.paymentState == 'Pago'
-        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState'])
-          || (resource.data.status in ['Processando','Recebido']
-            && request.resource.data.status == 'Pago'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState','status'])));
+      allow update: if paymentWorker() && request.resource.data.paymentState == 'Pago'
+        && ((resource.data.paymentState == 'Pago'
+              && request.resource.data.diff(resource.data).affectedKeys().size() == 0)
+          || (resource.data.paymentState in ['Aguardando pagamento','Prazo encerrado']
+              && !('paidAt' in resource.data) && request.resource.data.paidAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentState','paidAt','status'])
+              && (request.resource.data.status == resource.data.status
+                || (resource.data.paymentState == 'Aguardando pagamento'
+                  && resource.data.status in ['Processando','Recebido']
+                  && request.resource.data.status == 'Pago'))));
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','archived','trackingCode'])
         && request.resource.data.status in ['Processando','Recebido','Pago','Em separação','Enviado','Entregue','Cancelado']
         && (request.resource.data.status != 'Pago' || resource.data.get('paymentState','') == 'Pago')

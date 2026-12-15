@@ -89,11 +89,19 @@ export default function CartPage() {
     setError('');
   }
   const [addressStatus, setAddressStatus] = useState<'loading' | 'ready' | 'error'>(isFirebaseConfigured() ? 'loading' : 'error');
+  const [step, setStep] = useState(0);
+  function rememberDelivery() {
+    sessionStorage.setItem('jopi_resume_delivery', '1');
+  }
   React.useEffect(() => {
     const auth = getCustomerAuth();
     if (!auth) return;
     let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, account => {
+      if (sessionStorage.getItem('jopi_resume_delivery')) {
+        sessionStorage.removeItem('jopi_resume_delivery');
+        setStep(1);
+      }
       const current = ++generation;
       setSignedIn(Boolean(account?.emailVerified));
       setProfile(null); setUseSecondary(false); setCpf(''); setPhone(''); setCustomerName('');
@@ -112,6 +120,13 @@ export default function CartPage() {
     });
     return () => { generation++; unsubscribe(); };
   }, []);
+  const progress = React.useRef<HTMLElement>(null);
+  function navigateStep(next: number) {
+    setError('');
+    setStep(next);
+    progress.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
   const [receipt, setReceipt] = useState('');
   const submitting = React.useRef(false);
   const cart = savedCart.map(item => {
@@ -125,6 +140,7 @@ export default function CartPage() {
   const preorder = hasPreorder && !mixed;
   const exceedsStock = cart.some(item => item.product.isReadyDelivery && cart.filter(line => line.product.id === item.product.id)
     .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
+  const currentStep = mixed || exceedsStock ? 0 : step;
   const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, preorder ? 4 : 3, couponApplied);
   const cartTotal = amounts.subtotal / 100;
 
@@ -173,7 +189,9 @@ export default function CartPage() {
 
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (mixed || awaitingCity || shippingPreview || checkingCoupon || submitting.current) return;
+    if (mixed || exceedsStock || checkingCoupon || submitting.current) return;
+    if (currentStep === 0) return navigateStep(1);
+    if (awaitingCity || shippingPreview) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -187,8 +205,10 @@ export default function CartPage() {
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
       if (!freight.selected) throw new Error('Selecione uma opção de entrega.');
+      if (currentStep === 1) return navigateStep(2);
       const verified = !preorder || localDelivery ? await fetchShippingOptions(delivery.cep, amounts.quantity) : [];
       if (preorder && localDelivery && !verified.some(option => option.name === LOCAL_DELIVERY)) {
+        navigateStep(1);
         quotes.retry();
         throw new Error('A entrega local mudou. Confira o endereço antes de continuar.');
       }
@@ -196,6 +216,7 @@ export default function CartPage() {
       const selected = current.find(option => option.name === freight.selected.name &&
         option.cents === freight.selected.cents && option.days === freight.selected.days);
       if (!selected) {
+        navigateStep(1);
         freight.retry();
         throw new Error('A cotação mudou. Confira a entrega e o novo total antes de confirmar.');
       }
@@ -248,35 +269,36 @@ export default function CartPage() {
     <fieldset disabled={busy} className="min-w-0">
     <div className="max-w-7xl mx-auto px-4 lg:px-12 page-spacing">
       
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 section-heading border-b border-[#333537]">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 bg-[#1e2021] border border-[#333537] text-[#c6c9ac] hover:text-[#FFD900] transition-colors"
-          >
-            <ArrowLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
-              MINHA SACOLA ({amounts.quantity})
-            </h1>
-            <p className="text-xs text-[#c6c9ac] font-mono">
-              Revise seus itens e finalize com atendimento direto
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-2">
+          {currentStep === 0 ? (
+            <Link href="/" aria-label="Voltar para a loja" className="p-2 hover:text-[#FFD900]"><ArrowLeft size={18} /></Link>
+          ) : (
+            <button type="button" aria-label="Voltar à etapa anterior" className="p-2 hover:text-[#FFD900]" onClick={() => navigateStep(currentStep - 1)}><ArrowLeft size={18} /></button>
+          )}
+          <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight text-white font-headline-md">
+            Minha sacola ({amounts.quantity})
+          </h1>
         </div>
-
-        <button
-          onClick={clearCart}
-          className="text-xs font-mono uppercase text-[#ffb4ab] hover:underline flex items-center gap-1"
-        >
-          <Trash2 size={13} />
-          <span>Esvaziar Sacola</span>
-        </button>
+        {currentStep === 0 && <button type="button" onClick={clearCart} className="text-xs text-[#ffb4ab] hover:underline flex items-center gap-1 py-2">
+          <Trash2 size={13} /> Esvaziar<span className="hidden sm:inline">sacola</span>
+        </button>}
       </div>
+      <nav ref={progress} tabIndex={-1} aria-label="Etapas da compra" className="grid grid-cols-3 mb-5 bg-[#1e2021] outline-none">
+        {['Revisão', 'Entrega', 'Pagamento'].map((label, index) => (
+          <button key={label} type="button" disabled={index >= currentStep}
+            aria-current={index === currentStep ? 'step' : undefined}
+            onClick={() => navigateStep(index)}
+            className={`flex min-h-12 items-center justify-center gap-1 sm:gap-2 border-b-2 text-xs sm:text-sm font-bold ${index === currentStep ? 'border-[#FFD900] text-[#FFD900]' : index < currentStep ? 'border-[#FFD900]/40 text-white hover:bg-white/5' : 'border-transparent text-neutral-400'}`}>
+            <span className="grid size-5 sm:size-6 place-items-center rounded-full border text-[11px]">
+              {index < currentStep ? <Check size={13} aria-label="Concluída" /> : index + 1}
+            </span>
+            {label}
+          </button>
+        ))}
+      </nav>
 
-      <div aria-live="polite">
+      {currentStep === 0 && <div aria-live="polite">
       {mixed ? <div role="alert" className="border-l-4 border-[#FF5050] bg-[#35191B] p-4 mb-5 text-sm text-[#FFE4E4]">
         <strong className="text-[#FF8989]">Separe sua compra em dois pedidos</strong><p className="mt-1">{MIXED_CART}</p>
       </div> : preorder ? <div className="border-l-4 border-[#FF48BC] bg-[#321626] p-4 mb-5 text-sm text-[#FFE1F3]">
@@ -303,12 +325,12 @@ export default function CartPage() {
         </div>
       </div>
 
-      )}</div>
+      )}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8">
         
         {/* Left: Cart Items List */}
         <div className="lg:col-span-7 space-y-4">
-          {cart.map((item) => (
+          {currentStep === 0 && cart.map((item) => (
             <div
               key={item.id}
               className="bg-[#1e2021] border border-[#333537] p-4 sm:p-5 flex gap-4 sm:gap-6 shadow-md"
@@ -400,8 +422,7 @@ export default function CartPage() {
             </div>
           ))}
 
-          {/* Delivery & Checkout Form */}
-          <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-4 mt-6">
+          {currentStep === 1 && <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-4">
             <h3 className="font-headline-sm text-lg uppercase text-white font-bold flex items-center gap-2">
               <span className="w-2 h-4 bg-[#FFD900]" />
               Dados para entrega
@@ -410,15 +431,15 @@ export default function CartPage() {
             {addressStatus === 'loading' ? <p>Carregando endereço…</p> : addressStatus === 'error' ? <p role="alert">Não foi possível carregar seu endereço. Atualize a página e tente novamente.</p> : savedAddress && signedIn ? <div className="text-sm text-white">{profile && secondaryAddress && defaultAddress ? <label className="block font-bold">Endereço de entrega
                 <select className="block w-full rounded bg-black p-2 text-white" value={useSecondary ? 'secondary' : 'default'} disabled={busy} onChange={e=>chooseAddress(profile, e.target.value === 'secondary')}>
                   <option value="default">Padrão · {defaultAddress.address}</option><option value="secondary">Secundário · {secondaryAddress.address}</option>
-                </select></label> : <p className="font-bold">Endereço de entrega</p>}<p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
-            <div className="grid gap-3 sm:grid-cols-2">
+                </select></label> : <p className="font-bold">Endereço de entrega</p>}<p>{savedAddress.address}<br />{savedAddress.city} — CEP {savedAddress.cep}</p><Link onClick={rememberDelivery} href="/conta/?endereco=1" className="text-[#FFD900] underline">Alterar endereço</Link></div> : <p className="text-sm text-white">Para concluir a compra, entre na conta e cadastre seu endereço. <Link onClick={rememberDelivery} href="/conta/?endereco=1" className="text-[#FFD900] underline">Cadastrar endereço</Link></p>}
+            {signedIn && savedAddress && <div className="grid gap-3 sm:grid-cols-2">
               <label>Nome do destinatário<input form="delivery-order" required minLength={2} maxLength={120} autoComplete="shipping name" placeholder="Nome completo" value={customerName} onChange={e=>setCustomerName(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel-national" placeholder="(82) 99999-0000" value={phone} onChange={e=>setPhone(formatCustomerPhone(e.target.value))} className="block w-full bg-black border border-neutral-600 p-2" /></label>
               {awaitingCity && <p role="status" className="text-sm">{quotes.error
                 ? <>Não foi possível confirmar o município pelo CEP. <button type="button" onClick={quotes.retry} className="underline">Tentar novamente</button></>
                 : 'Confirmando o município da entrega…'}</p>}
               {savedAddress && freight.selected && !awaitingCity && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
-            </div>
+            </div>}
             {preorder && <PreorderDelivery />}
             {!hasPreorder && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
               <legend className="font-bold">{estimateByCep ? 'Calcular frete pelo CEP' : 'Forma de entrega'}</legend>
@@ -438,12 +459,23 @@ export default function CartPage() {
                 {option.days !== null && ` · ${option.days} ${option.days === 1 ? 'dia útil' : 'dias úteis'}`}
               </label>)}
             </fieldset>}
-            {/* Payment Method Selector */}
-            <div className="pt-2">
-              <label className="block text-[11px] font-mono uppercase text-[#c6c9ac] mb-2">Forma de Pagamento</label>
+          </div>}
+
+          {currentStep === 2 && <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-4">
+            <div className="text-sm break-words">
+              <div className="flex justify-between items-center gap-2">
+                <strong>{preorder ? 'Sob encomenda' : freight.selected?.name}</strong>
+                <button type="button" onClick={() => navigateStep(1)} className="text-[#FFD900] underline py-2">Editar entrega</button>
+              </div>
+              <p>{customerName} · {phone}</p>
+              <p className="text-neutral-300">{savedAddress?.address} · {savedAddress?.city} · {savedAddress?.cep}</p>
+            </div>
+            <div className="border-t border-[#333537] pt-4">
+              <h2 className="font-headline-sm text-lg uppercase font-bold mb-3">Forma de pagamento</h2>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === 'Pix'}
                   onClick={() => setPaymentMethod('Pix')}
                   className={`p-3 text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-2 ${
                     paymentMethod === 'Pix'
@@ -455,6 +487,7 @@ export default function CartPage() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === 'Cartao'}
                   onClick={() => setPaymentMethod('Cartao')}
                   className={`p-3 text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-2 ${
                     paymentMethod === 'Cartao'
@@ -467,18 +500,19 @@ export default function CartPage() {
               </div>
             </div>
 
-          </div>
+          </div>}
         </div>
 
         {/* Right: Order Summary */}
-        <div className="lg:col-span-5">
-          <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 space-y-6 sticky top-28 shadow-2xl">
+        <div className="contents lg:block lg:col-span-5">
+          <div className="contents lg:block lg:bg-[#1e2021] lg:border lg:border-[#333537] lg:p-6 lg:sticky lg:top-28 lg:shadow-2xl">
+            <div className="space-y-4 max-lg:bg-[#1e2021] max-lg:p-4 max-lg:border max-lg:border-[#333537]">
             <h3 className="font-headline-sm text-xl uppercase text-white font-bold pb-3 border-b border-[#333537]">
               Resumo do Pedido
             </h3>
 
             {/* Coupon field */}
-            <form onSubmit={handleApplyCoupon} className="flex gap-2">
+            {currentStep !== 1 && <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <input
                 type="text"
                 placeholder="Código do cupom" aria-label="Código do cupom" maxLength={32} disabled={checkingCoupon || !!couponApplied}
@@ -492,8 +526,8 @@ export default function CartPage() {
               >
                 {checkingCoupon ? 'Validando…' : couponApplied ? 'Remover' : 'Aplicar'}
               </button>
-            </form>
-            {couponError && <p role="alert" className="text-sm text-red-300">{couponError}</p>}
+            </form>}
+            {currentStep !== 1 && couponError && <p role="alert" className="text-sm text-red-300">{couponError}</p>}
             {couponApplied > 0 && (
               <div className="text-[11px] font-mono text-[#FFD900] flex items-center gap-1">
                 <Check size={13} />
@@ -537,18 +571,26 @@ export default function CartPage() {
               </div>}
             </div>
 
-            <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
-              {signedIn === false && <p className="text-sm"><Link className="text-[#FFD900] underline" href="/conta/">Entre com Google</Link> para acompanhar este pedido na sua conta.</p>}
-              {mixed ? <p className="text-sm text-[#FFD900]">Mantenha apenas pronta entrega ou apenas encomendas para liberar o pagamento.</p> : <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>}
+            </div>
+            <form id="delivery-order" onSubmit={submitOrder} className="space-y-3 lg:mt-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:self-end max-lg:bg-[#121415] max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              {currentStep === 2 && <p className="text-sm text-neutral-300">Ao confirmar, você será direcionado à InfinitePay para pagar.</p>}
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={mixed || awaitingCity || shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
+              {currentStep === 1 && addressStatus === 'ready' && (!signedIn || !savedAddress) ? (
+                <Link onClick={rememberDelivery} href="/conta/?endereco=1" className="block text-center bg-[#FFD900] text-black py-3 font-bold">
+                  {signedIn ? 'Cadastrar endereço' : 'Entrar ou criar conta'}
+                </Link>
+              ) : (
+                <button type="submit" disabled={mixed || exceedsStock || checkingCoupon || busy ||
+                  (currentStep > 0 && (awaitingCity || shippingPreview || !freight.selected || !signedIn || addressStatus !== 'ready' || !savedAddress))}
+                  className="w-full bg-[#FFD900] text-black py-3 font-bold disabled:opacity-60">
+                  {busy ? 'Registrando pedido…' : currentStep === 0 ? 'Continuar para entrega' :
+                    currentStep === 1 ? (shippingPreview ? 'Simulação de frete' : 'Continuar para pagamento') :
+                    paymentMethod === 'Pix' ? 'Pagar com Pix' : 'Pagar com cartão'}
+                  {!mixed && !busy && <span className="lg:hidden text-sm"> · {money(Math.round(finalTotal * 100))}{!freeShippingReached && !freight.selected ? ' sem frete' : ''}</span>}
+                </button>
+              )}
             </form>
-
-            {/* Security note */}
-            <div className="text-[10px] font-mono text-[#c6c9ac]/70 text-center pt-2">
-              Atendimento humano e seguro. Seus dados são usados apenas para envio do pedido.
-            </div>
 
           </div>
         </div>

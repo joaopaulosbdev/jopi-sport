@@ -3,12 +3,27 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
-import { PREORDER_TERM, orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import { PREORDER_TERM, preorderWindow, orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { paymentLink } from '@/lib/paymentLink';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3|4; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+type CustomerOrder = { id: string; paymentState?: string; paidAt?: Timestamp; trackingCode?: string; delivery: Delivery; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3|4; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+
+function DeliveryEstimate({ order }: { order: CustomerOrder }) {
+  if (order.shippingPolicy !== 4 || order.status === 'Cancelado') return null;
+  const paid = order.paymentState === 'Pago';
+  const confirmed = paid && order.paidAt?.toDate();
+  return (
+    <div className="mt-3 border-l-4 border-[#FF48BC] bg-[#321626] px-3 py-2 text-sm text-[#FFE1F3]">
+      <strong className="text-[#FF91D5]">Previsão de entrega</strong>
+      {confirmed ? <>
+        <p className="mt-1 font-semibold">{preorderWindow(confirmed)}</p>
+        <p className="mt-1 text-xs">Pagamento confirmado em {confirmed.toLocaleDateString('pt-BR', { timeZone: 'America/Maceio' })}.</p>
+      </> : <p className="mt-1">{paid ? PREORDER_TERM : 'As datas serão exibidas após a confirmação do pagamento. O prazo é de 40 a 60 dias corridos.'}</p>}
+    </div>
+  );
+}
 
 function PurchaseDetails({order}: {order: CustomerOrder}) {
   const [lines,setLines] = useState<OrderLine[]>();
@@ -42,6 +57,14 @@ export default function CustomerOrders({ uid }: { uid: string }) {
   const [payError,setPayError] = useState('');
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   useExpiredReservations(orders);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const expirations = orders?.filter(order => order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado')
+      .map(order => order.createdAt.toMillis() + 3600000).filter(end => end > now);
+    if (!expirations?.length) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(...expirations) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [orders, now]);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -69,12 +92,12 @@ export default function CustomerOrders({ uid }: { uid: string }) {
           </div>
           <p className="mt-2 break-words font-mono text-sm text-white">Pedido {displayOrderNumber(order.id)}</p>
           {order.paymentState && <p className="mt-2">Pagamento · {order.paymentState}
-            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() >= order.createdAt.toMillis() + 3600000 && <span> · Prazo encerrado. Aguardando atualização do pedido.</span>}
-            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && Date.now() < order.createdAt.toMillis() + 3600000 && <button className="ml-3 underline text-[#FFD900]" onClick={async()=>{try {window.location.assign(await paymentLink(order.id));} catch {setPayError('Não foi possível abrir o pagamento. Confira o prazo com a loja.');}}}>Pagar pedido</button>}</p>}
+            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && now >= order.createdAt.toMillis() + 3600000 && <span> · Prazo encerrado. Aguardando atualização do pedido.</span>}
+            {order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado' && now < order.createdAt.toMillis() + 3600000 && <button className="ml-3 underline text-[#FFD900]" onClick={async()=>{try {window.location.assign(await paymentLink(order.id));} catch {setPayError('Não foi possível abrir o pagamento. Confira o prazo com a loja.');}}}>Pagar pedido</button>}</p>}
           {order.status === 'Cancelado' && order.paymentState === 'Pago' && <p>Seu pagamento foi confirmado. Entre em contato com a loja para combinar o envio ou o estorno.</p>}
           {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
-          {order.shippingPolicy === 4 && <p className="text-sm">{PREORDER_TERM}</p>}
+          <DeliveryEstimate order={order} />
           {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>
             <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href={'https://rastreamento.correios.com.br/app/index.php?objetos='+encodeURIComponent(order.trackingCode)}>Rastrear pedido</a></div>}
           <PurchaseDetails order={order}/>
