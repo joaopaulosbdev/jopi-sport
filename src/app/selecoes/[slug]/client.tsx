@@ -1,13 +1,14 @@
 'use client';
 import SeasonFilter from '@/components/SeasonFilter';
 import { matchesSeason, seasonFirst, seasonOptions } from '@/lib/catalogSeasons';
+import CatalogGrid from '@/components/CatalogGrid';
+import ShirtTypeFilter, { type ShirtTypeValue } from '@/components/ShirtTypeFilter';
 import GenderFilter from '@/components/GenderFilter';
 import type { GenderFilterValue } from '@/lib/productTitle';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import ReadyDeliverySwitch, { useReadyDelivery } from '@/components/ReadyDeliverySwitch';
-import ProductCard from '@/components/ProductCard';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
 import { ArrowLeft, Filter, X, Globe2 } from 'lucide-react';
@@ -25,6 +26,7 @@ export default function SelectionSlugPage({ slug }: Props) {
   }, [products, slug]);
 
   const [selectedSeason, setSelectedSeason] = useState<string>('all');
+  const [shirtType, setShirtType] = React.useState<ShirtTypeValue>('all');
   const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
   const [selectedVersion, setSelectedVersion] = useState<string>('all');
   const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(categoryProducts);
@@ -38,17 +40,19 @@ export default function SelectionSlugPage({ slug }: Props) {
   const filteredProducts = useMemo(() => {
     return visible.filter((p) => {
       if (!matchesSeason(p.season, activeSeason, seasons.recent)) return false;
+      if (shirtType !== 'all' && p.type !== shirtType) return false;
       if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
       if (selectedVersion !== 'all' && p.version !== selectedVersion) return false;
       return true;
     });
-  }, [visible, activeSeason, seasons, selectedVersion, genderFilter]);
+  }, [visible, activeSeason, seasons, selectedVersion, genderFilter, shirtType]);
 
-  const hasActiveFilters = activeSeason !== 'all' || selectedVersion !== 'all' || genderFilter !== 'all' || readyOnly;
+  const hasActiveFilters = activeSeason !== 'all' || selectedVersion !== 'all' || genderFilter !== 'all' || shirtType !== 'all' || readyOnly;
 
   const clearFilters = () => {
     setSelectedSeason('all');
     setSelectedVersion('all');
+    setShirtType('all');
     setGenderFilter('all');
     setReadyOnly(false);
   };
@@ -132,9 +136,10 @@ export default function SelectionSlugPage({ slug }: Props) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <SeasonFilter {...seasons} value={activeSeason} onChange={setSelectedSeason} />
 
+            <ShirtTypeFilter value={shirtType} onChange={setShirtType} />
             <GenderFilter value={genderFilter} onChange={setGenderFilter} />
 
             {/* Filter by Version */}
@@ -157,11 +162,7 @@ export default function SelectionSlugPage({ slug }: Props) {
         {status === 'loading' ? <p role="status">Carregando camisas…</p>
           : status === 'error' ? <p role="alert">Não foi possível consultar a disponibilidade.</p>
           : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <CatalogGrid key={JSON.stringify([slug, activeSeason, selectedVersion, readyOnly, genderFilter, shirtType])} items={filteredProducts} />
         ) : (
           <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
             <h3 className="font-headline-sm text-lg font-bold uppercase text-white mb-2">

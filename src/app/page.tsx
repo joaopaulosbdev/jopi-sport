@@ -1,5 +1,7 @@
 'use client';
 import { seasonFirst } from '@/lib/catalogSeasons';
+import CatalogGrid from '@/components/CatalogGrid';
+import ShirtTypeFilter, { type ShirtTypeValue } from '@/components/ShirtTypeFilter';
 import GenderFilter from '@/components/GenderFilter';
 import { productTitle, type GenderFilterValue } from '@/lib/productTitle';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
@@ -13,47 +15,6 @@ import ProductCard from '@/components/ProductCard';
 import { useStore } from '@/contexts/StoreContext';
 import { ChevronDown, ChevronLeft, ChevronRight, FilterX, Search } from 'lucide-react';
 import type { Product } from '@/types';
-
-const pageSize = 12;
-
-function CatalogGrid({ items }: { items: Product[] }) {
-  const [requested, setRequested] = useState(1);
-  const start = React.useRef<HTMLDivElement>(null);
-  const pages = Math.ceil(items.length / pageSize);
-  const page = Math.min(requested, Math.max(1, pages));
-  const offset = (page - 1) * pageSize;
-  const first = Math.max(1, Math.min(page - 1, pages - 2));
-  const button = 'flex size-10 cursor-pointer items-center justify-center border border-[#333537] font-bold enabled:hover:border-[#FFD900] disabled:cursor-default disabled:opacity-40 aria-[current=page]:bg-[#FFD900] aria-[current=page]:text-black';
-
-  function goTo(next: number) {
-    if (next === page || next < 1 || next > pages) return;
-    setRequested(next);
-    start.current?.focus({ preventScroll: true });
-    start.current?.scrollIntoView({ block: 'start' });
-  }
-
-  return (
-    <div ref={start} tabIndex={-1} className="scroll-mt-44 outline-none">
-      <p className="sr-only" aria-live="polite">{pages > 0 && `Página ${page} de ${pages}`}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
-        {items.slice(offset, offset + pageSize).map(product => <ProductCard key={product.id} product={product} />)}
-      </div>
-      {pages > 1 && (
-        <nav aria-label="Páginas do catálogo" className="mt-8 flex flex-col items-center gap-3 text-sm text-white">
-          <span className="text-xs text-[#c6c9ac]">{offset + 1}–{Math.min(offset + pageSize, items.length)} de {items.length} camisas</span>
-          <div className="flex gap-2">
-            <button type="button" className={button} disabled={page === 1} aria-label="Página anterior" onClick={() => goTo(page - 1)}><ChevronLeft size={18} /></button>
-            {Array.from({ length: Math.min(3, pages) }, (_, i) => first + i).map(number => (
-              <button key={number} type="button" className={button} aria-label={`Página ${number}`}
-                aria-current={page === number ? 'page' : undefined} onClick={() => goTo(number)}>{number}</button>
-            ))}
-            <button type="button" className={button} disabled={page === pages} aria-label="Próxima página" onClick={() => goTo(page + 1)}><ChevronRight size={18} /></button>
-          </div>
-        </nav>
-      )}
-    </div>
-  );
-}
 
 function ShirtShelf({ id, title, subtitle, items, children }: {
   id: string; title: string; subtitle: string; items: Product[]; children?: React.ReactNode;
@@ -113,12 +74,14 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
 
 export default function Home() {
   const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus } = useStore();
+  const [shirtType, setShirtType] = React.useState<ShirtTypeValue>('all');
   const [genderFilter, setGenderFilter] = useState<GenderFilterValue>('all');
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const searchFilter = options.find(option => normalize(option.label) === normalize(searchQuery));
   const filteredProducts = searchQuery.trim()
     ? products.filter((p) => {
+        if (shirtType !== 'all' && p.type !== shirtType) return false;
         if (genderFilter !== 'all' && p.gender !== genderFilter) return false;
         if (searchFilter) return searchFilter.matches(p);
         const query = searchQuery.toLowerCase();
@@ -138,7 +101,7 @@ export default function Home() {
   if (searchQuery.trim()) {
     return (
       <div className="max-w-7xl mx-auto px-4 lg:px-12 page-spacing">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 section-heading border-b border-[#333537]">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-between gap-4 section-heading border-b border-[#333537]">
           <div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-6 bg-[#FFD900]" />
@@ -150,9 +113,10 @@ export default function Home() {
               Encontramos {filteredProducts.length} modelo(s) disponível(is)
             </p>
           </div>
+          <ShirtTypeFilter value={shirtType} onChange={setShirtType} />
           <GenderFilter value={genderFilter} onChange={setGenderFilter} />
           <button
-            onClick={() => { setGenderFilter('all'); setSearchQuery(''); }}
+            onClick={() => { setShirtType('all'); setGenderFilter('all'); setSearchQuery(''); }}
             className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#121415] bg-[#FFD900] hover:bg-white px-4 py-2 transition-all shadow"
           >
             <FilterX size={15} /> Limpar busca
@@ -161,7 +125,7 @@ export default function Home() {
 
         {catalogStatus === 'loading' ? <p role="status">Carregando catálogo…</p> : catalogStatus === 'error' ?
           <p role="alert">Não foi possível carregar o catálogo.</p> : filteredProducts.length > 0 ? (
-          <CatalogGrid key={searchQuery + genderFilter} items={filteredProducts} />
+          <CatalogGrid key={JSON.stringify([searchQuery, genderFilter, shirtType])} items={filteredProducts} />
         ) : (
           <div className="bg-[#1e2021] border border-[#333537] p-5 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
             <div className="w-12 h-12 bg-[#0c0e10] border border-[#333537] flex items-center justify-center mx-auto mb-3 text-[#FFD900]">
@@ -175,7 +139,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center">
               <button
-                onClick={() => { setGenderFilter('all'); setSearchQuery(''); }}
+                onClick={() => { setShirtType('all'); setGenderFilter('all'); setSearchQuery(''); }}
                 className="px-4 py-2.5 bg-[#121415] border border-[#333537] text-white hover:text-[#FFD900] text-xs font-bold uppercase tracking-wider"
               >
                 Ver todos os mantos
