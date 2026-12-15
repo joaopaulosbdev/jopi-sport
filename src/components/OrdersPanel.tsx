@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
-import { orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
+import { PREORDER_TERM, orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { formatCpf } from '@/lib/cpf';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string }
+interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3 | 4; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string }
 
 function OrderDetails({order}: {order:Order}) {
   const [lines,setLines] = useState<OrderLine[]>([]);
@@ -52,9 +52,10 @@ function OrderDetails({order}: {order:Order}) {
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada
         {(l.customName || l.customNumber) && <div>Personalização: {l.customName} {l.customNumber}</div>}{l.includePatch && <div>Com patch</div>}</li>)}</ul>
       <p>Subtotal {money(amounts.subtotal)} · Desconto {money(amounts.discount)}{order.coupon && ' (' + order.coupon + ')'}<br/>
-      <strong>{order.shipping || amounts.freeShipping ? 'Total' : 'Total sem frete'} {money(amounts.total + (order.shipping?.cents ?? 0))}</strong> · Frete {order.shipping ? (
+      <strong>{order.shipping || amounts.freeShipping ? 'Total' : 'Total sem frete'} {money(amounts.total + (order.shipping?.importFeeCents ?? 0) + (order.shipping?.cents ?? 0))}</strong> · Frete {order.shipping ? (
         <>{order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}{order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</>
       ) : amounts.freeShipping ? 'grátis' : 'a combinar'}<br/>
+      {order.shippingPolicy === 4 && <>{PREORDER_TERM}<br/>Taxa de importação · {order.shipping?.importFeeCents ? money(order.shipping.importFeeCents) : "Isenta"}<br/></>}
       Forma de pagamento solicitada: {order.payment === 'Pix' ? 'Pix' : 'Cartão'}</p>
     </> : !error && <p>Carregando itens…</p>}
     {order.shipping?.name !== 'Entrega local em Maceió' && <form className="space-y-2" onSubmit={async e=>{

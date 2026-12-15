@@ -2,15 +2,15 @@ import { useEffect } from 'react';
 import { collection, doc, getDocsFromServer, increment, writeBatch, type Timestamp } from 'firebase/firestore';
 import { orderDatabase } from './orders';
 
-type Reservation = { campaign?: string; customerUid?: string; id: string; status: string; paymentState?: string; createdAt: Timestamp };
+type Reservation = { shippingPolicy?: number; campaign?: string; customerUid?: string; id: string; status: string; paymentState?: string; createdAt: Timestamp };
 const hour = 60 * 60 * 1000;
 
-async function release({id, campaign, customerUid}: Reservation) {
+async function release({id, campaign, customerUid, shippingPolicy}: Reservation) {
   const db = orderDatabase();
   const order = doc(db, 'orders', id);
-  const lines = await getDocsFromServer(collection(order, 'items'));
+  const lines = shippingPolicy === 4 ? [] : (await getDocsFromServer(collection(order, 'items'))).docs;
   const products = new Map<string, { quantity: number; first: number; last: number }>();
-  for (const line of lines.docs) {
+  for (const line of lines) {
     const { productId, quantity } = line.data();
     const index = Number(line.id);
     const group = products.get(productId) ?? { quantity: 0, first: index, last: index };

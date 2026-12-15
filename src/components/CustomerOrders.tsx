@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
-import { orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import { PREORDER_TERM, orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
 import { paymentLink } from '@/lib/paymentLink';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
+type CustomerOrder = { id: string; paymentState?: string; trackingCode?: string; delivery: Delivery; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string; shippingPolicy?: 1|2|3|4; status: OrderStatus; shipping?: OrderShipping; createdAt: Timestamp };
 
 function PurchaseDetails({order}: {order: CustomerOrder}) {
   const [lines,setLines] = useState<OrderLine[]>();
@@ -32,7 +32,8 @@ function PurchaseDetails({order}: {order: CustomerOrder}) {
         <ul className="divide-y divide-neutral-700">{lines.map((line,i)=><li key={i} className="py-2">{line.quantity} × {line.name} · tamanho {line.size} · {money(line.unitCents)} cada
           {(line.customName || line.customNumber) && <p>{line.customName} {line.customNumber}</p>}{line.includePatch && <p>Com patch</p>}</li>)}</ul>
         <p>Produtos · {money(amounts.subtotal)}<br/>Desconto · {money(amounts.discount)}<br/>Frete · {freight === undefined ? 'A combinar' : freight === 0 ? 'Grátis' : money(freight)}</p>
-        <p className="font-bold">{freight === undefined ? 'Total sem frete' : 'Total'} · {money(amounts.total + (freight ?? 0))}</p>
+        {order.shippingPolicy === 4 && <p>Taxa de importação · {order.shipping?.importFeeCents ? money(order.shipping.importFeeCents) : "Isenta"}</p>}
+        <p className="font-bold">{freight === undefined ? 'Total sem frete' : 'Total'} · {money(amounts.total + (order.shipping?.importFeeCents ?? 0) + (freight ?? 0))}</p>
       </> : failed ? <button onClick={load}>Falha ao carregar itens. Tentar novamente</button> : <p>Carregando itens…</p>}
     </div>
   </details>;
@@ -73,6 +74,7 @@ export default function CustomerOrders({ uid }: { uid: string }) {
           {order.status === 'Cancelado' && order.paymentState === 'Pago' && <p>Seu pagamento foi confirmado. Entre em contato com a loja para combinar o envio ou o estorno.</p>}
           {order.shipping && <p className="mt-2 text-sm">Entrega: {order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}
             {order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</p>}
+          {order.shippingPolicy === 4 && <p className="text-sm">{PREORDER_TERM}</p>}
           {order.trackingCode && <div className="mt-3 text-sm"><p>Rastreio · {order.trackingCode}</p>
             <a className="font-bold text-[#FFD900] underline" target="_blank" rel="noopener noreferrer" href={'https://rastreamento.correios.com.br/app/index.php?objetos='+encodeURIComponent(order.trackingCode)}>Rastrear pedido</a></div>}
           <PurchaseDetails order={order}/>

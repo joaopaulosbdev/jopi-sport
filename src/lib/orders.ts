@@ -14,7 +14,13 @@ export function orderProgress(status: OrderStatus | 'Recebido', paymentState?: s
   return status;
 }
 export type Payment = 'Pix' | 'Cartao';
-export interface OrderShipping { name: string; cents: number; days: number | null }
+export interface OrderShipping { name: string; cents: number; days: number | null; importFeeCents?: number }
+export const PREORDER_TERM = 'Entrega em 40 a 60 dias corridos, podendo chegar antes de 40 dias.';
+export const PREORDER_TERMS = 'Frete grátis para todo o Brasil. Taxa de importação de R$ 49,90 por pedido de 1 ou 2 camisas. A partir de 3, você fica isento.';
+export const MIXED_CART = 'Camisas à pronta entrega e sob encomenda têm prazos diferentes. Para continuar, mantenha apenas uma modalidade na sacola e faça o outro pedido separadamente.';
+export function preorderShipping(quantity: number): OrderShipping {
+  return { name: 'Sob encomenda', cents: 0, days: null, importFeeCents: quantity < 3 ? 4990 : 0 };
+}
 export interface Delivery { cpf?: string; name: string; phone: string; city: string; address: string; cep: string }
 export interface OrderLine {
   catalogIndex: number; productId: string; name: string; size: string; quantity: number;
@@ -24,7 +30,7 @@ export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {s
 
 export const FREE_SHIPPING_QUANTITY = 4;
 
-export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, discountPolicy: 0 | 1 | 2 = 2) {
+export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 | 4 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, discountPolicy: 0 | 1 | 2 = 2) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
   const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
   const pix = payment === 'Pix' ? 5 : 0;
@@ -33,7 +39,7 @@ export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], pa
   const pixDiscount = Math.round(subtotal * pix / 100);
   const couponDiscount = Math.round((subtotal - pixDiscount) * couponPercent / 100);
   const discount = discountPolicy === 2 ? pixDiscount + couponDiscount : Math.round(subtotal * legacyPercent / 100);
-  const freeShipping = shippingPolicy === 1 ? quantity >= 2 || subtotal >= 24900 : quantity >= FREE_SHIPPING_QUANTITY;
+  const freeShipping = shippingPolicy === 1 ? quantity >= 2 || subtotal >= 24900 : shippingPolicy === 4 || quantity >= FREE_SHIPPING_QUANTITY;
   return { quantity, subtotal, pixDiscount, couponDiscount, discount, total: subtotal - discount, freeShipping };
 }
 
@@ -48,7 +54,8 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
   return cart.map(item => {
     const catalogIndex = catalog.findIndex(p => p.id === item.product.id);
     const p = catalog[catalogIndex];
-    if (!p?.isReadyDelivery || !p.inStock || !p.sizes.includes(item.size)) throw new Error('Remova o item indisponível para pronta entrega: ' + item.product.name);
+    if (!p?.inStock || !p.sizes.includes(item.size)) throw new Error('Remova o item indisponível da sacola: ' + item.product.name);
+    if (p.isReadyDelivery !== cart[0].product.isReadyDelivery) throw new Error(MIXED_CART);
     const customName = (item.customName || '').trim(), customNumber = (item.customNumber || '').trim();
     const personalized = Boolean(customName || customNumber);
     if ((personalized && p.hasCustomizationOption === false) || (item.includePatch && (p.hasPatchOption === false || p.hasCustomizationOption === false))) throw new Error('Revise a personalização de ' + p.name);
@@ -66,10 +73,12 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   const customerUid = auth?.currentUser?.emailVerified ? auth.currentUser.uid : undefined;
   if (!customerUid) throw new Error('Entre na sua conta e cadastre um endereço para finalizar o pedido.');
   const db = customerUid && auth ? getFirestore(auth.app) : orderDatabase();
-  const request = [delivery, payment, coupon, lines, customerUid, shipping];
-  if (coupon) request.push(couponPercent.toString(), campaign);
   let units = 0;
   const cumulativeUnits = lines.map(line => (units += line.quantity));
+  const preorder = shipping.name === 'Sob encomenda';
+  if (preorder) shipping = preorderShipping(units);
+  const request = [delivery, payment, coupon, lines, customerUid, shipping];
+  if (coupon) request.push(couponPercent.toString(), campaign);
   const bytes = new TextEncoder().encode(JSON.stringify(request));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2,'0')).join('');
   const key = 'jopi_pending_' + hash;
@@ -101,6 +110,12 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
         }
         const groups = new Map<string, number[]>();
         lines.forEach((line, index) => {
+          if (preorder) {
+            transaction.set(doc(collection(order, 'items'), String(index)), {
+              ...line, unitsThroughLine: cumulativeUnits[index],
+            });
+            return;
+          }
           const group = groups.get(line.productId) ?? [];
           group.push(index);
           groups.set(line.productId, group);
@@ -133,7 +148,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
           }, { merge: true });
         }
         transaction.set(order, {
-          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign, discountPolicy: 2 } : {}), shippingPolicy: 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
+          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign, discountPolicy: 2 } : {}), shippingPolicy: preorder ? 4 : 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});

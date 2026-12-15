@@ -207,7 +207,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       includePatch = false,
     } = params;
 
-    if (!product.isReadyDelivery || !product.inStock || !stock[product.id]) return;
+    if (!product.inStock || (product.isReadyDelivery && !stock[product.id])) return;
     let unitPrice = product.price;
     if (customName.trim() || customNumber.trim()) {
       unitPrice += product.customizationPrice ?? 20;
@@ -220,8 +220,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     setCart(prev => {
       const reserved = prev.reduce((sum, item) => sum + (item.product.id === product.id ? item.quantity : 0), 0);
-      if (reserved + quantity > stock[product.id]) return prev;
+      if (product.isReadyDelivery && reserved + quantity > stock[product.id]) return prev;
       const existing = prev.find(item => item.id === uniqueId);
+      if ((existing?.quantity ?? 0) + quantity > 99) return prev;
       if (existing) {
         return prev.map(item =>
           item.id === uniqueId ? { ...item, quantity: item.quantity + quantity } : item

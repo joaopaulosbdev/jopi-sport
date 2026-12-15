@@ -7,6 +7,7 @@ import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
+import { PREORDER_TERM, PREORDER_TERMS } from '@/lib/orders';
 import { encomendarProduto } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
@@ -32,7 +33,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const product = products.find((p) => p.id === id);
 
   const [quoteCep, setQuoteCep] = useState('');
-  const freight = useShippingOptions(quoteCep, 1);
+  const freight = useShippingOptions(product?.isReadyDelivery ? quoteCep : '', 1);
   const [chosenSize, setSelectedSize] = useState('');
   const [stockWarning, setStockWarning] = useState('');
   const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : product?.sizes[0] || '';
@@ -79,7 +80,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const handleAddToCart = () => {
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
-    if (inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
+    if (!product.isReadyDelivery && cart.some(item => item.product.id === product.id && item.size === selectedSize && item.quantity >= 99)) { setAdded(false); setStockWarning('Cada item aceita até 99 unidades.'); return; }
+    if (product.isReadyDelivery && inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
     setStockWarning('');
     addToCart({
       product,
@@ -330,7 +332,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
               </label>
             )}
 
-            <section className="space-y-2 border border-[#333537] bg-[#1e2021] p-4">
+            {!product.isReadyDelivery ? <section className="space-y-2 border border-[#333537] bg-[#1e2021] p-4 text-sm">
+              <h2 className="font-bold text-[#FFD900]">Entrega sob encomenda</h2>
+              <p>{PREORDER_TERMS}</p><p>{PREORDER_TERM}</p>
+            </section> : <section className="space-y-2 border border-[#333537] bg-[#1e2021] p-4">
               <label className="block text-sm font-bold">Calcular frete para uma camisa
                 <input inputMode="numeric" autoComplete="postal-code" placeholder="Digite seu CEP" value={quoteCep}
                   onChange={event => setQuoteCep(event.target.value.replace(/\D/g, '').slice(0, 8))}
@@ -342,10 +347,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 {freight.options.map(option => <p key={option.name}>{option.name} · {option.cents ? money(option.cents) : 'Grátis'}
                   {option.days !== null && ` · ${option.days} ${option.days === 1 ? 'dia útil' : 'dias úteis'}`}</p>)}
               </div>
-            </section>
+            </section>}
             {/* Action Buttons */}
             <div className="space-y-3 pt-2">
-              {product.isReadyDelivery && product.inStock && stock[product.id] > 0 ? <button
+              {product.inStock && (!product.isReadyDelivery || stock[product.id] > 0) ? <button
                 onClick={handleAddToCart}
                 className={`enabled:cursor-pointer w-full py-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(255, 217, 0,0.3)] ${
                   added
@@ -364,7 +369,8 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     <span>Adicionar à Sacola</span>
                   </>
                 )}
-              </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
+              </button> : <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button>}
+        {!product.isReadyDelivery && <button
                 onClick={handleWhatsAppBuy}
                 className="cursor-pointer w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
               >

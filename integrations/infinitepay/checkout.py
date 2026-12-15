@@ -48,7 +48,8 @@ def expire_order(document, auth):
     order_id = name.rsplit("/", 1)[1]
     quantities = Counter()
     first_line, last_line = {}, {}
-    for i in range(int(fields["lineCount"]["integerValue"])):
+    preorder = str(fields.get("shippingPolicy", {}).get("integerValue")) == "4"
+    for i in range(0 if preorder else int(fields["lineCount"]["integerValue"])):
         line = read_order(f"{order_id}/items/{i}", auth)
         quantities[line["productId"]] += line["quantity"]
         first_line.setdefault(line["productId"], str(i))
@@ -92,7 +93,7 @@ def expire_pending():
     auth = "Bearer " + bearer()
     query = {
         "from": [{"collectionId": "orders"}],
-        "select": {"fields": [{"fieldPath": field} for field in ("status", "createdAt", "lineCount", "campaign", "customerUid")]},
+        "select": {"fields": [{"fieldPath": field} for field in ("status", "createdAt", "lineCount", "campaign", "customerUid", "shippingPolicy")]},
         "where": {"fieldFilter": {
             "field": {"fieldPath": "paymentState"}, "op": "EQUAL",
             "value": {"stringValue": "Aguardando pagamento"},
@@ -126,6 +127,11 @@ def monitor_reservations():
 
 
 def checkout_total(order, subtotal):
+    extra = order["shipping"]["cents"]
+    if order.get("shippingPolicy") == 4:
+        extra = 4990 if order["units"] < 3 else 0
+        if order["shipping"] != {"name": "Sob encomenda", "cents": 0, "days": None, "importFeeCents": extra}:
+            raise ValueError("Revise a taxa de importação da encomenda.")
     # O percentual foi validado pelo Firestore na reserva, antes de qualquer alteração do cupom.
     code = order["coupon"]
     percent = order.get("couponPercent", 10 if code == "JOPI10" else 0)
@@ -134,10 +140,10 @@ def checkout_total(order, subtotal):
     pix = 5 if order["payment"] == "Pix" else 0
     if order.get("discountPolicy") == 2:
         subtotal -= (subtotal * pix + 50) // 100
-        return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
+        return subtotal - (subtotal * percent + 50) // 100 + extra
     # Pedidos antigos mantêm a regra vigente quando foram criados.
     percent = min(99, percent + pix) if order.get("campaign") else max(percent, pix)
-    return subtotal - (subtotal * percent + 50) // 100 + order["shipping"]["cents"]
+    return subtotal - (subtotal * percent + 50) // 100 + extra
 
 
 def checkout(order_id, auth):
@@ -154,6 +160,8 @@ def checkout(order_id, auth):
         if row and row[0]:
             return {"url":row[0]}
         lines = [read_order(order_id+"/items/"+str(i),auth) for i in range(order["lineCount"])]
+        if order.get("shippingPolicy") == 4 and sum(line["quantity"] for line in lines) != order["units"]:
+            raise ValueError("Quantidade de camisas divergente.")
         subtotal = sum(l["quantity"] * l["unitCents"] for l in lines)
         pix = order["payment"] == "Pix"
         total = checkout_total(order, subtotal)

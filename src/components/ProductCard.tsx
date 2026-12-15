@@ -35,7 +35,8 @@ export default function ProductCard({ product }: ProductCardProps) {
     e.stopPropagation();
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
-    if (inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
+    if (!product.isReadyDelivery && cart.some(item => item.product.id === product.id && item.size === selectedSize && item.quantity >= 99)) { setAdded(false); setStockWarning('Cada item aceita até 99 unidades.'); return; }
+    if (product.isReadyDelivery && inCart >= available) { setAdded(false); setStockWarning(stockLimitMessage(available)); return; }
     setStockWarning('');
     addToCart({
       product,
@@ -145,9 +146,8 @@ export default function ProductCard({ product }: ProductCardProps) {
 
       {/* Action Buttons */}
       <div className="p-4 pt-0 grid gap-2 [&>button]:h-11 [&>button]:py-0">
-        {product.isReadyDelivery && product.inStock ? <button
+        {product.inStock && (!product.isReadyDelivery || stock[product.id] > 0) ? <button
           onClick={handleQuickAddToCart}
-          disabled={(stock[product.id] ?? 0) <= 0}
           className={`enabled:cursor-pointer flex items-center justify-center gap-1.5 py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
             added
               ? 'bg-emerald-500 text-white'
@@ -165,7 +165,8 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span>Sacola</span>
             </>
           )}
-        </button> : product.isReadyDelivery ? <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button> : <button
+        </button> : <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button>}
+        {!product.isReadyDelivery && <button
           onClick={handleWhatsAppBuy}
           className="cursor-pointer flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
         >

@@ -8,7 +8,8 @@ import { displayOrderNumber } from '@/lib/orderNumber';
 import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
-import { FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
+import { AvailabilityBadge } from '@/components/ProductBadges';
+import { MIXED_CART, PREORDER_TERM, PREORDER_TERMS, preorderShipping, FREE_SHIPPING_QUANTITY, money, orderDatabase, orderAmounts, placeOrder, prepareLines } from '@/lib/orders';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
@@ -71,21 +72,26 @@ export default function CartPage() {
     try { const [line] = prepareLines([current], products); return {...current, unitPrice: line.unitCents / 100}; }
     catch { return current; }
   });
-  const exceedsStock = cart.some(item => cart.filter(line => line.product.id === item.product.id)
+  const hasPreorder = cart.some(item => !item.product.isReadyDelivery);
+  const mixed = hasPreorder && cart.some(item => item.product.isReadyDelivery);
+  const preorder = hasPreorder && !mixed;
+  const exceedsStock = cart.some(item => item.product.isReadyDelivery && cart.filter(line => line.product.id === item.product.id)
     .reduce((total, line) => total + line.quantity, 0) > (stock[item.product.id] ?? 0));
-  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, 3, couponApplied);
+  const amounts = orderAmounts(cart.map(i => ({quantity:i.quantity, unitCents:Math.round(i.unitPrice*100)})), paymentMethod, appliedCode, preorder ? 4 : 3, couponApplied);
   const cartTotal = amounts.subtotal / 100;
 
   const [testCep, setTestCep] = useState<string | null>(null);
   const estimateByCep = shippingPreview || !savedAddress;
   const cep = estimateByCep ? testCep ?? '' : savedAddress.cep;
-  const freight = useShippingOptions(cep, amounts.quantity);
+  const quotes = useShippingOptions(hasPreorder ? '' : cep, amounts.quantity);
+  const freight = preorder ? { ...quotes, selected: preorderShipping(amounts.quantity) } : quotes;
+  const importFee = freight.selected?.importFeeCents ?? 0;
   const localDelivery = freight.selected?.name === 'Entrega local em Maceió';
   const remaining = Math.max(0, FREE_SHIPPING_QUANTITY - amounts.quantity);
   const freeShippingReached = amounts.freeShipping || freight.selected?.cents === 0;
   const progressPercent = freeShippingReached ? 100 : Math.min(100, Math.round((amounts.quantity / FREE_SHIPPING_QUANTITY) * 100));
 
-  const finalTotal = (amounts.total + (freight.selected?.cents ?? 0)) / 100;
+  const finalTotal = (amounts.total + importFee + (freight.selected?.cents ?? 0)) / 100;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,7 +122,7 @@ export default function CartPage() {
 
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (shippingPreview || checkingCoupon || submitting.current) return;
+    if (mixed || shippingPreview || checkingCoupon || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError('');
@@ -130,7 +136,7 @@ export default function CartPage() {
         throw new Error('Confira nome, telefone com DDD, endereço, cidade/UF e CEP.');
       const lines = prepareLines(cart,products);
       if (!freight.selected) throw new Error('Selecione uma opção de entrega.');
-      const current = await fetchShippingOptions(delivery.cep, amounts.quantity);
+      const current = preorder ? [preorderShipping(amounts.quantity)] : await fetchShippingOptions(delivery.cep, amounts.quantity);
       const selected = current.find(option => option.name === freight.selected.name &&
         option.cents === freight.selected.cents && option.days === freight.selected.days);
       if (!selected) {
@@ -214,7 +220,13 @@ export default function CartPage() {
         </button>
       </div>
 
-      {/* Free Shipping Progress Tracker */}
+      <div aria-live="polite">
+      {mixed ? <div role="alert" className="border-l-4 border-[#FFD900] bg-[#1e2021] p-4 mb-5 text-sm">
+        <strong className="text-[#FFD900]">Separe sua compra em dois pedidos</strong><p className="mt-1">{MIXED_CART}</p>
+      </div> : preorder ? <div className="border-l-4 border-[#FF48BC] bg-[#1e2021] p-4 mb-5 text-sm">
+        <strong className="text-[#FFD900]">Sob encomenda · Frete grátis</strong>
+        <p className="mt-1">{PREORDER_TERM}</p><p className="mt-1">{PREORDER_TERMS}</p>
+      </div> : (
       <div className="bg-[#1e2021] border border-[#333537] p-4 mb-5 md:mb-6">
         <div className="flex items-center justify-between text-xs font-mono font-bold uppercase mb-2">
           <span className="flex items-center gap-2 text-white">
@@ -235,6 +247,7 @@ export default function CartPage() {
         </div>
       </div>
 
+      )}</div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8">
         
         {/* Left: Cart Items List */}
@@ -278,6 +291,7 @@ export default function CartPage() {
                     </span>
                   </div>
 
+                  <AvailabilityBadge product={item.product} quantity={stock[item.product.id] ?? 0} />
                   {/* Personalization if any */}
                   {(item.customName || item.customNumber) && (
                     <div className="mt-2 text-[11px] font-mono bg-[#121415] border border-[#333537] px-2.5 py-1 text-[#FFD900]">
@@ -307,7 +321,8 @@ export default function CartPage() {
                       onClick={() => {
                         const available = stock[item.product.id] ?? 0;
                         const inCart = cart.filter(line => line.product.id === item.product.id).reduce((total, line) => total + line.quantity, 0);
-                        if (inCart >= available) { setStockWarning({ productId: item.product.id, message: stockLimitMessage(available) }); return; }
+                        if (item.quantity >= 99) { setStockWarning({ productId: item.product.id, message: 'Cada item aceita até 99 unidades.' }); return; }
+                        if (item.product.isReadyDelivery && inCart >= available) { setStockWarning({ productId: item.product.id, message: stockLimitMessage(available) }); return; }
                         setStockWarning(null);
                         updateQuantity(item.id, item.quantity + 1);
                       }}
@@ -357,7 +372,7 @@ export default function CartPage() {
               {savedAddress && freight.selected && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
               <label>Telefone com DDD<input form="delivery-order" required type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} className="block w-full bg-black border border-neutral-600 p-2" /></label>
             </div>
-            {<fieldset className="space-y-3 border-t border-neutral-700 pt-4">
+            {!hasPreorder && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">
               <legend className="font-bold">{estimateByCep ? 'Calcular frete pelo CEP' : 'Forma de entrega'}</legend>
               {estimateByCep && <label className="block">CEP de destino
                 <input inputMode="numeric" value={cep} placeholder="00000-000"
@@ -458,27 +473,28 @@ export default function CartPage() {
                 </div>
               )}
 
-              <div className="flex justify-between">
+              {preorder && <div className="flex justify-between"><span>Taxa de importação</span><strong className="text-[#FFD900]">{importFee ? money(importFee) : 'Isenta'}</strong></div>}
+              {!mixed && <div className="flex justify-between">
                 <span>Frete:</span>
                 <span className={freeShippingReached ? 'text-[#FFD900] font-bold' : 'text-white'}>
                   {freeShippingReached ? 'GRÁTIS' : freight.selected ? money(freight.selected.cents) : 'A calcular'}
                 </span>
-              </div>
+              </div>}
 
-              <div className="border-t border-[#333537] pt-3 flex justify-between items-baseline">
+              {!mixed && <div className="border-t border-[#333537] pt-3 flex justify-between items-baseline">
                 <span className="font-headline-sm text-base text-white font-bold uppercase">{freeShippingReached || freight.selected ? 'Total' : 'Total sem frete'}</span>
                 <span className="text-[#FFD900] font-headline-sm text-3xl font-black">
                   R$ {finalTotal.toFixed(2).replace('.', ',')}
                 </span>
-              </div>
+              </div>}
             </div>
 
             <form id="delivery-order" onSubmit={submitOrder} className="space-y-3">
               {signedIn === false && <p className="text-sm"><Link className="text-[#FFD900] underline" href="/conta/">Entre com Google</Link> para acompanhar este pedido na sua conta.</p>}
-              <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>
+              {mixed ? <p className="text-sm text-[#FFD900]">Mantenha apenas pronta entrega ou apenas encomendas para liberar o pagamento.</p> : <p className="text-sm text-neutral-300">Pague pelo checkout da InfinitePay.</p>}
               {exceedsStock && <p role="alert" className="text-red-300">Algumas quantidades da sacola superam o estoque disponível. Ajuste as quantidades para continuar.</p>}
               {error && <p role="alert" className="text-red-300">{error}</p>}
-              <button disabled={shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
+              <button disabled={mixed || shippingPreview || checkingCoupon || !freight.selected || busy || exceedsStock || !signedIn || addressStatus !== 'ready' || !savedAddress} className="w-full bg-[#FFD900] text-black py-4 font-bold disabled:opacity-60">{shippingPreview ? 'Simulação de frete' : busy ? 'Registrando pedido…' : 'Continuar para pagamento'}</button>
             </form>
 
             {/* Security note */}
