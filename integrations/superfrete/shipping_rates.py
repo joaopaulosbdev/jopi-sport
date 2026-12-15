@@ -32,7 +32,7 @@ def quote(cep, quantity, token, *, production=False):
         raise ValueError("Quantidade inválida.")
     if is_local(cep):
         return [{"name": "Entrega local em Maceió", "cents": 0, "days": None}]
-    if quantity >= 4:
+    if quantity >= 3:
         return [{"name": "Frete grátis", "cents": 0, "days": None}]
     host = "api.superfrete.com" if production else "sandbox.superfrete.com"
     rows = fetch_json(f"https://{host}/api/v0/calculator", {

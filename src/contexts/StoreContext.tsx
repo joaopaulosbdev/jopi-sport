@@ -5,6 +5,7 @@ import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
 import { watchCatalog, writeCatalog, type CatalogChange } from '@/lib/catalogStorage';
 import { applyPreorderRules } from '@/lib/preorderPricing';
+import { FREE_SHIPPING_QUANTITY } from '@/lib/orders';
 import { bulkUpdate, type BulkChanges, readProduct, storeProduct } from '@/lib/catalogProduct';
 import { initialCategories } from '@/data/categories';
 import { getFirebaseApp, getFirebaseAuth, signOutFirebase } from '@/lib/firebase';
@@ -69,7 +70,7 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 const DEFAULT_CONFIG: SiteConfig = {
   faqTitle: 'Perguntas frequentes sobre camisas de time',
   faqItems: [
-    { question: 'O frete é grátis?', answer: 'Em Maceió (AL), a entrega é grátis para qualquer quantidade. Para outras cidades, o frete é grátis a partir de 4 camisas. Para pedidos menores, informe seu CEP na página da camisa ou na sacola para consultar o valor.' },
+    { question: 'O frete é grátis?', answer: `Em Maceió (AL), a entrega é grátis para qualquer quantidade. Nas demais cidades, o frete é grátis a partir de ${FREE_SHIPPING_QUANTITY} camisas à pronta entrega. Para 1 ou 2 camisas, consulte o frete pelo CEP na página do produto ou na sacola. Camisas sob encomenda têm frete grátis para todo o Brasil.` },
     { question: 'Como consigo o desconto no Pix?', answer: 'Selecione Pix na sacola. O desconto de 5% é aplicado automaticamente ao valor das camisas.' },
     { question: 'Em quantas vezes posso parcelar?', answer: 'No cartão de crédito, você pode pagar em até 3 vezes sem juros ou de 4 a 12 vezes com acréscimo.' },
     { question: 'Não achei a camisa que procuro. E agora?', answer: 'Clique em “Fazer pedido personalizado” acima e envie uma foto ou o nome da camisa pelo WhatsApp. Vamos consultar a disponibilidade, o preço e o prazo para você.' },
@@ -77,7 +78,7 @@ const DEFAULT_CONFIG: SiteConfig = {
   storeName: 'Jopi Sport Shop',
   whatsappNumber: '5582988630287',
   instagram: '@jopisportshop',
-  bannerText: 'FRETE GRÁTIS A PARTIR DE 4 CAMISAS • PIX OU CARTÃO 3X SEM JUROS',
+  bannerText: `FRETE GRÁTIS A PARTIR DE ${FREE_SHIPPING_QUANTITY} CAMISAS • PIX OU CARTÃO 3X SEM JUROS`,
   heroTitle: 'Vista a paixão.\nVista o seu manto.',
   footerDescription: 'Mantos oficiais dos maiores clubes do futebol brasileiro, ligas europeias e seleções mundiais na Jopi Sport Shop. Personalização de nome e número com acabamento profissional e atendimento ágil no WhatsApp.',
   heroDescription: 'Mantos oficiais, edições limitadas de colecionador e clássicos retrô na Jopi Sport Shop com tecnologia de alta performance e pronta entrega para todo o Brasil.',

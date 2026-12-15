@@ -44,7 +44,7 @@ export interface OrderLine {
 }
 export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 
-export const FREE_SHIPPING_QUANTITY = 4;
+export const FREE_SHIPPING_QUANTITY = 3;
 
 export function orderAmounts(lines: Pick<OrderLine,'quantity'|'unitCents'>[], payment: Payment, coupon: string, shippingPolicy: 1 | 2 | 3 | 4 = 2, couponPercent = coupon === 'JOPI10' ? 10 : 0, discountPolicy: 0 | 1 | 2 = 2) {
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
