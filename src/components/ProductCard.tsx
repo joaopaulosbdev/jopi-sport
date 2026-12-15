@@ -1,10 +1,8 @@
 'use client';
 import { productTitle } from '@/lib/productTitle';
 import { displaySizes } from '@/lib/shirtSizes';
-import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
-import { encomendarProduto } from '@/lib/encomenda';
 import { stockLimitMessage } from '@/lib/stockMessage';
 
 import React, { useState } from 'react';
@@ -19,7 +17,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, stock, cart, storeConfig } = useStore();
+  const { addToCart, stock, cart } = useStore();
   const [chosenSize, setSelectedSize] = useState('');
   const selectedSize = product.sizes.includes(chosenSize) ? chosenSize : product.sizes[0] || '';
   const [added, setAdded] = useState(false);
@@ -46,8 +44,6 @@ export default function ProductCard({ product }: ProductCardProps) {
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
-
-  const handleWhatsAppBuy = () => encomendarProduto(storeConfig.whatsappNumber, product, selectedSize);
 
   const image = product.images[0];
 
@@ -166,13 +162,6 @@ export default function ProductCard({ product }: ProductCardProps) {
             </>
           )}
         </button> : <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button>}
-        {!product.isReadyDelivery && <button
-          onClick={handleWhatsAppBuy}
-          className="cursor-pointer flex items-center justify-center gap-1.5 py-2.5 bg-[#121415] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider transition-colors"
-        >
-          <WhatsAppIcon size={14} className="text-[#FFD900]" />
-          <span>Encomendar pelo WhatsApp</span>
-        </button>}
         {stockWarning && <p role="status" className="text-xs leading-relaxed text-[#FFD900]">{stockWarning}</p>}
       </div>
 

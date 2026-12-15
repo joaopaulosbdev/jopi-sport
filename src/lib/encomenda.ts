@@ -1,8 +1,3 @@
-import { productTitle } from './productTitle';
-import type { Product } from '@/types';
-import { catalogPhotoId } from '@/lib/catalogPhotos';
-import { productUrl } from '@/utils/productUrl';
-
 function whatsappUrl(number: string, message: string) {
   const destination = number.replace(/\D/g, '');
   return destination && destination !== '5511999999999' ? 'https://wa.me/' + destination + '?text=' + encodeURIComponent(message) : undefined;
@@ -20,9 +15,4 @@ export function openEncomenda(number: string, model?: string, size?: string, pho
   const url = whatsappUrl(number, message);
   if (url) window.open(url, '_blank', 'noopener,noreferrer');
   else window.alert('O WhatsApp de encomendas ainda não foi configurado pela loja.');
-}
-
-export function encomendarProduto(number: string, product: Product, size: string) {
-  const photo = product.images[0];
-  openEncomenda(number, productTitle(product), size, catalogPhotoId(photo) ? productUrl(product.id) : photo);
 }

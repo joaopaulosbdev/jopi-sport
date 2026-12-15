@@ -3,12 +3,10 @@ import { productTitle, genderNames } from '@/lib/productTitle';
 import { useShippingOptions } from '@/lib/shippingPreview';
 import { money } from '@/lib/orders';
 import { displaySizes, shirtSizes, chartNames, defaultChart } from '@/lib/shirtSizes';
-import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { stockLimitMessage } from '@/lib/stockMessage';
 import { AvailabilityBadge, VersionBadge } from '@/components/ProductBadges';
 import CatalogPhoto from '@/components/CatalogPhoto';
 import { PREORDER_TERM, PREORDER_TERMS } from '@/lib/orders';
-import { encomendarProduto } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -94,8 +92,6 @@ export default function ProductDetailPage({ id }: {id:string}) {
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
   };
-
-  const handleWhatsAppBuy = () => encomendarProduto(storeConfig.whatsappNumber, product, selectedSize);
 
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -370,13 +366,6 @@ export default function ProductDetailPage({ id }: {id:string}) {
                   </>
                 )}
               </button> : <button disabled className="w-full bg-neutral-800 text-neutral-300 py-3 text-xs font-bold uppercase">Fora de estoque</button>}
-        {!product.isReadyDelivery && <button
-                onClick={handleWhatsAppBuy}
-                className="cursor-pointer w-full py-3.5 bg-[#1e2021] hover:bg-[#282a2c] text-white hover:text-[#FFD900] border border-[#333537] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
-              >
-                <WhatsAppIcon size={18} className="text-[#FFD900]" />
-                <span>Encomendar pelo WhatsApp</span>
-        </button>}
               {stockWarning && <p role="status" className="text-sm text-[#FFD900]">{stockWarning}</p>}
             </div>
 
