@@ -6,6 +6,7 @@ import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { openEncomenda, pedidoPersonalizadoUrl } from '@/lib/encomenda';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import LeagueStrip from '@/components/LeagueStrip';
 import { categoryFilters, productFilters, generalFilters } from '@/lib/catalogFilters';
 import HeroSection from '@/components/HeroSection';
@@ -166,6 +167,14 @@ export default function Home() {
           : catalogStatus === 'loading' || inventoryStatus === 'loading' ? <p role="status">Carregando camisas…</p>
           : !ready.length && (
           <p className="text-sm text-[#c6c9ac]">Nenhuma camisa disponível para pronta entrega no momento.</p>
+        )}
+        {ready.length > 0 && (
+          <div className="mt-4 flex justify-center sm:mt-6">
+            <Link href="/pronta-entrega/" aria-label="Ver mais camisas à pronta entrega"
+              className="inline-flex min-h-11 items-center justify-center bg-[#FFD900] px-10 text-xs font-black uppercase tracking-wider text-[#121415] transition-colors hover:bg-white">
+              Ver mais
+            </Link>
+          </div>
         )}
       </ShirtShelf>
 

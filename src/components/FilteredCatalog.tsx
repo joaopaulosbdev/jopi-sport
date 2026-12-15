@@ -28,17 +28,20 @@ const compare: Record<Sort, (a: Product, b: Product) => number> = {
   high: (a, b) => b.price - a.price,
 };
 
-export default function FilteredCatalog({ items, clubs = false }: { items: Product[]; clubs?: boolean }) {
+export default function FilteredCatalog({ items: catalog, clubs = false, readyOnlyPage = false }: {
+  items: Product[]; clubs?: boolean; readyOnlyPage?: boolean;
+}) {
   const [selected, setSelected] = useState(empty);
   const [sort, setSort] = useState<Sort>('season');
   const [expanded, setExpanded] = useState<Group | 'order' | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(items);
+  const { readyOnly, setReadyOnly, visible, status } = useReadyDelivery(catalog, readyOnlyPage);
+  const items = readyOnlyPage ? visible : catalog;
   const teams = clubs ? [...new Set(items.map(p => p.team))].sort((a,b) => a.localeCompare(b, 'pt-BR')) : [];
   const seasons = seasonOptions(selected.team.length ? items.filter(p => selected.team.includes(p.team)) : items);
   const groups: { key: Group; label: string; options: string[][] }[] = [
-    { key: 'team', label: 'Clube', options: teams.map(t => [t,t]) },
+    { key: 'team', label: readyOnlyPage ? 'Clube ou seleção' : 'Clube', options: teams.map(t => [t,t]) },
     { key: 'season', label: 'Temporada', options: [
       ...seasons.recent.map(s => [s,s]), ...(seasons.hasOlder ? [['older','Demais temporadas']] : []),
     ] },
@@ -46,7 +49,7 @@ export default function FilteredCatalog({ items, clubs = false }: { items: Produ
     { key: 'gender', label: 'Gênero', options: Object.entries(genderNames) },
     { key: 'version', label: 'Versão', options: [['torcedor','Torcedor'],['jogador','Jogador']] },
   ];
-  const count = Object.values(selected).reduce((sum, a) => sum + a.length, 0) + Number(readyOnly);
+  const count = Object.values(selected).reduce((sum, a) => sum + a.length, 0) + Number(readyOnly && !readyOnlyPage);
   const result = visible.filter(p =>
     (!selected.team.length || selected.team.includes(p.team)) &&
     (!selected.season.length || selected.season.some(s => matchesSeason(p.season, s, seasons.recent))) &&
@@ -100,7 +103,7 @@ export default function FilteredCatalog({ items, clubs = false }: { items: Produ
   const total = result.length + (result.length === 1 ? ' camisa' : ' camisas');
   const reset = <button type="button" onClick={clear} disabled={!count && sort === 'season'}
     className="min-h-11 cursor-pointer text-xs text-[#FFD900] font-bold hover:underline disabled:opacity-40">Limpar filtros</button>;
-  const delivery = <ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} />;
+  const delivery = !readyOnlyPage && <ReadyDeliverySwitch checked={readyOnly} onChange={setReadyOnly} />;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -140,7 +143,7 @@ export default function FilteredCatalog({ items, clubs = false }: { items: Produ
             <button type="button" aria-label="Fechar filtros" className="grid place-items-center size-11" onClick={() => drawer.current?.close()}><X size={22} /></button>
           </header>
           <div className="overflow-y-auto overscroll-contain px-5 flex-1">
-            <div className="py-3 border-b border-[#333537]">{delivery}</div>
+            {delivery && <div className="py-3 border-b border-[#333537]">{delivery}</div>}
             {sections.map(section => {
               const { key, label } = section;
               const n = key === 'order' ? 0 : selected[key].length;

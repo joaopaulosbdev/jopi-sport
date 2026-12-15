@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react';
 import { useStore } from '@/contexts/StoreContext';
 import type { Product } from '@/types';
 
-export function useReadyDelivery(items: Product[]) {
+export function useReadyDelivery(items: Product[], readyOnlyPage = false) {
   const { stock, inventoryStatus, catalogStatus } = useStore();
-  const [readyOnly, setReadyOnly] = useState(false);
+  const [checked, setReadyOnly] = useState(false);
+  const readyOnly = readyOnlyPage || checked;
   const visible = useMemo(() => readyOnly
     ? items.filter(p => p.isReadyDelivery && p.inStock && stock[p.id] > 0)
     : items, [items, readyOnly, stock]);
