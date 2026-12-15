@@ -10,7 +10,7 @@ import { productUrl } from '@/utils/productUrl';
 import Link from 'next/link';
 import { Product } from '@/types';
 import { useStore } from '@/contexts/StoreContext';
-import { ShoppingBag, Check, Zap } from 'lucide-react';
+import { ShoppingBag, Check } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -19,7 +19,7 @@ interface ProductCardProps {
 export default function ProductCard({ product }: ProductCardProps) {
   const { addToCart, stock, cart } = useStore();
   const [chosenSize, setSelectedSize] = useState('');
-  const selectedSize = product.sizes.includes(chosenSize) ? chosenSize : product.sizes[0] || '';
+  const selectedSize = product.sizes.includes(chosenSize) ? chosenSize : '';
   const [added, setAdded] = useState(false);
   const [stockWarning, setStockWarning] = useState('');
   const [failedImage, setFailedImage] = useState('');
@@ -31,6 +31,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleQuickAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!selectedSize) {
+      setStockWarning('Escolha um tamanho para adicionar à sacola.');
+      return;
+    }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
     if (!product.isReadyDelivery && cart.some(item => item.product.id === product.id && item.size === selectedSize && item.quantity >= 99)) { setAdded(false); setStockWarning('Cada item aceita até 99 unidades.'); return; }
@@ -113,17 +117,20 @@ export default function ProductCard({ product }: ProductCardProps) {
           {/* Size Selector Boxy Chips */}
           <div className="pt-2">
             <div className="flex items-center justify-between text-[10px] text-[#c6c9ac] font-mono uppercase mb-1.5">
-              <span>Tamanho:</span>
+              <span>{selectedSize ? 'Tamanho' : 'Escolha o tamanho'}</span>
               <span className="text-[#FFD900] font-bold">{selectedSize}</span>
             </div>
             <div className="grid grid-flow-col auto-cols-fr gap-1">
               {displaySizes(product.sizes).map((size) => (
                 <button
                   key={size}
+                  aria-pressed={selectedSize === size}
                   type="button" disabled={!product.sizes.includes(size) || (product.isReadyDelivery && (!product.inStock || !(stock[product.id] > 0)))}
                   onClick={(e) => {
                     e.preventDefault();
                     setSelectedSize(size);
+                    setStockWarning('');
+                    setAdded(false);
                   }}
                   className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed min-w-0 h-7 px-0 text-[11px] font-mono font-bold transition-all ${
                     selectedSize === size

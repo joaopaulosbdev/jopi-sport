@@ -19,7 +19,6 @@ import {
   Ruler, 
   ArrowLeft, 
   Sparkles,
-  Zap,
   CheckCircle2,
   Lock
 } from 'lucide-react';
@@ -34,7 +33,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const freight = useShippingOptions(product?.isReadyDelivery ? quoteCep : '', 1);
   const [chosenSize, setSelectedSize] = useState('');
   const [stockWarning, setStockWarning] = useState('');
-  const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : product?.sizes[0] || '';
+  const selectedSize = product?.sizes.includes(chosenSize) ? chosenSize : '';
   const [customName, setCustomName] = useState('');
   const [customNumber, setCustomNumber] = useState('');
   const [includePatch, setIncludePatch] = useState(false);
@@ -76,6 +75,10 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const totalPrice = product.price + customizationFee + patchFee;
 
   const handleAddToCart = () => {
+    if (!selectedSize) {
+      setStockWarning('Escolha um tamanho para adicionar à sacola.');
+      return;
+    }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter(item => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
     if (!product.isReadyDelivery && cart.some(item => item.product.id === product.id && item.size === selectedSize && item.quantity >= 99)) { setAdded(false); setStockWarning('Cada item aceita até 99 unidades.'); return; }
@@ -235,7 +238,12 @@ export default function ProductDetailPage({ id }: {id:string}) {
                   <button
                     key={size}
                     type="button" disabled={!product.sizes.includes(size) || (product.isReadyDelivery && (!product.inStock || !(stock[product.id] > 0)))}
-                    onClick={() => setSelectedSize(size)}
+                    aria-pressed={selectedSize === size}
+                    onClick={() => {
+                      setSelectedSize(size);
+                      setStockWarning('');
+                      setAdded(false);
+                    }}
                     className={`disabled:line-through disabled:opacity-45 disabled:cursor-not-allowed min-w-0 h-10 px-0 text-xs font-mono font-bold transition-all flex items-center justify-center ${
                       selectedSize === size
                         ? 'bg-[#FFD900] text-[#121415] shadow-[0_0_12px_rgba(255, 217, 0,0.35)]'

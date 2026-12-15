@@ -207,6 +207,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       includePatch = false,
     } = params;
 
+    if (!size || !product.sizes.includes(size)) return;
     if (!product.inStock || (product.isReadyDelivery && !stock[product.id])) return;
     let unitPrice = product.price;
     if (customName.trim() || customNumber.trim()) {
