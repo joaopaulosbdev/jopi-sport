@@ -59,7 +59,7 @@ export default function ChampionshipSlugPage({ slug }: Props) {
         {/* Header Banner */}
         <div className="bg-[#1e2021] border border-[#333537] p-4 sm:p-6 mb-5 md:mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="w-16 h-16 bg-surface-container flex items-center justify-center overflow-hidden shrink-0 p-1">
+            <div className="w-16 h-16 flex items-center justify-center overflow-hidden shrink-0 p-1">
               {category.imageUrl ? (
                 <CatalogPhoto src={category.imageUrl} alt={category.name} className="w-full h-full object-contain" />
               ) : (

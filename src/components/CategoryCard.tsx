@@ -15,30 +15,28 @@ export default function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
       href={category.type === 'championship' ? championshipUrl(category.slug) : nationalTeamUrl(category.slug)}
-      className="group relative bg-[#1e2021] border border-[#333537] hover:border-[#FFD900] p-4 sm:p-5 shadow-lg hover:shadow-[0_0_20px_rgba(255, 217, 0,0.15)] transition-all flex flex-col justify-between overflow-hidden"
+      className="group flex min-w-0 flex-col gap-2 border border-[#333537] bg-[#1e2021] p-3 transition-colors hover:border-[#FFD900] focus-visible:outline-[#FFD900] sm:p-4"
     >
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between">
         {category.imageUrl ? (
-          <div className="w-12 h-12 bg-surface-container flex items-center justify-center p-1 group-hover:scale-105 transition-transform">
+          <div className="size-10 sm:size-12 group-hover:scale-105 transition-transform">
             <CatalogPhoto loading="lazy"
               src={category.imageUrl}
-              alt={category.name}
+              alt=""
               className="w-full h-full object-contain"
             />
           </div>
         ) : (
-          <div className="w-12 h-12 bg-surface-container text-[#FFD900] flex items-center justify-center font-bold text-sm uppercase group-hover:scale-105 transition-transform">
+          <div className="size-10 sm:size-12 text-[#FFD900] flex items-center justify-center group-hover:scale-105 transition-transform">
             {category.type === 'championship' ? <Trophy size={20} /> : <Globe2 size={20} />}
           </div>
         )}
 
-        <span className="w-8 h-8 bg-[#121415] border border-[#333537] group-hover:bg-[#FFD900] group-hover:text-[#121415] text-[#c6c9ac] flex items-center justify-center transition-colors">
-          <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
-        </span>
+        <ArrowRight aria-hidden size={18} className="text-[#FFD900] group-hover:translate-x-0.5 transition-transform" />
       </div>
 
       <div>
-        <h3 className="font-headline-sm font-bold text-base sm:text-lg text-white group-hover:text-[#FFD900] uppercase tracking-wide transition-colors">
+        <h3 className="font-headline-sm font-bold text-base sm:text-lg text-white group-hover:text-[#FFD900] uppercase tracking-wide break-words transition-colors">
           {category.name}
         </h3>
 
@@ -50,10 +48,6 @@ export default function CategoryCard({ category }: CategoryCardProps) {
         )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-[#333537]/60 flex items-center justify-between text-[11px] font-mono font-bold uppercase text-[#FFD900]">
-        <span>EXPLORAR MANTOS</span>
-        <span className="group-hover:translate-x-1 transition-transform">→</span>
-      </div>
     </Link>
   );
 }

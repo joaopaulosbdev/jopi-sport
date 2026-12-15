@@ -13,7 +13,7 @@ function LeagueLogo({ league }: { league: Category }) {
   const words = league.name.trim().split(/\s+/);
   const initials = words.length === 1 ? words[0].slice(0, 3) : words.map(word => word[0]).join('').slice(0, 3);
   return (
-    <span className="flex h-[72px] items-center justify-center bg-surface-container p-2 sm:h-28 sm:p-4">
+    <span className="flex h-12 items-center justify-center sm:h-16">
       {src && failed !== src
         ? <CatalogPhoto src={src} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(src)} />
         : <span aria-hidden className="font-headline-md text-xl font-bold uppercase text-[#FFD900] sm:text-3xl">{initials}</span>}
@@ -62,7 +62,7 @@ export default function LeagueStrip({ leagues }: { leagues: Category[] }) {
     setInteracting(false);
   }
   // Each half must cover the entire 1184px shelf, even with only a few leagues.
-  const count = Math.ceil(8 / leagues.length) * leagues.length;
+  const count = Math.ceil(11 / leagues.length) * leagues.length;
   return (
     <section aria-labelledby="league-title" className="mx-auto max-w-7xl px-4 lg:px-12">
       <div className="mb-3 flex items-center justify-between gap-3 sm:mb-5">
@@ -93,9 +93,9 @@ export default function LeagueStrip({ leagues }: { leagues: Category[] }) {
             return (
               <Link key={league.id + '-' + index} href={championshipUrl(league.slug)} prefetch={false}
                 aria-hidden={copy} tabIndex={copy ? -1 : 0}
-                className="w-[104px] shrink-0 px-1 text-center text-xs sm:w-[152px] sm:px-2 sm:text-sm font-bold text-white hover:text-[#FFD900] focus-visible:outline-offset-[-2px]">
+                className="w-[84px] shrink-0 px-1 text-center text-[11px] leading-tight sm:w-28 sm:px-1.5 sm:text-[13px] font-bold text-white hover:text-[#FFD900] focus-visible:outline-offset-[-2px]">
                 <LeagueLogo league={league} />
-                <span className="mt-2 block break-words sm:mt-3">{league.name}</span>
+                <span className="mt-2 block break-words">{league.name}</span>
               </Link>
             );
           })}

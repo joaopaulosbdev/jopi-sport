@@ -55,7 +55,7 @@ function Championships() {
                 Futebol Sul-Americano
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
               {southAmerica.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
@@ -72,7 +72,7 @@ function Championships() {
                 Futebol Europeu & UCL
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
               {europe.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
@@ -89,7 +89,7 @@ function Championships() {
                 Outros Campeonatos
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
               {others.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
