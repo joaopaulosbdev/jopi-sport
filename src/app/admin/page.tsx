@@ -123,6 +123,7 @@ export default function AdminDashboardPage() {
   const [version, setVersion] = useState<'torcedor' | 'jogador'>('torcedor');
   const [isReadyDelivery, setIsReadyDelivery] = useState(true);
   const [price, setPrice] = useState('159,90');
+  const [premiumSpecial, setPremiumSpecial] = useState(false);
   const [originalPrice, setOriginalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [sizes, setSizes] = useState<string[]>(['P', 'M', 'G', 'GG']);
@@ -238,6 +239,7 @@ export default function AdminDashboardPage() {
     setVersion('torcedor');
     setIsReadyDelivery(true);
     setPrice('159,90');
+    setPremiumSpecial(false);
     setOriginalPrice('');
     setDescription('');
     setSizes(['P', 'M', 'G', 'GG']);
@@ -268,6 +270,7 @@ export default function AdminDashboardPage() {
     setVersion(prod.version || 'torcedor');
     setIsReadyDelivery(prod.isReadyDelivery ?? true);
     setPrice(formatPrice(prod.price));
+    setPremiumSpecial(!!prod.premiumSpecial);
     setOriginalPrice(prod.originalPrice == null ? '' : formatPrice(prod.originalPrice));
     setDescription(prod.description || '');
     setSizes(prod.sizes || ['P', 'M', 'G', 'GG']);
@@ -303,7 +306,7 @@ export default function AdminDashboardPage() {
     }
 
     if (!availableSizes.length) { alert('Selecione pelo menos um tamanho disponível.'); return; }
-    const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice(type, version);
+    const parsedPrice = isReadyDelivery ? parsePrice(price) : preorderPrice(type, version, premiumSpecial);
     const parsedOriginalPrice = originalPrice ? parsePrice(originalPrice) : undefined;
     const pendingPhoto = imageUrl.trim();
     const images = pendingPhoto && !imageList.includes(pendingPhoto) ? [...imageList, pendingPhoto] : imageList;
@@ -314,6 +317,7 @@ export default function AdminDashboardPage() {
       category,
       subcategory,
       price: parsedPrice,
+      premiumSpecial: type === 'special' && premiumSpecial,
       originalPrice: parsedOriginalPrice,
       description: description.trim() || `Camisa ${team} temporada ${season}. Confeccionada com materiais de alta qualidade e respirabilidade.`,
       images,
@@ -932,7 +936,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    value={isReadyDelivery ? price : formatPrice(preorderPrice(type, version))}
+                    value={isReadyDelivery ? price : formatPrice(preorderPrice(type, version, premiumSpecial))}
                     readOnly={!isReadyDelivery}
                     aria-label="Preço de venda"
                     {...(isReadyDelivery ? priceInput(setPrice) : {})}
@@ -954,15 +958,21 @@ export default function AdminDashboardPage() {
                     {...priceInput(setOriginalPrice)}
                     className="w-full bg-[#F8F9FA] border border-neutral-300 rounded-lg px-3.5 py-2 text-xs text-black focus:outline-none focus:border-black"
                   />
-                  {originalPrice && parsePrice(originalPrice) <= (isReadyDelivery ? parsePrice(price) : preorderPrice(type, version)) && (
+                  {originalPrice && parsePrice(originalPrice) <= (isReadyDelivery ? parsePrice(price) : preorderPrice(type, version, premiumSpecial)) && (
                     <p className="mt-1 text-xs text-neutral-700">Para exibir o desconto, informe um preço original maior que o preço de venda.</p>
                   )}
                 </div>
                 {!isReadyDelivery && (
                   <p className="sm:col-span-full text-xs text-neutral-700" role="status">
                     Camisas Retrô e todas as versões Jogador custam R$ {formatPrice(preorderPrice('retro', version))}.
-                    As demais camisas Torcedor, incluindo Edição Especial, custam R$ {formatPrice(preorderPrice('special', 'torcedor'))}.
+                    As demais camisas Torcedor custam R$ {formatPrice(preorderPrice('special', 'torcedor'))}, salvo edições especiais marcadas abaixo.
                   </p>
+                )}
+                {!isReadyDelivery && type === 'special' && version === 'torcedor' && (
+                  <label className="sm:col-span-full flex items-center gap-2 text-sm text-neutral-800">
+                    <input type="checkbox" checked={premiumSpecial} onChange={event => setPremiumSpecial(event.target.checked)} />
+                    Usar R$ 189,90 nesta edição especial
+                  </label>
                 )}
               </div>
 

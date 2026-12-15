@@ -6,6 +6,7 @@ export interface Product {
   subcategory: string; // e.g., "brasileirao", "premier-league", "brasil", etc.
   price: number;
   originalPrice?: number;
+  premiumSpecial?: boolean;
   description: string;
   images: string[];
   sizes: string[];
