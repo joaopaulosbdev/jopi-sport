@@ -120,7 +120,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
           
           {/* Left Column: Gallery */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="min-w-0 lg:col-span-7 space-y-4">
             
             <div className="relative aspect-[4/5] bg-[#0c0e10] border border-[#333537] overflow-hidden shadow-2xl">
               {/* Badges */}
@@ -191,7 +191,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
           </div>
 
           {/* Right Column: Purchasing & Personalization */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="min-w-0 lg:col-span-5 space-y-6">
             
             {/* Header info */}
             <div className="space-y-2 border-b border-[#333537] pb-6">
@@ -206,7 +206,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                     De R$ {product.originalPrice.toFixed(2).replace('.', ',')}
                   </div>
                 )}
-                <div className="flex items-baseline gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="text-[#FFD900] font-headline-sm text-4xl font-black">
                     R$ {totalPrice.toFixed(2).replace('.', ',')}
                   </span>
@@ -222,12 +222,12 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
             {/* Sizing Selector */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs font-mono">
                 <span className="text-white uppercase font-bold">Selecione o Tamanho:</span>
                 <button
                   type="button"
                   onClick={() => setShowSizeModal(true)}
-                  className="text-[#FFD900] hover:underline flex items-center gap-1 uppercase font-bold"
+                  className="text-[#FFD900] hover:underline flex min-h-10 items-center gap-1 uppercase font-bold"
                 >
                   <Ruler size={13} /> Tabela de Medidas
                 </button>
@@ -393,15 +393,16 @@ export default function ProductDetailPage({ id }: {id:string}) {
 
       {/* Sizing Modal */}
       {showSizeModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1e2021] border border-[#333537] max-w-lg w-full max-h-[90dvh] overflow-y-auto p-3 sm:p-6 space-y-4 shadow-2xl">
+        <div className="size-guide fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+          <div role="dialog" aria-modal="true" aria-label="Tabela de medidas" className="bg-[#1e2021] border border-[#333537] max-w-lg min-w-0 w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#333537]">
               <h3 className="font-headline-sm text-lg font-bold uppercase text-white">
                 Tabela de medidas · {chartNames[chartKey]}
               </h3>
               <button
                 onClick={() => setShowSizeModal(false)}
-                className="text-[#c6c9ac] hover:text-white text-lg font-mono font-bold"
+                aria-label="Fechar tabela de medidas"
+                className="shrink-0 size-11 text-[#c6c9ac] hover:text-white text-lg font-mono font-bold"
               >
                 ✕
               </button>
