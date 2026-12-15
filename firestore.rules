@@ -40,12 +40,21 @@ service cloud.firestore {
         && shortText(d.address,5,240) && d.cep.matches('[0-9]{8}')
         && d.phone.matches('[0-9]{10,13}');
     }
+    function catalogItem(line) {
+      let page = line.get('catalogPage', '');
+      let first = /databases/$(database)/documents/catalogPages/0;
+      return page == ''
+        ? ((!exists(first) || get(first).data.get('legacy',false))
+          ? get(/databases/$(database)/documents/jopiStore/products).data.items[line.catalogIndex] : null)
+        : (page is string && page.matches('[0-9]+')
+          ? get(/databases/$(database)/documents/catalogPages/$(page)).data.items[line.catalogIndex] : null);
+    }
     function validLine(line, preorder) {
-      let p = get(/databases/$(database)/documents/jopiStore/products).data.items[line.catalogIndex];
+      let p = catalogItem(line);
       let custom = line.customName != '' || line.customNumber != '';
       let extra = custom ? math.round(p.get('customizationPrice',20) * 100) : 0;
       let patch = line.includePatch ? math.round(p.get('patchPrice',15) * 100) : 0;
-      return line.keys().hasOnly(['catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch','stockBefore','stockAfter','previousLine','nextLine','unitsThroughLine'])
+      return line.keys().hasOnly(['catalogPage','catalogIndex','productId','name','size','quantity','unitCents','customName','customNumber','includePatch','stockBefore','stockAfter','previousLine','nextLine','unitsThroughLine'])
         && line.catalogIndex is int && line.catalogIndex >= 0
         && p.id == line.productId && p.name == line.name && p.inStock && p.isReadyDelivery == !preorder
         && (line.size in p.sizes || (preorder && line.size in ['P','M','G','GG','G1','G2','G3']))
@@ -329,9 +338,18 @@ service cloud.firestore {
         && request.resource.data.items.diff(resource.data.items).removedKeys().size() == 1;
     }
 
+    match /catalogPages/{page} {
+      allow read: if true;
+      allow create, update: if isAdmin() && page.matches('[0-9]+')
+        && request.resource.data.keys().hasOnly(['items', 'details', 'count'])
+        && request.resource.data.items is list && request.resource.data.details is string
+        && (page != '0' || (request.resource.data.count is int && request.resource.data.count > 0));
+      allow delete: if page != '0' && isAdmin();
+    }
     match /jopiStore/{section} {
       allow get: if section in ['products', 'categories', 'settings'];
-      allow create, update: if section in ['products', 'categories', 'settings'] && isAdmin();
+      allow create, update: if isAdmin() && (section in ['categories', 'settings']
+        || (section == 'products' && !exists(/databases/$(database)/documents/catalogPages/0)));
     }
 
     match /catalogPhotos/{id} {

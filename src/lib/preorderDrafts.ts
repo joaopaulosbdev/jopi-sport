@@ -2,6 +2,7 @@ import { deleteField, doc, getFirestore, onSnapshot, runTransaction } from 'fire
 import { getFirebaseApp } from '@/lib/firebase';
 import { applyPreorderRules } from '@/lib/preorderPricing';
 import { storeProduct } from '@/lib/catalogProduct';
+import { writeCatalog } from '@/lib/catalogStorage';
 import type { Product } from '@/types';
 
 function draftsRef() {
@@ -22,18 +23,14 @@ export function watchDrafts(receive: (items: Product[]) => void, fail: () => voi
 
 export async function finishDraft(id: string, product?: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) {
   const drafts = draftsRef();
-  const catalog = doc(drafts.firestore, 'jopiStore', 'products');
   await runTransaction(drafts.firestore, async transaction => {
     const pending = await transaction.get(drafts);
     if (!pending.data()?.items?.[id]) throw new Error('Este cadastro já foi processado.');
     if (product) {
       if (!product.images.some(image => image.trim())) throw new Error('Adicione uma foto.');
-      const current = await transaction.get(catalog);
-      const items: Product[] = current.data()?.items;
-      if (!Array.isArray(items) || items.some(item => item.id === id)) throw new Error('Catálogo indisponível ou cadastro duplicado.');
       const now = new Date().toISOString();
       const entry = applyPreorderRules({ ...product, id, createdAt: now, updatedAt: now, ...(product.featured && { featuredAt: now }) });
-      transaction.update(catalog, { items: [JSON.parse(JSON.stringify(storeProduct(entry))), ...items] });
+      await writeCatalog(drafts.firestore, transaction, items => [storeProduct(entry), ...items]);
     }
     transaction.update(drafts, { [`items.${id}`]: deleteField() });
   });

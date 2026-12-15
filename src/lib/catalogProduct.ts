@@ -2,7 +2,7 @@ import type { Product } from '@/types';
 import { applyPreorderRules } from './preorderPricing';
 import { shirtSizes } from './shirtSizes';
 
-type StoredProduct = Omit<Product, 'description' | 'updatedAt' | 'featured' | 'isNew'> &
+export type StoredProduct = Omit<Product, 'description' | 'updatedAt' | 'featured' | 'isNew'> &
   Partial<Pick<Product, 'description' | 'updatedAt' | 'featured' | 'isNew'>> & { f?: number };
 
 export const bulkFields = {
@@ -11,8 +11,7 @@ export const bulkFields = {
 } as const;
 export type BulkChanges = Partial<Record<keyof typeof bulkFields, boolean>>;
 
-// O catálogo inteiro ocupa um documento. Só omitimos valores que a leitura
-// consegue reconstruir sem perder informações das encomendas.
+// Só omitimos valores que a leitura consegue reconstruir.
 export function storeProduct(product: Product): StoredProduct {
   if (product.isReadyDelivery) return product;
   const stored: StoredProduct = { ...product };

@@ -2,6 +2,7 @@ import { increment, collection, doc, getDocFromServer, getFirestore, runTransact
 import { getCustomerAuth } from './customerAuth';
 import { getFirebaseApp } from './firebase';
 import { newOrderNumber } from './orderNumber';
+import { catalogPosition } from './catalogPages';
 import type { CartItem, Product } from '@/types';
 
 export const statuses = ['Processando', 'Pago', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'] as const;
@@ -23,7 +24,7 @@ export function preorderShipping(quantity: number): OrderShipping {
 }
 export interface Delivery { cpf?: string; name: string; phone: string; city: string; address: string; cep: string }
 export interface OrderLine {
-  catalogIndex: number; productId: string; name: string; size: string; quantity: number;
+  catalogIndex: number; catalogPage?: string; productId: string; name: string; size: string; quantity: number;
   unitCents: number; customName: string; customNumber: string; includePatch: boolean;
 }
 export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -61,7 +62,7 @@ export function prepareLines(cart: CartItem[], catalog: Product[]): OrderLine[] 
     if ((personalized && p.hasCustomizationOption === false) || (item.includePatch && (p.hasPatchOption === false || p.hasCustomizationOption === false))) throw new Error('Revise a personalização de ' + p.name);
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) throw new Error('Use de 1 a 99 unidades por item.');
     const unitCents = Math.round(p.price*100) + (personalized ? Math.round((p.customizationPrice ?? 20)*100) : 0) + (item.includePatch ? Math.round((p.patchPrice ?? 15)*100) : 0);
-    return { catalogIndex, productId:p.id, name:p.name, size:item.size, quantity:item.quantity,
+    return { ...(catalogPosition(p) ?? { catalogIndex }), productId:p.id, name:p.name, size:item.size, quantity:item.quantity,
       unitCents, customName, customNumber, includePatch:Boolean(item.includePatch) };
   });
 }

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
+import { watchCatalog, writeCatalog, type CatalogChange } from '@/lib/catalogStorage';
 import { applyPreorderRules } from '@/lib/preorderPricing';
 import { bulkUpdate, type BulkChanges, readProduct, storeProduct } from '@/lib/catalogProduct';
 import { initialCategories } from '@/data/categories';
@@ -87,10 +88,14 @@ const DEFAULT_CONFIG: SiteConfig = {
 
 type AccessStatus = 'checking' | 'signedOut' | 'denied' | 'unavailable' | 'allowed';
 
-function storeDocument(section: string) {
+function storeDatabase() {
   const app = getFirebaseApp();
   if (!app) throw new Error('Firebase indisponível.');
-  return doc(getFirestore(app), 'jopiStore', section);
+  return getFirestore(app);
+}
+
+function storeDocument(section: string) {
+  return doc(storeDatabase(), 'jopiStore', section);
 }
 
 async function changeList<T extends { id: string }>(
@@ -143,9 +148,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setInventoryStatus('ready');
         }
       }, () => { setStock({}); setInventoryStatus('error'); }),
-      onSnapshot(storeDocument('products'), {includeMetadataChanges:true}, snap => {
-        if (snap.metadata.fromCache) return;
-        setProducts((snap.data()?.items ?? []).map(readProduct));
+      watchCatalog(getFirestore(app), items => {
+        setProducts(items);
         setCatalogStatus('ready');
       }, () => setCatalogStatus('error')),
       onSnapshot(storeDocument('categories'), { includeMetadataChanges: true }, snap => {
@@ -269,9 +273,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateStoreConfig = (settings: Partial<SiteConfig>) =>
     setDoc(storeDocument('settings'), settings, { merge: true });
-  type StoredProduct = ReturnType<typeof storeProduct>;
-  const productChange = (change: (items: StoredProduct[]) => StoredProduct[]) =>
-    changeList('products', sampleProducts, change);
+  const productChange = (change: CatalogChange) => {
+    const db = storeDatabase();
+    return runTransaction(db, tx => writeCatalog(db, tx, change));
+  };
   const categoryChange = (change: (items: Category[]) => Category[]) => changeList('categories', initialCategories, change);
   const addProduct: StoreContextType['addProduct'] = async data => {
     const now = new Date().toISOString();
@@ -284,7 +289,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (item.id !== id) return item;
       const timestamp = new Date().toISOString();
       return storeProduct(applyPreorderRules({ ...readProduct(item), ...changes,
-        ...(changes.featured === true && !item.featured ? { featuredAt: timestamp } : {}),
+        ...(changes.featured === true && !item.featured && item.f == null ? { featuredAt: timestamp } : {}),
         updatedAt: timestamp }));
     });
   });
@@ -308,7 +313,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         inventoryStatus,
         setStockQuantity: async (id, expected, quantity) => {
           if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error('Informe uma quantidade inteira válida.');
-          const db = storeDocument('products').firestore;
+          const db = storeDatabase();
           const ref = doc(db, 'inventory', id);
           await runTransaction(db, async transaction => {
             const current = await transaction.get(ref);
