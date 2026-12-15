@@ -77,7 +77,7 @@ export default function Header() {
       )}
 
       {/* Main Bar */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-1 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-4 max-[380px]:px-2 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-1 sm:gap-4">
         
         {/* Brand Logo - Official Jopi Sport Shop */}
         <Link href="/" aria-label="Jopi Sport Shop" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
@@ -89,11 +89,11 @@ export default function Header() {
               <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white font-headline-sm">
                 JOPI
               </span>
-              <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-[#FFD900] ml-1.5 font-headline-sm max-[440px]:hidden">
+              <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-[#FFD900] ml-1.5 font-headline-sm max-[540px]:hidden">
                 SPORT SHOP
               </span>
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5 max-[440px]:hidden">
+            <div className="flex items-center gap-1.5 mt-0.5 max-[540px]:hidden">
               <span className="h-0.5 w-3 bg-[#FFD900]" />
               <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#c6c9ac]">
                 A LOJA DO TORCEDOR
@@ -223,9 +223,9 @@ export default function Header() {
         {/* Action Buttons: Cart & Mobile Menu */}
         <div className="flex items-center gap-1 sm:gap-3">
           <Link href="/conta/" className="flex shrink-0 items-center gap-1.5 p-1 text-white hover:text-[#FFD900] sm:gap-2 sm:p-2">
-            <UserRound aria-hidden="true" size={24} className="shrink-0 rounded-full border border-current p-0.5" />
-            <span className="flex flex-col text-left leading-tight">
-              <span className="max-w-28 truncate text-xs font-bold sm:text-sm">
+            <UserRound aria-hidden="true" size={24} className="shrink-0 rounded-full border border-current p-0.5 max-[380px]:hidden" />
+            <span className="flex flex-col text-left leading-tight max-[380px]:max-w-[74px]">
+              <span className="max-w-28 max-[380px]:max-w-full truncate text-xs font-bold sm:text-sm">
                 {account?.name ? `Olá, ${account.name}` : account === undefined ? 'Minha conta' : 'Olá,'}
               </span>
               {account !== undefined && <span className="text-[11px] text-neutral-300">{account ? 'Minha conta' : 'Entre ou Cadastre-se'}</span>}
@@ -234,7 +234,7 @@ export default function Header() {
           {/* Cart Button */}
           <Link
             href="/carrinho"
-            className="cursor-pointer relative flex items-center gap-2.5 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-2 sm:px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
+            className="cursor-pointer relative flex items-center gap-2.5 max-[380px]:gap-1 bg-[#FFD900] text-[#121415] hover:bg-white hover:text-black font-bold uppercase tracking-wider px-2 sm:px-4 py-2.5 transition-all shadow-[0_0_15px_rgba(255,217,0,0.3)]"
           >
             <ShoppingBag size={18} className="stroke-[2.5]" />
             <span className="hidden sm:inline text-xs font-black">Sacola</span>
