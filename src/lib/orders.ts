@@ -16,7 +16,7 @@ export function orderProgress(status: OrderStatus | 'Recebido', paymentState?: s
 }
 export type Payment = 'Pix' | 'Cartao';
 export interface OrderShipping { name: string; cents: number; days: number | null; importFeeCents?: number }
-const minDays = 40;
+const minDays = 30;
 const maxDays = 60;
 export const PREORDER_TERM = `Entrega em ${minDays} a ${maxDays} dias corridos. Sua camisa pode chegar antes.`;
 export const PREORDER_FEE_INFO = 'Taxa de importação de R$ 49,90 por pedido de 1 ou 2 camisas. A partir de 3, você fica isento.';

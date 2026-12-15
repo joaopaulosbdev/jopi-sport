@@ -20,7 +20,7 @@ function DeliveryEstimate({ order }: { order: CustomerOrder }) {
       {confirmed ? <>
         <p className="mt-1 font-semibold">{preorderWindow(confirmed)}</p>
         <p className="mt-1 text-xs">Pagamento confirmado em {confirmed.toLocaleDateString('pt-BR', { timeZone: 'America/Maceio' })}.</p>
-      </> : <p className="mt-1">{paid ? PREORDER_TERM : 'As datas serão exibidas após a confirmação do pagamento. O prazo é de 40 a 60 dias corridos.'}</p>}
+      </> : <p className="mt-1">{PREORDER_TERM}{!paid && ' As datas serão exibidas após a confirmação do pagamento.'}</p>}
     </div>
   );
 }
