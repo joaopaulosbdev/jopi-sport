@@ -7,9 +7,10 @@ import { openEncomenda } from '@/lib/encomenda';
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
+import { isFirebaseConfigured } from '@/lib/firebase';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useStore } from '@/contexts/StoreContext';
 import BrandLogo from '@/components/BrandLogo';
 import { 
@@ -32,16 +33,18 @@ const mobileLinks = [
 const mobileItem = 'flex w-full min-h-12 cursor-pointer touch-manipulation items-center justify-between gap-2 px-3 py-2 bg-[#1e2021] border border-[#333537] text-left text-xs min-[360px]:text-sm font-bold uppercase min-[390px]:tracking-wider tracking-normal text-white hover:text-[#FFD900] active:text-[#FFD900]';
 
 export default function Header() {
-  const { storeConfig, configReady, cartCount, cartTotal, searchQuery, setSearchQuery, categories } = useStore();
+  const { storeConfig, configReady, cartCount, searchQuery, setSearchQuery, categories } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [championshipsDropdown, setChampionshipsDropdown] = useState(false);
-  const [nationalDropdown, setNationalDropdown] = useState(false);
+  const router = useRouter();
+  const [menu, setMenu] = useState<'clubs' | 'national' | null>(null);
+  const championshipsDropdown = menu === 'clubs';
+  const nationalDropdown = menu === 'national';
   const pathname = usePathname();
-  const [account, setAccount] = useState<{ name: string } | null | undefined>(undefined);
+  const [account, setAccount] = useState<{ name: string } | null | undefined>(isFirebaseConfigured() ? undefined : null);
 
   useEffect(() => {
     const auth = getCustomerAuth();
-    if (!auth) { setAccount(null); return; }
+    if (!auth) return;
     let stopProfile: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(auth, user => {
       stopProfile?.();
@@ -55,6 +58,34 @@ export default function Header() {
     });
     return () => { stopAuth(); stopProfile?.(); };
   }, []);
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    setSearchQuery(query);
+    if (!query) return;
+    setMobileMenuOpen(false);
+    if (pathname !== '/') router.push('/');
+    else window.scrollTo(0, 0);
+  };
+
+  const menuEvents = (name: 'clubs' | 'national'): React.HTMLAttributes<HTMLDivElement> => ({
+    onMouseEnter: () => setMenu(name),
+    onMouseLeave: event => {
+      if (!event.currentTarget.contains(document.activeElement)) setMenu(null);
+    },
+    onFocus: () => setMenu(name),
+    onBlur: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setMenu(null);
+    },
+    onClick: () => setMenu(null),
+    onKeyDown: event => {
+      if (event.key === 'Escape') {
+        event.currentTarget.querySelector('a')?.focus();
+        setMenu(null);
+      }
+    },
+  });
 
   const championships = categories.filter((c) => c.type === 'championship');
   const nationalTeams = categories.filter((c) => c.type === 'national');
@@ -80,7 +111,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 max-[380px]:px-2 lg:px-12 h-16 md:h-20 flex items-center justify-between gap-1 sm:gap-4">
         
         {/* Brand Logo - Official Jopi Sport Shop */}
-        <Link href="/" aria-label="Jopi Sport Shop" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
+        <Link href="/" onClick={() => setSearchQuery('')} aria-label="Jopi Sport Shop" className="flex items-center gap-1.5 sm:gap-3 shrink-0 group">
           <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 overflow-hidden shrink-0 shadow-[0_0_15px_rgba(255,217,0,0.3)] group-hover:scale-105 transition-transform">
             <BrandLogo variant="icon" className="w-full h-full object-cover" />
           </div>
@@ -105,7 +136,7 @@ export default function Header() {
         {/* Desktop Navigation Links */}
         <nav className="hidden xl:flex items-center gap-5 text-xs font-bold uppercase tracking-wider text-[#c6c9ac]">
           <Link 
-            href="/" 
+            href="/" onClick={() => setSearchQuery('')}
             className={`transition-colors py-1 ${pathname === '/' ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
           >
             Início
@@ -121,11 +152,10 @@ export default function Header() {
           {/* Campeonatos / Clubes Dropdown */}
           <div 
             className="relative"
-            onMouseEnter={() => setChampionshipsDropdown(true)}
-            onMouseLeave={() => setChampionshipsDropdown(false)}
+            {...menuEvents('clubs')}
           >
             <Link 
-              href="/campeonatos"
+              href="/campeonatos" aria-expanded={menu === 'clubs'}
               className={`flex items-center gap-1 py-1 transition-colors ${pathname.startsWith('/campeonatos') ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
             >
               <span>Clubes</span>
@@ -137,7 +167,7 @@ export default function Header() {
                 <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-[#FFD900] tracking-widest border-b border-[#333537]/60">
                   Ligas e Torneios
                 </div>
-                <div className="py-1">
+                <div className="py-1 max-h-[min(20rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain">
                   {championships.map((cat) => (
                     <Link
                       key={cat.id}
@@ -156,11 +186,10 @@ export default function Header() {
           {/* Seleções Dropdown */}
           <div 
             className="relative"
-            onMouseEnter={() => setNationalDropdown(true)}
-            onMouseLeave={() => setNationalDropdown(false)}
+            {...menuEvents('national')}
           >
             <Link 
-              href="/selecoes"
+              href="/selecoes" aria-expanded={menu === 'national'}
               className={`flex items-center gap-1 py-1 transition-colors ${pathname.startsWith('/selecoes') ? 'text-[#FFD900] border-b-2 border-[#FFD900]' : 'hover:text-white'}`}
             >
 
@@ -173,7 +202,7 @@ export default function Header() {
                 <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-[#FFD900] tracking-widest border-b border-[#333537]/60">
                   Seleções Mundiais
                 </div>
-                <div className="py-1 max-h-80 overflow-y-auto">
+                <div className="py-1 max-h-[min(20rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain">
                   {nationalTeams.map((cat) => (
                     <Link
                       key={cat.id}
@@ -200,24 +229,24 @@ export default function Header() {
 
         {/* Central Search Bar */}
         <div className="hidden md:flex flex-1 max-w-xs xl:max-w-sm relative">
-          <div className="w-full flex items-center bg-[#1e2021] border border-[#333537] focus-within:border-[#FFD900] transition-all px-3 py-1.5">
-            <Search size={16} className="text-[#c6c9ac] mr-2 shrink-0" />
+          <form role="search" onSubmit={submitSearch} className="w-full min-w-0 flex items-center bg-[#1e2021] border border-[#333537] focus-within:border-[#FFD900] transition-all px-3 py-1.5">
+            <button type="submit" aria-label="Pesquisar" className="shrink-0 mr-2 text-[#c6c9ac] hover:text-[#FFD900] cursor-pointer"><Search size={16} /></button>
             <input
-              type="text"
+              type="text" enterKeyHint="search" aria-label="Buscar camisas"
               placeholder="Buscar manto, clube..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent text-xs text-white placeholder-[#c6c9ac]/60 focus:outline-none"
+              className="min-w-0 w-full bg-transparent text-xs text-white placeholder-[#c6c9ac]/60 focus:outline-none"
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
+                type="button" aria-label="Apagar pesquisa" onClick={() => setSearchQuery('')}
                 className="text-[10px] font-bold text-[#c6c9ac] hover:text-[#FFD900] ml-1"
               >
                 ✕
               </button>
             )}
-          </div>
+          </form>
         </div>
 
         {/* Action Buttons: Cart & Mobile Menu */}
@@ -258,24 +287,24 @@ export default function Header() {
 
       {/* Mobile Search Bar */}
       <div className="md:hidden px-4 pb-3">
-        <div className="w-full flex items-center bg-[#1e2021] border border-[#333537] focus-within:border-[#FFD900] px-3 py-2">
-          <Search size={16} className="text-[#c6c9ac] mr-2" />
+        <form role="search" onSubmit={submitSearch} className="w-full min-w-0 flex items-center bg-[#1e2021] border border-[#333537] focus-within:border-[#FFD900] px-3 py-2">
+          <button type="submit" aria-label="Pesquisar" className="shrink-0 mr-2 text-[#c6c9ac] hover:text-[#FFD900] cursor-pointer"><Search size={16} /></button>
           <input
-            type="text"
+            type="text" enterKeyHint="search" aria-label="Buscar camisas"
             placeholder="Buscar manto, clube ou seleção..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-transparent text-xs text-white placeholder-[#c6c9ac]/60 focus:outline-none"
+            className="min-w-0 w-full bg-transparent text-xs text-white placeholder-[#c6c9ac]/60 focus:outline-none"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
+              type="button" aria-label="Apagar pesquisa" onClick={() => setSearchQuery('')}
               className="text-xs font-bold text-[#c6c9ac] hover:text-white"
             >
               ✕
             </button>
           )}
-        </div>
+        </form>
       </div>
 
       {/* Mobile Drawer Menu */}

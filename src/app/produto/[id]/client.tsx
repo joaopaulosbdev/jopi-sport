@@ -13,14 +13,11 @@ import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
 import { 
   ShoppingBag, 
-  ChevronRight, 
   Check, 
   ShieldCheck, 
   Ruler, 
   ArrowLeft, 
   Sparkles,
-  CheckCircle2,
-  Lock
 } from 'lucide-react';
 
 
@@ -39,7 +36,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
   const [includePatch, setIncludePatch] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
-  const [showSizeModal, setShowSizeModal] = useState(false);
+  const sizeDialog = React.useRef<HTMLDialogElement>(null);
   const [failedImage, setFailedImage] = useState('');
 
   if (catalogStatus === 'loading') return <p className="p-8" role="status">Carregando camisa…</p>;
@@ -226,7 +223,7 @@ export default function ProductDetailPage({ id }: {id:string}) {
                 <span className="text-white uppercase font-bold">Selecione o Tamanho:</span>
                 <button
                   type="button"
-                  onClick={() => setShowSizeModal(true)}
+                  onClick={() => sizeDialog.current?.showModal()}
                   className="text-[#FFD900] hover:underline flex min-h-10 items-center gap-1 uppercase font-bold"
                 >
                   <Ruler size={13} /> Tabela de Medidas
@@ -392,15 +389,14 @@ export default function ProductDetailPage({ id }: {id:string}) {
       </div>
 
       {/* Sizing Modal */}
-      {showSizeModal && (
-        <div className="size-guide fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-          <div role="dialog" aria-modal="true" aria-label="Tabela de medidas" className="bg-[#1e2021] border border-[#333537] max-w-lg min-w-0 w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4 shadow-2xl">
+      <dialog ref={sizeDialog} aria-label="Tabela de medidas" className="size-guide m-auto w-full max-w-[34rem] max-h-none bg-transparent text-inherit p-3 backdrop:bg-black/80 backdrop:backdrop-blur-sm">
+          <div className="bg-[#1e2021] border border-[#333537] max-w-lg min-w-0 w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#333537]">
               <h3 className="font-headline-sm text-lg font-bold uppercase text-white">
                 Tabela de medidas · {chartNames[chartKey]}
               </h3>
               <button
-                onClick={() => setShowSizeModal(false)}
+                onClick={() => sizeDialog.current?.close()}
                 aria-label="Fechar tabela de medidas"
                 className="shrink-0 size-11 text-[#c6c9ac] hover:text-white text-lg font-mono font-bold"
               >
@@ -437,14 +433,13 @@ export default function ProductDetailPage({ id }: {id:string}) {
             </p>
 
             <button
-              onClick={() => setShowSizeModal(false)}
+              onClick={() => sizeDialog.current?.close()}
               className="w-full py-2.5 bg-[#FFD900] text-[#121415] font-black uppercase text-xs"
             >
               Fechar Tabela
             </button>
           </div>
-        </div>
-      )}
+      </dialog>
 
     </div>
   );

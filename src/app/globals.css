@@ -261,7 +261,7 @@ body {
   body > header:not(:has(#mobile-navigation)) { position: relative; }
   html { scroll-padding-top: 1rem; }
 }
-html:has(.size-guide) { overflow: hidden; }
+html:has(.size-guide[open]) { overflow: hidden; }
 
 @keyframes league-scroll {
   to { transform: translateX(-50%); }
