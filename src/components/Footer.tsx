@@ -61,8 +61,8 @@ export default function Footer() {
 
           <div>
             <h4 className="font-headline-sm text-xs uppercase tracking-wider text-[#FFD900] mb-4 pb-1 border-b border-[#333537] inline-block font-bold">Pagamento</h4>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-[#1e2021] px-3 py-2 text-xs font-bold text-[#FFD900]">PIX</span>
+            <div className="flex flex-wrap items-center gap-2 max-[350px]:[&_img]:h-7">
+              <Image unoptimized src="/bandeiras/pix.svg" alt="Pix" title="Pix" width={68} height={24} className="h-8 w-auto rounded bg-white p-1" />
               {Object.entries({visa:'Visa',mastercard:'Mastercard',elo:'Elo',amex:'American Express'}).map(([file,name]) =>
                 <Image key={file} unoptimized src={'/bandeiras/'+file+'.svg'} alt={name} title={name} width={46} height={32} className="h-8 w-auto" />)}
             </div>
