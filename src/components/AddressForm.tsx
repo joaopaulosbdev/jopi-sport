@@ -11,6 +11,7 @@ export default function AddressForm({ initial, recipient, busy, onSave, onCancel
   onSave: (address: Address) => Promise<void>; onCancel?: () => void;
 }) {
   const [name, setName] = useState(recipient.name);
+  const [replaceCpf, setReplaceCpf] = useState(false);
   const [cpf, setCpf] = useState(formatCpf(recipient.cpf));
   const [cep, setCep] = useState(initial?.cep ?? '');
   const [street, setStreet] = useState(initial?.street ?? initial?.address ?? '');
@@ -71,10 +72,13 @@ export default function AddressForm({ initial, recipient, busy, onSave, onCancel
   return <form onSubmit={submit} className="space-y-4">
     <div className="grid gap-4 sm:grid-cols-2">
       <label>Nome completo do destinatário<input required minLength={2} maxLength={120} autoComplete="shipping name" value={name} onChange={event => setName(event.target.value)} className={style} /></label>
-      <label>CPF do destinatário <span className="text-neutral-300">(opcional)</span>
+      {recipient.cpf && !replaceCpf ? <div>
+        <p>CPF do destinatário · final {recipient.cpf.slice(-2)}</p>
+        <button type="button" className="text-sm underline" onClick={() => { setReplaceCpf(true); setCpf(''); }}>Alterar ou remover CPF</button>
+      </div> : <label>CPF do destinatário <span className="text-neutral-300">(opcional)</span>
         <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={event => setCpf(formatCpf(event.target.value))} className={style} />
-        <small className="block mt-1 text-neutral-300">Você pode informar o CPF na sacola. Entregas locais em Maceió dispensam esse dado.</small>
-      </label>
+        <small className="block mt-1 text-neutral-300">Deixe em branco para salvar este endereço sem CPF. Você pode informá-lo na sacola. Entregas locais em Maceió dispensam esse dado.</small>
+      </label>}
     </div>
     <label className="block">CEP<input required inputMode="numeric" autoComplete="postal-code" value={cep} onChange={event => void lookup(event.target.value)} maxLength={8} className={style} /></label>
     {message && <p role="status" className="text-sm text-neutral-300">{message}</p>}

@@ -71,6 +71,7 @@ export default function CartPage() {
   const [couponError, setCouponError] = useState('');
   const appliedCode = couponApplied ? coupon : '';
   const [campaign, setCampaign] = useState('');
+  const [useSavedCpf, setUseSavedCpf] = useState(false);
   const [cpf, setCpf] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,6 +86,7 @@ export default function CartPage() {
     const recipient = recipientFor(customer, secondary ? customer.secondaryAddress : customer.defaultAddress);
     setUseSecondary(secondary);
     setCustomerName(recipient.name);
+    setUseSavedCpf(validCpf(recipient.cpf));
     setCpf(formatCpf(recipient.cpf));
     setError('');
   }
@@ -107,7 +109,7 @@ export default function CartPage() {
       }
       const current = ++generation;
       setSignedIn(Boolean(account?.emailVerified));
-      setProfile(null); setUseSecondary(false); setCpf(''); setPhone(''); setCustomerName('');
+      setProfile(null); setUseSecondary(false); setUseSavedCpf(false); setCpf(''); setPhone(''); setCustomerName('');
       setAddressStatus('loading');
       if (!account?.emailVerified) { setAddressStatus('ready'); return; }
       void getDocFromServer(doc(getFirestore(auth.app), 'customers', account.uid)).then(snapshot => {
@@ -266,6 +268,8 @@ export default function CartPage() {
       }
       const result = await placeOrder(lines, delivery, paymentMethod, appliedCode, selected, couponApplied, campaign);
 
+      setCpf('');
+      setProfile(null);
       clearCart();
       localStorage.removeItem('jopi_cart');
       setReceipt(result.id);
@@ -486,7 +490,10 @@ export default function CartPage() {
               {awaitingCity && <p role="status" className="text-sm">{quotes.error
                 ? <>Não foi possível confirmar o município pelo CEP. <button type="button" onClick={quotes.retry} className="underline">Tentar novamente</button></>
                 : 'Confirmando o município da entrega…'}</p>}
-              {savedAddress && freight.selected && !awaitingCity && !localDelivery && <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para identificar o destinatário da entrega.</small></label>}
+              {savedAddress && freight.selected && !awaitingCity && !localDelivery && (useSavedCpf ? <div>
+                <p>CPF do destinatário · final {cpf.slice(-2)}</p>
+                <button type="button" className="text-sm underline" onClick={() => { setUseSavedCpf(false); setCpf(''); }}>Usar outro CPF neste pedido</button>
+              </div> : <label>CPF do destinatário<input form="delivery-order" required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={e=>setCpf(formatCpf(e.target.value))} aria-describedby="cpf-entrega" className="block w-full bg-black border border-neutral-600 p-2" /><small id="cpf-entrega">Usado para o envio deste pedido. Não será adicionado ao seu cadastro.</small></label>)}
             </div>}
             {preorder && <PreorderDelivery />}
             {!hasPreorder && <fieldset className="space-y-3 border-t border-neutral-700 pt-4">

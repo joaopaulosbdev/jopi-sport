@@ -1,14 +1,52 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { PREORDER_TERM, orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import { formatCpf } from '@/lib/cpf';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
 
-interface Order { paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3 | 4; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string }
+interface Order { hasDeliveryCpf?: boolean; paymentState?: string; trackingCode?: string; archived?: boolean; shippingPolicy?: 2 | 3 | 4; shipping?: OrderShipping; id: string; delivery: Delivery; createdAt: Timestamp; status: OrderStatus; payment: Payment; campaign?: string; discountPolicy?: 2; customerUid?: string; couponPercent?: number; coupon: string }
+
+function DeliveryCpf({ id, legacy }: { id: string; legacy?: string }) {
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!value) return;
+    const hide = () => setValue('');
+    const timer = window.setTimeout(hide, 30000);
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('blur', hide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('blur', hide);
+    };
+  }, [value]);
+
+  async function reveal() {
+    if (value) { setValue(''); return; }
+    setBusy(true);
+    setFailed(false);
+    try {
+      const cpf = legacy ?? (await getDocFromServer(doc(orderDatabase(), 'orderCpfs', id))).data()?.cpf;
+      if (typeof cpf !== 'string' || !/^\d{11}$/.test(cpf)) throw new Error();
+      if (!document.hidden && document.hasFocus()) setValue(formatCpf(cpf));
+    } catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="mt-2 print:hidden">
+    {value && <span className="mr-2 font-mono">{value}</span>}
+    <button type="button" disabled={busy} className="underline" onClick={reveal}>
+      {value ? 'Ocultar CPF' : busy ? 'Consultando…' : 'Mostrar CPF para envio'}
+    </button>
+    {failed && <p role="alert">Não foi possível consultar o CPF. Atualize o pedido e tente novamente.</p>}
+  </div>;
+}
 
 function OrderDetails({order}: {order:Order}) {
   const jadlog = order.shipping?.name === 'Jadlog';
@@ -18,6 +56,13 @@ function OrderDetails({order}: {order:Order}) {
   const [notice,setNotice] = useState('');
   const [saving,setSaving] = useState(false);
   const [attempt,setAttempt] = useState(0);
+  const deadline = order.createdAt.toMillis() + 3600000;
+  const [expired, setExpired] = useState(() => Date.now() >= deadline);
+  useEffect(() => {
+    if (expired || order.paymentState !== 'Aguardando pagamento') return;
+    const timer = window.setTimeout(() => setExpired(true), Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [deadline, expired, order.paymentState]);
   const [copyMessage, setCopyMessage] = useState('');
   useEffect(() => {
     let active = true;
@@ -45,9 +90,12 @@ function OrderDetails({order}: {order:Order}) {
       }}>Copiar número</button>
       <span role="status" className="text-xs text-neutral-600">{copyMessage}</span>
     </div>
-    {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && Date.now() >= order.createdAt.toMillis() + 3600000 && ' · Prazo encerrado. Aguardando atualização do pedido.'}</p>}
+    {order.paymentState && <p><strong>Pagamento</strong> · {order.paymentState}{order.paymentState === 'Aguardando pagamento' && expired && ' · Prazo encerrado. Aguardando atualização do pedido.'}</p>}
     {order.status === 'Cancelado' && order.paymentState === 'Pago' && <p role="status">Pagamento confirmado em pedido cancelado. Confira o estoque e combine o envio ou o estorno com o cliente.</p>}
-    <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}{delivery.cpf && <><br/>CPF do destinatário · {formatCpf(delivery.cpf)}</>}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p></div>
+    <div><h3 className="font-bold">Entrega</h3><p>{delivery.name} · {delivery.phone}<br/>{delivery.address}<br/>{delivery.city} · CEP {delivery.cep}</p>
+      {(order.hasDeliveryCpf || delivery.cpf) && order.paymentState === 'Pago' && order.status !== 'Cancelado' &&
+        <DeliveryCpf key={order.id} id={order.id} legacy={delivery.cpf} />}
+    </div>
     {lines.length > 0 ? <>
       <h3 className="font-bold">Itens do pedido</h3>
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada

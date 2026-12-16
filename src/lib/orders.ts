@@ -93,6 +93,7 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
   const cumulativeUnits = lines.map(line => (units += line.quantity));
   const preorder = shipping.name === 'Sob encomenda';
   if (preorder) shipping = preorderShipping(units);
+  const { cpf, ...shippingAddress } = delivery;
   const request = [delivery, payment, coupon, lines, customerUid, shipping];
   if (coupon) request.push(couponPercent.toString(), campaign);
   const bytes = new TextEncoder().encode(JSON.stringify(request));
@@ -163,8 +164,9 @@ export async function placeOrder(lines: OrderLine[], delivery: Delivery, payment
             orderId: id, delta: 1, total: increment(1), clients: { [customerUid]: increment(1) },
           }, { merge: true });
         }
+        if (cpf) transaction.set(doc(db, 'orderCpfs', id), { cpf });
         transaction.set(order, {
-          delivery, payment, coupon, ...(coupon ? { couponPercent, campaign, discountPolicy: 2 } : {}), shippingPolicy: preorder ? 4 : 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
+          delivery: shippingAddress, ...(cpf ? { hasDeliveryCpf: true } : {}), payment, coupon, ...(coupon ? { couponPercent, campaign, discountPolicy: 2 } : {}), shippingPolicy: preorder ? 4 : 3, shipping, units, lineCount: lines.length, status: 'Processando', paymentState: 'Aguardando pagamento', createdAt: serverTimestamp(),
           ...(customerUid ? { customerUid } : {}),
         });
         transaction.set(receipt,{createdAt:serverTimestamp(), ...(attempt ? {attempt} : {})});

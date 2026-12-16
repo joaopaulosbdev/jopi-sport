@@ -30,12 +30,14 @@ service cloud.firestore {
       return matchesAddress(d,profile.get('defaultAddress',null))
         || matchesAddress(d,profile.get('secondaryAddress',null));
     }
-    function validDelivery(d) {
-      return d.keys().hasOnly(['name','phone','city','address','cep','cpf'])
-        && (d.get('cpf','').matches('[0-9]{11}')
-          || (!('cpf' in d) && (request.resource.data.shipping.name == 'Entrega local em Maceió'
-            || (request.resource.data.shippingPolicy == 4
-              && validRate(request.resource.data, {'name':'Entrega local em Maceió','cents':0,'days':null})))))
+    function validDelivery(d,id) {
+      let order = request.resource.data;
+      return d.keys().hasOnly(['name','phone','city','address','cep'])
+        && (order.get('hasDeliveryCpf',false) == true
+          ? order.shipping.name != 'Entrega local em Maceió'
+            && existsAfter(/databases/$(database)/documents/orderCpfs/$(id))
+          : !('hasDeliveryCpf' in order) && (order.shipping.name == 'Entrega local em Maceió'
+            || (order.shippingPolicy == 4 && validRate(order, {'name':'Entrega local em Maceió','cents':0,'days':null}))))
         && shortText(d.name,2,120) && shortText(d.city,2,120)
         && shortText(d.address,5,240) && d.cep.matches('[0-9]{8}')
         && d.phone.matches('[0-9]{10,13}');
@@ -226,6 +228,16 @@ service cloud.firestore {
       let usage = getAfter(/databases/$(database)/documents/couponUsage/$(order.campaign)).data;
       return usage.orderId == id && usage.delta == -1;
     }
+    // O CPF nunca acompanha a consulta de pedidos ou o processamento do pagamento.
+    match /orderCpfs/{id} {
+      allow create: if verifiedGoogleUser() && !exists(orderPath(id))
+        && getAfter(orderPath(id)).data.customerUid == request.auth.uid
+        && getAfter(orderPath(id)).data.hasDeliveryCpf == true
+        && request.resource.data.keys().hasOnly(['cpf'])
+        && request.resource.data.cpf is string && request.resource.data.cpf.matches('[0-9]{11}');
+      allow get: if isAdmin() && get(orderPath(id)).data.paymentState == 'Pago'
+        && get(orderPath(id)).data.status != 'Cancelado';
+    }
     match /orders/{id} {
       allow list: if paymentWorker() && resource.data.paymentState == 'Aguardando pagamento';
       allow update: if (paymentWorker() || (verifiedGoogleUser()
@@ -238,7 +250,7 @@ service cloud.firestore {
         && (!('campaign' in resource.data) || releasedCoupon(resource.data,id))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paymentState']);
       allow read: if isAdmin() || (verifiedGoogleUser() && resource.data.customerUid == request.auth.uid);
-      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','payment','coupon','couponPercent','campaign','discountPolicy','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
+      allow create: if (numberedOrder(id) || id.matches('[a-f0-9-]{36}')) && request.resource.data.keys().hasOnly(['createdAt','status','delivery','hasDeliveryCpf','payment','coupon','couponPercent','campaign','discountPolicy','shippingPolicy','shipping','units','lineCount','customerUid','paymentState'])
         && verifiedGoogleUser() && request.resource.data.customerUid == request.auth.uid
         && matchesCustomerAddress(request.resource.data.delivery)
         && request.resource.data.get('paymentState','Aguardando pagamento') == 'Aguardando pagamento'
@@ -246,7 +258,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time && request.resource.data.status in ['Processando','Recebido']
         && request.resource.data.payment in ['Pix','Cartao'] && validCoupon(request.resource.data,id)
         && (request.resource.data.coupon == '' || request.resource.data.discountPolicy == 2)
-        && validDelivery(request.resource.data.delivery)
+        && validDelivery(request.resource.data.delivery,id)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/items/0)
         && existsAfter(/databases/$(database)/documents/orderReceipts/$(id));
       allow update: if paymentWorker() && request.resource.data.paymentState == 'Pago'

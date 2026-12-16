@@ -6,7 +6,6 @@ import { openEncomenda } from '@/lib/encomenda';
 
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import Link from 'next/link';
@@ -45,18 +44,35 @@ export default function Header() {
   useEffect(() => {
     const auth = getCustomerAuth();
     if (!auth) return;
-    let stopProfile: (() => void) | undefined;
-    const stopAuth = onAuthStateChanged(auth, user => {
-      stopProfile?.();
+    // A saudação não precisa receber os endereços, telefones ou CPFs do perfil.
+    let current: AbortController | undefined;
+    const refresh = () => {
+      current?.abort();
+      const user = auth.currentUser;
       if (!user) { setAccount(null); return; }
+      current = new AbortController();
+      const { signal } = current;
       const fallback = user.displayName?.trim().split(/\s+/)[0] || '';
       setAccount({ name: fallback });
-      stopProfile = onSnapshot(doc(getFirestore(auth.app), 'customers', user.uid), snapshot => {
-        if (auth.currentUser?.uid !== user.uid) return;
-        setAccount({ name: snapshot.data()?.firstName?.trim() || fallback });
-      }, () => {});
-    });
-    return () => { stopAuth(); stopProfile?.(); };
+      const path = 'https://firestore.googleapis.com/v1/projects/' + auth.app.options.projectId
+        + '/databases/(default)/documents/customers/' + encodeURIComponent(user.uid);
+      void user.getIdToken().then(token => fetch(path + '?mask.fieldPaths=firstName', {
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error', signal,
+      })).then(async response => {
+        if (!response.ok) return;
+        const first = (await response.json()).fields?.firstName?.stringValue;
+        if (!signal.aborted && auth.currentUser === user && typeof first === 'string') {
+          setAccount({ name: first.trim() || fallback });
+        }
+      }).catch(() => { /* Mantém o primeiro nome do Google se a consulta falhar. */ });
+    };
+    const stopAuth = onAuthStateChanged(auth, refresh);
+    window.addEventListener('jopi-profile-saved', refresh);
+    return () => {
+      current?.abort();
+      stopAuth();
+      window.removeEventListener('jopi-profile-saved', refresh);
+    };
   }, []);
 
   const submitSearch = (event: React.FormEvent) => {

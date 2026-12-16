@@ -1,6 +1,8 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { 
   getAuth, 
+  browserSessionPersistence,
+  setPersistence,
   GoogleAuthProvider, 
   signInWithPopup, 
   signOut as firebaseSignOut, 
@@ -63,6 +65,7 @@ export async function signInWithGoogleFirebase(): Promise<{
       prompt: 'select_account',
     });
 
+    await setPersistence(auth, browserSessionPersistence);
     const result = await signInWithPopup(auth, provider);
     const fbUser: User = result.user;
 
@@ -83,7 +86,6 @@ export async function signInWithGoogleFirebase(): Promise<{
       },
     };
   } catch (err: unknown) {
-    console.error('Erro na autenticacao Firebase Google', err);
     const errorObj = err as { code?: string; message?: string };
     
     if (errorObj?.code === 'auth/popup-closed-by-user') {
@@ -107,7 +109,7 @@ export async function signInWithGoogleFirebase(): Promise<{
 
     return {
       success: false,
-      error: errorObj?.message || 'Falha ao autenticar com Google Firebase.',
+      error: 'Falha ao autenticar com Google. Tente novamente.',
     };
   }
 }
@@ -117,8 +119,8 @@ export async function signOutFirebase(): Promise<void> {
   if (auth) {
     try {
       await firebaseSignOut(auth);
-    } catch (err) {
-      console.error('Erro ao deslogar do Firebase', err);
+    } catch {
+      console.error('Erro ao sair da conta administrativa.');
     }
   }
 }

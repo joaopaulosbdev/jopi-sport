@@ -56,8 +56,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-    } catch (err: unknown) {
-      console.error('Erro ao autenticar com Google', err);
+    } catch {
       setError('Erro ao iniciar autenticacao com Google.');
     } finally {
       setLoading(false);

@@ -29,6 +29,7 @@ export default function AccountPage() {
   const [addressSlot,setAddressSlot] = useState<'defaultAddress' | 'secondaryAddress'>('defaultAddress');
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<'profile' | 'address' | 'orders'>('profile');
+  const [replaceCpf, setReplaceCpf] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function AccountPage() {
       const current = ++generation;
       setAddressSlot('defaultAddress');
       setUser(account);
+      setReplaceCpf(false);
       setNotice('');
       setProfile(null);
       setEditing(false);
@@ -94,7 +96,7 @@ export default function AccountPage() {
     const firstName = String(form.get('firstName') ?? '').trim();
     const lastName = String(form.get('lastName') ?? '').trim();
     const digits = String(form.get('phone') ?? '').replace(/\D/g, '');
-    const cpf = String(form.get('cpf') ?? '').replace(/\D/g, '');
+    const cpf = profile?.cpf && !replaceCpf ? profile.cpf : String(form.get('cpf') ?? '').replace(/\D/g, '');
     if (cpf && !validCpf(cpf)) {
       setError('Confira o CPF informado ou deixe o campo em branco.');
       return;
@@ -109,9 +111,11 @@ export default function AccountPage() {
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
       const details = { firstName, lastName, phone: digits };
-      if (profile) await updateDoc(ref, { ...details, cpf: cpf || deleteField() });
+      if (profile) await updateDoc(ref, { ...details, ...(cpf !== (profile.cpf ?? '') && { cpf: cpf || deleteField() }) });
       else await setDoc(ref, { ...details, ...(cpf && { cpf }), createdAt: serverTimestamp() });
       setProfile({ ...profile, ...details, cpf });
+      setReplaceCpf(false);
+      window.dispatchEvent(new Event('jopi-profile-saved'));
       setNotice('Cadastro salvo.');
       setEditing(false);
     } catch {
@@ -203,10 +207,16 @@ export default function AccountPage() {
           <label className="block">Sobrenome<input name="lastName" required maxLength={100} defaultValue={profile?.lastName ?? familyNames.join(' ')} autoComplete="family-name" className={inputStyle} /></label>
           <label className="block">Telefone com DDD<input name="phone" type="tel" autoComplete="tel-national" required placeholder="(82) 99999-0000" defaultValue={formatCustomerPhone(profile?.phone ?? '')} onChange={event => { event.currentTarget.value = formatCustomerPhone(event.currentTarget.value); }} className={inputStyle} /></label>
           <div>
-            <label htmlFor="perfil-cpf">CPF (opcional)</label>
-            <input id="perfil-cpf" name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" aria-describedby="cpf-ajuda"
-              defaultValue={formatCpf(profile?.cpf ?? '')} onChange={event => { event.currentTarget.value = formatCpf(event.currentTarget.value); }} className={inputStyle} />
-            <p id="cpf-ajuda" className="mt-2 text-sm text-neutral-300">Salve seu CPF para preencher os dados de envio pelos Correios ou pela Jadlog.</p>
+            {profile?.cpf && !replaceCpf ? <>
+              <p>CPF salvo · final {profile.cpf.slice(-2)}</p>
+              <button type="button" className="text-sm underline" onClick={() => setReplaceCpf(true)}>Alterar ou remover CPF</button>
+            </> : <>
+              <label htmlFor="perfil-cpf">CPF (opcional)</label>
+              <input id="perfil-cpf" name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" aria-describedby="cpf-ajuda"
+                onChange={event => { event.currentTarget.value = formatCpf(event.currentTarget.value); }} className={inputStyle} />
+              {profile?.cpf && <p className="text-sm">Para remover o CPF do perfil, deixe em branco e salve.</p>}
+            </>}
+            <p id="cpf-ajuda" className="mt-2 text-sm text-neutral-300">Você pode informar o CPF só na sacola. Salvar aqui facilita envios futuros. Os endereços e pedidos já salvos mantêm seus próprios dados.</p>
           </div>
           <dl className="sm:col-span-2"><dt className="text-sm text-neutral-300">E-mail da conta Google</dt><dd className="mt-1 break-words">{user.email}</dd></dl>
           <div className="mt-2 flex justify-end border-t border-[#383a3c] pt-4 sm:col-span-2">
