@@ -1,6 +1,7 @@
 'use client';
 import { openEncomenda } from '@/lib/encomenda';
 
+import Image from 'next/image';
 import React from 'react';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
@@ -27,7 +28,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           
           {/* Brand Info */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="space-y-4">
             <Link href="/" className="flex items-center gap-3">
               <div className="w-10 h-10 overflow-hidden shrink-0 shadow-[0_0_12px_rgba(255,217,0,0.3)]">
                 <BrandLogo variant="icon" className="w-full h-full object-cover" />
@@ -58,6 +59,15 @@ export default function Footer() {
             </div>
           </div>
 
+          <div>
+            <h4 className="font-headline-sm text-xs uppercase tracking-wider text-[#FFD900] mb-4 pb-1 border-b border-[#333537] inline-block font-bold">Pagamento</h4>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-[#1e2021] px-3 py-2 text-xs font-bold text-[#FFD900]">PIX</span>
+              {Object.entries({visa:'Visa',mastercard:'Mastercard',elo:'Elo',amex:'American Express'}).map(([file,name]) =>
+                <Image key={file} unoptimized src={'/bandeiras/'+file+'.svg'} alt={name} title={name} width={46} height={32} className="h-8 w-auto" />)}
+            </div>
+            <p className="mt-3 text-xs text-[#c6c9ac]">Crédito em até 12x · Até 3x sem juros</p>
+          </div>
           {/* Atendimento & Segurança */}
           <div>
             <h4 className="font-headline-sm text-xs uppercase tracking-wider text-[#FFD900] mb-4 pb-1 border-b border-[#333537] inline-block font-bold">
@@ -91,11 +101,10 @@ export default function Footer() {
           <div>
             © {new Date().getFullYear()} JOPI SPORT SHOP. Todos os direitos reservados.
           </div>
-          <div className="flex items-center gap-3 text-[11px]">
-            <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-white">PIX</span>
-            <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-white">CARTÃO 3X</span>
-            <span className="bg-[#1e2021] border border-[#333537] px-2 py-0.5 text-[#FFD900]">SSL 256-BIT</span>
-          </div>
+          <nav aria-label="Informações legais" className="flex flex-wrap gap-x-5 gap-y-3">
+            <Link className="hover:text-[#FFD900] underline underline-offset-4" href="/termos/">Termos de Serviço</Link>
+            <Link className="hover:text-[#FFD900] underline underline-offset-4" href="/privacidade/">Política de Privacidade</Link>
+          </nav>
         </div>
 
       </div>

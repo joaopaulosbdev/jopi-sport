@@ -1,5 +1,4 @@
 'use client';
-import { PREORDER_TERM } from '@/lib/orders';
 import { seasonFirst } from '@/lib/catalogSeasons';
 import FilteredCatalog from '@/components/FilteredCatalog';
 import { productTitle } from '@/lib/productTitle';
@@ -181,7 +180,7 @@ export default function Home() {
       </ShirtShelf>
 
       <ShirtShelf id="encomendas" title="Camisas sob encomenda"
-        subtitle={`Camisas importadas da China · Frete grátis · ${PREORDER_TERM} Taxa de importação de R$ 49,90 por pedido de 1 ou 2 camisas. Isenção a partir de 3.`} items={preorders}>
+        subtitle="Camisas importadas da China · Frete grátis · Entrega em 30 a 60 dias corridos." items={preorders}>
 
       {/* Pedidos de camisas fora do catálogo */}
         <div className="relative mt-6 md:mt-8 bg-[#1e2021] border border-[#FFD900]/40 p-5 md:p-8 overflow-hidden shadow-2xl">
