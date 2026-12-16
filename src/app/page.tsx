@@ -72,6 +72,12 @@ function ShirtShelf({ id, title, subtitle, items, children }: {
 }
 
 export default function Home() {
+  React.useEffect(() => {
+    if (window.location.search === '?v=1') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    }
+  }, []);
+
   const { products, stock, inventoryStatus, searchQuery, setSearchQuery, storeConfig, categories, catalogStatus, categoryStatus } = useStore();
   const options = React.useMemo(() => [...categoryFilters(categories), ...productFilters(products), ...generalFilters], [categories, products]);
   const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
