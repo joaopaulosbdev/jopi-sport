@@ -49,6 +49,15 @@ function DeliveryCpf({ id, legacy }: { id: string; legacy?: string }) {
   </div>;
 }
 
+const statusBorder: Record<OrderStatus, string> = {
+  Processando: 'border-l-yellow-400',
+  Pago: 'border-l-blue-500',
+  'Em separação': 'border-l-orange-500',
+  Enviado: 'border-l-violet-500',
+  Entregue: 'border-l-emerald-500',
+  Cancelado: 'border-l-red-500',
+};
+
 type ItemsCache = Map<string, Promise<OrderLine[]>>;
 
 function OrderRow({order, open, onToggle, cache}: {
@@ -92,8 +101,8 @@ function OrderRow({order, open, onToggle, cache}: {
 
   const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent,order.discountPolicy ?? (order.campaign ? 1 : 0));
   const total = lines.length ? money(amounts.total + (order.shipping?.importFeeCents ?? 0) + (order.shipping?.cents ?? 0)) : failed ? 'Indisponível' : '…';
-  return <article ref={row} className={`rounded-lg border border-[#393c3e] border-l-4 bg-[#121415] text-sm [overflow-wrap:anywhere] ${order.status === 'Cancelado' ? 'border-l-red-400' : 'border-l-[#FFD900]'}`}>
-    <OrderSummary order={order} recipient={order.delivery.name} open={open} onToggle={onToggle}
+  return <article ref={row} className={`rounded-lg border border-neutral-300 border-l-4 bg-white text-sm [overflow-wrap:anywhere] ${statusBorder[order.status]}`}>
+    <OrderSummary light order={order} recipient={order.delivery.name} open={open} onToggle={onToggle}
       total={total} withoutFreight={!!lines.length && !order.shipping && !amounts.freeShipping}/>
     <div id={'details-'+order.id} hidden={!open} className="rounded-b-md bg-white">
       {open && <OrderDetails order={order} lines={lines} amounts={amounts} total={total} failed={failed}
