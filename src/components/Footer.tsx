@@ -5,7 +5,7 @@ import Image from 'next/image';
 import React from 'react';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
-import BrandLogo from '@/components/BrandLogo';
+
 import { 
   ShieldCheck,
   Lock,
@@ -29,18 +29,15 @@ export default function Footer() {
           
           {/* Brand Info */}
           <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 overflow-hidden shrink-0 shadow-[0_0_12px_rgba(255,217,0,0.3)]">
-                <BrandLogo variant="icon" className="w-full h-full object-cover" />
-              </div>
-              <div className="flex items-center leading-none">
-                <span className="text-2xl font-black uppercase text-white font-headline-sm">
-                  JOPI
-                </span>
-                <span className="text-2xl font-black uppercase text-[#FFD900] ml-1.5 font-headline-sm">
-                  SPORT SHOP
-                </span>
-              </div>
+            <Link href="/" className="block w-fit max-w-full" aria-label="Jopi Sport Shop — Início">
+              <Image
+                src="/images/jopi-completa.svg"
+                alt="Jopi Sport Shop"
+                width={196}
+                height={84}
+                unoptimized
+                className="h-auto w-42 max-w-full sm:w-49"
+              />
             </Link>
 
             <p className="text-[#c6c9ac] text-xs sm:text-sm leading-relaxed whitespace-pre-line max-w-sm">
