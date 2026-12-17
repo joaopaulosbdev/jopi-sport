@@ -4,7 +4,6 @@ import FilteredCatalog from '@/components/FilteredCatalog';
 import React from 'react';
 import Link from 'next/link';
 import { useStore } from '@/contexts/StoreContext';
-import { Flame } from 'lucide-react';
 
 export default function PromocoesPage() {
   const { products } = useStore();
@@ -22,10 +21,6 @@ export default function PromocoesPage() {
         </nav>
 
         <div className="section-heading border-b border-[#333537]">
-          <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#ffb4ab]/40 text-[#ffb4ab] px-3 py-1 text-xs font-mono font-bold uppercase mb-3">
-            <Flame size={14} className="fill-[#ffb4ab]" />
-            OFERTAS RELÂMPAGO
-          </div>
           <h1 className="text-3xl sm:text-5xl font-black uppercase text-white font-headline-md leading-tight">
             OFERTAS & PROMOÇÕES
           </h1>

@@ -6,7 +6,6 @@ import ChampionshipSlugPage from './[slug]/client';
 import Link from 'next/link';
 import CategoryCard from '@/components/CategoryCard';
 import { useStore } from '@/contexts/StoreContext';
-import { Trophy, ChevronRight, Zap } from 'lucide-react';
 
 export default function CampeonatosPage() {
   return <React.Suspense fallback={<p className="p-8">Carregando campeonatos…</p>}><Championships /></React.Suspense>;
@@ -34,10 +33,6 @@ function Championships() {
 
         {/* Page Header */}
         <div className="section-heading border-b border-[#333537]">
-          <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#FFD900]/40 text-[#FFD900] px-3 py-1 text-xs font-mono font-bold uppercase mb-3">
-            <Zap size={14} className="fill-[#FFD900]" />
-            LIGAS & TORNEIOS OFICIAIS
-          </div>
           <h1 className="text-3xl sm:text-5xl font-black uppercase text-white font-headline-md leading-tight">
             CAMPEONATOS & CLUBES
           </h1>

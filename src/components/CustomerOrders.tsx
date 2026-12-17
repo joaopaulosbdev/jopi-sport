@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronDown, CircleCheck, ClipboardList, CreditCard, ExternalLink, House, MapPin, MessageCircle, Package, Shirt, Truck, UserRound } from 'lucide-react';
+import { Check, CircleCheck, ClipboardList, CreditCard, ExternalLink, House, MapPin, MessageCircle, Package, Shirt, Truck, UserRound } from 'lucide-react';
+import OrderSummary from './OrderSummary';
 import CatalogPhoto from './CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
 import { whatsappUrl } from '@/lib/encomenda';
@@ -53,7 +54,7 @@ function Progress({ status }: { status: OrderStatus }) {
 }
 
 
-const label = 'block text-[10px] font-semibold uppercase tracking-wider text-neutral-400';
+
 
 function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
   const {products, storeConfig} = useStore();
@@ -102,34 +103,11 @@ function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
   const expired = now >= order.createdAt.toMillis() + 3600000;
   const jadlog = order.shipping?.name === 'Jadlog';
 
-  const date = order.createdAt.toDate().toLocaleString('pt-BR', { timeZone:'America/Maceio', dateStyle:'short', timeStyle:'medium' });
   const total = amounts ? money(amounts.total + fee + (freight ?? 0)) : failed ? 'Indisponível' : '…';
   return (
     <li ref={row} className={`rounded-lg border border-[#393c3e] border-l-4 bg-[#121415] text-sm [overflow-wrap:anywhere] ${cancelled ? 'border-l-red-400' : 'border-l-[#FFD900]'}`}>
-      <button type="button" aria-expanded={open} aria-controls={'details-'+order.id}
-        onClick={()=>{setVisible(true);setOpen(!open);}}
-        className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-md p-3 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[#FFD900] lg:grid-cols-[auto_1.4fr_1.35fr_1fr_1fr_auto] lg:gap-3 lg:p-4">
-        <span className="flex items-center gap-2 lg:contents">
-          <ChevronDown aria-hidden size={18} className={`shrink-0 text-[#FFD900] transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}/>
-          <span className="min-w-0"><span className={label}>Pedido</span>
-            <strong className="text-[13px] text-[#FFD900]">{number}</strong>
-          </span>
-        </span>
-        <span className="col-start-1 row-start-2 text-xs text-neutral-300 lg:col-auto lg:row-auto lg:text-[13px] lg:text-white">
-          <span className={label+' max-lg:sr-only'}>Data/hora</span>{date}
-        </span>
-        <span className="col-start-1 row-start-3 text-xs text-neutral-300 lg:col-auto lg:row-auto lg:text-[13px] lg:text-white">
-          <span className={label+' max-lg:sr-only'}>Pagamento</span>{order.payment === 'Pix' ? 'Pix' : 'Cartão de crédito'}
-        </span>
-        <span className="col-start-2 row-start-1 text-right lg:col-auto lg:row-auto lg:text-left">
-          <span className={label+' max-lg:sr-only'}>Status</span>
-          <strong className={cancelled ? 'text-xs text-red-300' : 'text-xs'}>{order.status}</strong>
-        </span>
-        <span className="col-start-2 row-span-2 row-start-2 text-right lg:col-auto lg:row-auto">
-          <span className={label}>{amounts && freight === undefined ? 'Sem frete' : 'Valor'}</span>
-          <strong className="tabular-nums">{total}</strong>
-        </span>
-      </button>
+      <OrderSummary order={order} open={open} total={total} withoutFreight={!!amounts && freight === undefined}
+        onToggle={()=>{setVisible(true);setOpen(!open);}}/>
       <div id={'details-'+order.id} hidden={!open} className="border-t border-neutral-700 px-3 sm:px-5">
         {open && <>
           <Progress status={order.status}/>

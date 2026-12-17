@@ -6,7 +6,6 @@ import SelectionSlugPage from './[slug]/client';
 import Link from 'next/link';
 import CategoryCard from '@/components/CategoryCard';
 import { useStore } from '@/contexts/StoreContext';
-import { Globe2 } from 'lucide-react';
 
 export default function SelecoesPage() {
   return <React.Suspense fallback={<p className="p-8">Carregando seleções…</p>}><Selections /></React.Suspense>;
@@ -34,10 +33,6 @@ function Selections() {
 
         {/* Page Header */}
         <div className="section-heading border-b border-[#333537]">
-          <div className="inline-flex items-center gap-2 bg-[#1e2021] border border-[#FFD900]/40 text-[#FFD900] px-3 py-1 text-xs font-mono font-bold uppercase mb-3">
-            <Globe2 size={14} className="text-[#FFD900]" />
-            SELEÇÕES NACIONAIS & COPAS
-          </div>
           <h1 className="text-3xl sm:text-5xl font-black uppercase text-white font-headline-md leading-tight">
             SELEÇÕES DO MUNDO
           </h1>

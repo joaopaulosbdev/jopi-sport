@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { collection, doc, getDocFromServer, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
 import { PREORDER_TERM, orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
+import OrderSummary from './OrderSummary';
 import { formatCpf } from '@/lib/cpf';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
@@ -48,14 +49,67 @@ function DeliveryCpf({ id, legacy }: { id: string; legacy?: string }) {
   </div>;
 }
 
-function OrderDetails({order}: {order:Order}) {
-  const jadlog = order.shipping?.name === 'Jadlog';
+type ItemsCache = Map<string, Promise<OrderLine[]>>;
+
+function OrderRow({order, open, onToggle, cache}: {
+  order: Order; open: boolean; onToggle: () => void; cache: ItemsCache;
+}) {
+  const row = useRef<HTMLElement>(null);
   const [lines,setLines] = useState<OrderLine[]>([]);
+  const [failed,setFailed] = useState(false);
+  const [attempt,setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    function load() {
+      let pending = cache.get(order.id);
+      if (!pending) {
+        pending = getDocsFromServer(collection(orderDatabase(),'orders',order.id,'items')).then(snapshot => {
+          if (!snapshot.docs.length) throw new Error('Pedido sem itens');
+          return snapshot.docs.map(d=>d.data() as OrderLine);
+        }).catch(error => {
+          cache.delete(order.id);
+          throw error;
+        });
+        cache.set(order.id,pending);
+      }
+      pending.then(items=>{ if (active) setLines(items); })
+        .catch(()=>{ if (active) setFailed(true); });
+    }
+    const element = row.current;
+    if (element && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries=>{
+        if (!entries.some(e=>e.isIntersecting)) return;
+        observer.disconnect();
+        load();
+      },{rootMargin:'160px'});
+      observer.observe(element);
+      return ()=>{ active=false; observer.disconnect(); };
+    }
+    load();
+    return ()=>{ active=false; };
+  },[order.id,cache,attempt]);
+
+  const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent,order.discountPolicy ?? (order.campaign ? 1 : 0));
+  const total = lines.length ? money(amounts.total + (order.shipping?.importFeeCents ?? 0) + (order.shipping?.cents ?? 0)) : failed ? 'Indisponível' : '…';
+  return <article ref={row} className={`rounded-lg border border-[#393c3e] border-l-4 bg-[#121415] text-sm [overflow-wrap:anywhere] ${order.status === 'Cancelado' ? 'border-l-red-400' : 'border-l-[#FFD900]'}`}>
+    <OrderSummary order={order} recipient={order.delivery.name} open={open} onToggle={onToggle}
+      total={total} withoutFreight={!!lines.length && !order.shipping && !amounts.freeShipping}/>
+    <div id={'details-'+order.id} hidden={!open} className="rounded-b-md bg-white">
+      {open && <OrderDetails order={order} lines={lines} amounts={amounts} total={total} failed={failed}
+        retry={()=>{setFailed(false);setAttempt(n=>n+1);}}/>}
+    </div>
+  </article>;
+}
+
+function OrderDetails({order,lines,amounts,total,failed,retry}: {
+  order: Order; lines: OrderLine[]; amounts: ReturnType<typeof orderAmounts>; total: string; failed: boolean; retry: () => void;
+}) {
+  const jadlog = order.shipping?.name === 'Jadlog';
   const [error,setError] = useState('');
   const [tracking,setTracking] = useState(order.trackingCode ?? '');
   const [notice,setNotice] = useState('');
   const [saving,setSaving] = useState(false);
-  const [attempt,setAttempt] = useState(0);
   const deadline = order.createdAt.toMillis() + 3600000;
   const [expired, setExpired] = useState(() => Date.now() >= deadline);
   useEffect(() => {
@@ -64,13 +118,6 @@ function OrderDetails({order}: {order:Order}) {
     return () => window.clearTimeout(timer);
   }, [deadline, expired, order.paymentState]);
   const [copyMessage, setCopyMessage] = useState('');
-  useEffect(() => {
-    let active = true;
-    getDocsFromServer(collection(orderDatabase(),'orders',order.id,'items')).then(snap => {
-      if (active) setLines(snap.docs.map(d=>d.data() as OrderLine));
-    }).catch(()=>{ if (active) setError('Não foi possível carregar os itens.'); });
-    return () => { active=false; };
-  },[order.id,attempt]);
   async function changeStatus(status: OrderStatus) {
     setSaving(true);
     setError('');
@@ -79,8 +126,7 @@ function OrderDetails({order}: {order:Order}) {
     finally { setSaving(false); }
   }
   const {delivery} = order;
-  const amounts = orderAmounts(lines,order.payment,order.coupon,order.shippingPolicy ?? 1,order.couponPercent,order.discountPolicy ?? (order.campaign ? 1 : 0));
-  return <div className="space-y-4 border-t border-neutral-200 p-4 text-sm">
+  return <div className="space-y-4 border-t border-neutral-200 p-3 text-sm sm:p-5 [&_button]:min-h-11 [&_button]:cursor-pointer">
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="rounded border border-neutral-300 px-3 py-1.5 font-medium" onClick={async () => {
         try {
@@ -101,12 +147,12 @@ function OrderDetails({order}: {order:Order}) {
       <ul className="divide-y">{lines.map((l,i)=><li key={i} className="py-2">{l.quantity} × {l.name} · tamanho {l.size} · {money(l.unitCents)} cada
         {(l.customName || l.customNumber) && <div>Personalização: {l.customName} {l.customNumber}</div>}{l.includePatch && <div>Com patch</div>}</li>)}</ul>
       <p>Subtotal {money(amounts.subtotal)} · Desconto {money(amounts.discount)}{order.coupon && ' (' + order.coupon + ')'}<br/>
-      <strong>{order.shipping || amounts.freeShipping ? 'Total' : 'Total sem frete'} {money(amounts.total + (order.shipping?.importFeeCents ?? 0) + (order.shipping?.cents ?? 0))}</strong> · Frete {order.shipping ? (
+      <strong>{order.shipping || amounts.freeShipping ? 'Total' : 'Total sem frete'} {total}</strong> · Frete {order.shipping ? (
         <>{order.shipping.name} · {order.shipping.cents ? money(order.shipping.cents) : 'grátis'}{order.shipping.days != null && ' · ' + order.shipping.days + ' dias úteis'}</>
       ) : amounts.freeShipping ? 'grátis' : 'a combinar'}<br/>
       {order.shippingPolicy === 4 && <>{PREORDER_TERM}<br/>Taxa de importação · {order.shipping?.importFeeCents ? money(order.shipping.importFeeCents) : "Isenta"}<br/></>}
       Forma de pagamento solicitada: {order.payment === 'Pix' ? 'Pix' : 'Cartão'}</p>
-    </> : !error && <p>Carregando itens…</p>}
+    </> : failed ? <p role="alert">Não foi possível carregar os itens. <button type="button" className="min-h-11 underline" onClick={retry}>Tentar novamente</button></p> : <p>Carregando itens…</p>}
     {order.shipping?.name !== 'Entrega local em Maceió' && <form className="space-y-2" onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setNotice('');
       try {
@@ -118,26 +164,27 @@ function OrderDetails({order}: {order:Order}) {
       finally { setSaving(false); }
     }}>
       <label className="block">{jadlog ? 'Código de remessa da Jadlog' : 'Código de rastreio dos Correios'}
-        <input className="block rounded border p-2" value={tracking} onChange={e=>{setTracking(e.target.value.trim().toUpperCase());setNotice('');}}
+        <input className="block min-h-11 w-full max-w-sm rounded border p-2" value={tracking} onChange={e=>{setTracking(e.target.value.trim().toUpperCase());setNotice('');}}
           pattern={jadlog ? '[A-Z0-9\\-]{6,32}' : '[A-Z]{2}[0-9]{9}[A-Z]{2}'} placeholder={jadlog ? 'Número da remessa' : 'AA123456789BR'} maxLength={jadlog ? 32 : 13}/>
       </label>
-      <button disabled={saving} className="rounded border px-3 py-2">Salvar rastreio</button>
+      <button disabled={saving} className="min-h-11 w-full rounded bg-black px-4 py-2 font-bold text-[#FFD900] sm:w-auto">Salvar rastreio</button>
       <p role="status">{notice}</p>
     </form>}
-    <label>Andamento <select className="border border-neutral-400 bg-white text-black p-2 rounded" value={order.status} disabled={saving} onChange={e=>changeStatus(e.target.value as OrderStatus)}>
+    <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]"><label className="grid gap-1 font-medium">Andamento <select className="min-h-11 border border-neutral-400 bg-white text-black p-2 rounded" value={order.status} disabled={saving} onChange={e=>changeStatus(e.target.value as OrderStatus)}>
       {statuses.map(status=><option className="bg-white text-black" key={status} disabled={status === 'Pago' && order.paymentState !== 'Pago'}>{status}</option>)}</select></label>
-    <button type="button" disabled={saving} className="ml-3 border border-neutral-400 rounded px-3 py-2 disabled:opacity-50" onClick={async () => {
+    <button type="button" disabled={saving} className="min-h-11 border border-neutral-400 rounded px-3 py-2 disabled:opacity-50" onClick={async () => {
       setSaving(true);
       setError('');
       try { await updateDoc(doc(orderDatabase(), 'orders', order.id), { archived: !order.archived }); }
       catch { setError('Não foi possível atualizar o arquivo do pedido.'); }
       finally { setSaving(false); }
-    }}>{order.archived ? 'Desarquivar pedido' : 'Arquivar pedido'}</button>
-    {error && <p role="alert">{error} <button className="underline" onClick={()=>{ setError(''); setAttempt(n=>n+1); }}>Tentar novamente</button></p>}
+    }}>{order.archived ? 'Desarquivar pedido' : 'Arquivar pedido'}</button></div>
+    {error && <p role="alert">{error} <button className="underline" onClick={()=>{ setError(''); retry(); }}>Tentar novamente</button></p>}
   </div>;
 }
 
 export default function OrdersPanel() {
+  const [cache] = useState<ItemsCache>(()=>new Map());
   const [orders,setOrders] = useState<Order[]>([]);
   useExpiredReservations(orders);
   const [loading,setLoading] = useState(true);
@@ -158,31 +205,25 @@ export default function OrdersPanel() {
     return order.delivery.name.toLocaleLowerCase('pt-BR').includes(term)
       || [order.id, displayOrderNumber(order.id)].some(value => value.toLowerCase().replaceAll('-', '').includes(compactTerm));
   });
-  return <section className="my-6 space-y-4 text-black">
-    <h2 className="text-xl sm:text-2xl font-bold">Pedidos de pronta entrega</h2>
-    <div className="flex gap-2">
+  return <section className="my-6 space-y-4 text-black [color-scheme:light] [&_select]:cursor-pointer">
+    <h2 className="text-xl sm:text-2xl font-bold">Pedidos</h2>
+    <div className="flex flex-wrap gap-2 text-sm [&>button]:min-h-11">
       <button type="button" aria-pressed={!showArchived} onClick={() => { setShowArchived(false); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-white text-black' : 'px-3 py-2 border rounded bg-black text-white'}>Pedidos ativos</button>
       <button type="button" aria-pressed={showArchived} onClick={() => { setShowArchived(true); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-black text-white' : 'px-3 py-2 border rounded bg-white text-black'}>Arquivados</button>
     </div>
-    <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <label className="grid gap-1 text-xs font-bold">Buscar pedido
-        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Número do pedido ou nome do cliente" className="rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal" />
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Número do pedido ou nome do cliente" className="min-h-11 min-w-0 w-full rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal" />
       </label>
       <label className="grid gap-1 text-xs font-bold">Andamento
-        <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal">
+        <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="min-h-11 min-w-0 w-full rounded-lg border border-neutral-300 bg-white p-2.5 text-sm font-normal text-black [&_option]:bg-white [&_option]:text-black">
           <option value="">Todos</option>{statuses.map(status=><option key={status}>{status}</option>)}
         </select>
       </label>
     </div>
     {loading && <p>Consultando pedidos…</p>}{error && <p role="alert">Não foi possível consultar os pedidos. Reabra a aba para tentar novamente.</p>}
     {!loading && !error && !visibleOrders.length && <p>{term || statusFilter ? 'Nenhum pedido corresponde à busca.' : showArchived ? 'Nenhum pedido arquivado.' : 'Nenhum pedido ativo.'}</p>}
-    {visibleOrders.map(order=><article key={order.id} className="rounded-lg border border-neutral-300 bg-white">
-      <button aria-expanded={selected===order.id} className="w-full p-4 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-neutral-50" onClick={()=>setSelected(selected===order.id ? '' : order.id)}>
-        <span><strong className="block break-words font-mono text-sm">{displayOrderNumber(order.id)}</strong><span className="text-sm text-neutral-700">{order.delivery.name}</span></span>
-        <span className="text-xs text-neutral-600">{order.createdAt?.toDate().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold">{order.status}</span>
-      </button>
-      {selected===order.id && <OrderDetails order={order}/>}
-    </article>)}
+    {visibleOrders.map(order=><OrderRow key={order.id} order={order} cache={cache} open={selected===order.id}
+      onToggle={()=>setSelected(selected===order.id ? '' : order.id)}/>)}
   </section>;
 }
