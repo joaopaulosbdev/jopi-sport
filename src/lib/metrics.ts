@@ -31,13 +31,13 @@ export function startMetrics() {
   tag = (...args) => { queue.push(args); };
   frame.src = '/metrics/';
   frame.onload = () => {
-    const win = frame.contentWindow as (Window & {gtag: Tag}) | null;
+    const win = frame.contentWindow as (Window & {gtag: Tag; JSON: JSON}) | null;
     if (!win || !frame.isConnected || preference() !== 'yes' || location.pathname.startsWith('/admin')) return;
     const bootstrap = win.document.createElement('script');
-    bootstrap.textContent = 'window.dataLayer=[];window.gtag=function(){window.dataLayer.push(arguments)};gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});gtag("js",new Date())';
+    bootstrap.textContent = 'window.dataLayer=[];window.gtag=function(){window.dataLayer.push(arguments)};gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});gtag("set","send_page_view",false);gtag("js",new Date())';
     win.document.head.append(bootstrap);
     if (!win.gtag) return;
-    tag = win.gtag;
+    tag = (...args) => win.gtag(...win.JSON.parse(JSON.stringify(args)));
     for (const args of queue.splice(0)) tag(...args);
     const script = win.document.createElement('script');
     script.async = true;
