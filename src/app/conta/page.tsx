@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ContactRound, Package, MapPin, LogOut } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDocFromServer, getFirestore, serverTimestamp, writeBatch, updateDoc } from 'firebase/firestore';
 import { formatCustomerPhone, getCustomerAuth } from '@/lib/customerAuth';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { formatCpf, validCpf } from '@/lib/cpf';
@@ -20,7 +20,7 @@ const buttonStyle = 'rounded bg-[#FFD900] px-4 py-2 font-bold text-black disable
 export default function AccountPage() {
   const available = isFirebaseConfigured();
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<(Profile & { createdAt?: import('firebase/firestore').Timestamp }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
   const [error, setError] = useState('');
@@ -111,8 +111,17 @@ export default function AccountPage() {
     try {
       const ref = doc(getFirestore(auth.app), 'customers', user.uid);
       const details = { firstName, lastName, phone: digits };
-      if (profile) await updateDoc(ref, { ...details, ...(cpf !== (profile.cpf ?? '') && { cpf: cpf || deleteField() }) });
-      else await setDoc(ref, { ...details, ...(cpf && { cpf }), createdAt: serverTimestamp() });
+      const batch = writeBatch(ref.firestore);
+      const directory = doc(ref.firestore, 'customerDirectory', user.uid);
+      if (profile) {
+        batch.update(ref, { ...details, ...(cpf !== (profile.cpf ?? '') && { cpf: cpf || deleteField() }) });
+        batch.set(directory, { firstName, lastName, ...(profile.createdAt && {createdAt: profile.createdAt}) }, { merge: true });
+      } else {
+        const createdAt = serverTimestamp();
+        batch.set(ref, { ...details, ...(cpf && { cpf }), createdAt });
+        batch.set(directory, { firstName, lastName, createdAt });
+      }
+      await batch.commit();
       setProfile({ ...profile, ...details, cpf });
       setReplaceCpf(false);
       window.dispatchEvent(new Event('jopi-profile-saved'));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { collection, doc, getDocFromServer, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocsFromServer, onSnapshot, orderBy, query, Timestamp, updateDoc, where } from 'firebase/firestore';
 import { PREORDER_TERM, orderProgress, money, orderAmounts, orderDatabase, statuses } from '@/lib/orders';
 import type { Delivery, OrderLine, OrderShipping, OrderStatus, Payment } from '@/lib/orders';
 import OrderSummary from './OrderSummary';
@@ -192,7 +192,7 @@ function OrderDetails({order,lines,amounts,total,failed,retry}: {
   </div>;
 }
 
-export default function OrdersPanel() {
+export default function OrdersPanel({ customerUid }: { customerUid?: string } = {}) {
   const [cache] = useState<ItemsCache>(()=>new Map());
   const [orders,setOrders] = useState<Order[]>([]);
   useExpiredReservations(orders);
@@ -202,11 +202,13 @@ export default function OrdersPanel() {
   const [showArchived,setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  useEffect(()=>onSnapshot(query(collection(orderDatabase(),'orders'), orderBy('createdAt','desc')), {includeMetadataChanges:true}, snap=>{
+  useEffect(()=>onSnapshot(query(collection(orderDatabase(),'orders'), customerUid ? where('customerUid','==',customerUid) : orderBy('createdAt','desc')), {includeMetadataChanges:true}, snap=>{
     if (snap.metadata.fromCache) return;
-    setOrders(snap.docs.map(d=>({...d.data(), status:orderProgress(d.data().status, d.data().paymentState), id:d.id} as Order)));
+    const list = snap.docs.map(d=>({...d.data(), status:orderProgress(d.data().status, d.data().paymentState), id:d.id} as Order));
+    if (customerUid) list.sort((a,b)=>b.createdAt.toMillis()-a.createdAt.toMillis());
+    setOrders(list);
     setLoading(false);
-  },()=>{setOrders([]);setError(true);setLoading(false);}),[]);
+  },()=>{setOrders([]);setError(true);setLoading(false);}),[customerUid]);
   const term = search.trim().toLocaleLowerCase('pt-BR');
   const compactTerm = term.replaceAll('-', '').replaceAll(' ', '');
   const visibleOrders = orders.filter(order => {
@@ -215,7 +217,8 @@ export default function OrdersPanel() {
       || [order.id, displayOrderNumber(order.id)].some(value => value.toLowerCase().replaceAll('-', '').includes(compactTerm));
   });
   return <section className="my-6 space-y-4 text-black [color-scheme:light] [&_select]:cursor-pointer">
-    <h2 className="text-xl sm:text-2xl font-bold">Pedidos</h2>
+    <h2 className="text-xl sm:text-2xl font-bold">Pedidos{customerUid && !loading && !error && ` (${orders.length})`}</h2>
+    {customerUid && !loading && !error && <p className="text-sm">{orders.filter(o=>o.paymentState==='Pago').length} pagos · {orders.filter(o=>o.archived).length} arquivados</p>}
     <div className="flex flex-wrap gap-2 text-sm [&>button]:min-h-11">
       <button type="button" aria-pressed={!showArchived} onClick={() => { setShowArchived(false); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-white text-black' : 'px-3 py-2 border rounded bg-black text-white'}>Pedidos ativos</button>
       <button type="button" aria-pressed={showArchived} onClick={() => { setShowArchived(true); setSelected(''); }} className={showArchived ? 'px-3 py-2 border rounded bg-black text-white' : 'px-3 py-2 border rounded bg-white text-black'}>Arquivados</button>

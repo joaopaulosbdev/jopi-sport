@@ -307,6 +307,18 @@ service cloud.firestore {
       allow get: if verifiedGoogleUser() && request.auth.token.email.lower() == email;
     }
 
+    match /customerDirectory/{uid} {
+      function matchesProfile() {
+        let profile = getAfter(/databases/$(database)/documents/customers/$(uid)).data;
+        let entry = request.resource.data;
+        return entry.keys().hasOnly(['firstName', 'lastName', 'createdAt'])
+          && entry.firstName == profile.firstName && entry.lastName == profile.lastName
+          && entry.createdAt == profile.createdAt;
+      }
+      allow list: if isAdmin() && request.query.limit <= 50;
+      allow create, update: if verifiedGoogleUser() && request.auth.uid == uid && matchesProfile();
+    }
+
     match /customers/{uid} {
       function owner() {
         return verifiedGoogleUser() && request.auth.uid == uid;
