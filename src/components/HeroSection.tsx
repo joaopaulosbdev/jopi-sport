@@ -14,7 +14,7 @@ import { ArrowRight, Zap } from 'lucide-react';
 
 
 export default function HeroSection() {
-  const { storeConfig, configReady, products, stock } = useStore();
+  const { storeConfig, configReady, products, stock, catalogStatus } = useStore();
   const destaques = useMemo(() => products.filter(product => product.featured)
     .sort((a, b) => (b.featuredAt || b.createdAt || '').localeCompare(a.featuredAt || a.createdAt || '')), [products]);
   const [index, setIndex] = useState(0);
@@ -62,8 +62,8 @@ export default function HeroSection() {
                 </p>
               </div> : (
                 <div role="status" aria-label="Carregando destaque" className="space-y-2 motion-safe:animate-pulse">
-                  <div className="h-9 sm:h-12 lg:h-[60px] w-3/4 mx-auto lg:mx-0 bg-white/10" />
-                  <div className="h-9 sm:h-12 lg:h-[60px] w-5/6 mx-auto lg:mx-0 bg-white/10" />
+                  <div className="h-[22px] sm:h-12 lg:h-[60px] w-3/4 mx-auto lg:mx-0 bg-white/10" />
+                  <div className="h-[22px] sm:h-12 lg:h-[60px] w-5/6 mx-auto lg:mx-0 bg-white/10" />
                   <div className="h-12 max-w-xl mx-auto lg:mx-0 bg-white/5" />
                 </div>
               )}
@@ -108,6 +108,14 @@ export default function HeroSection() {
             </div>
 
             {/* Right Column: Hero Visual Showcase */}
+            {!destaque && catalogStatus === 'loading' && (
+              <div aria-hidden className="flex min-w-0 justify-center lg:col-span-5">
+                <div className="w-full max-w-md border border-[#333537] bg-[#1e2021] p-4">
+                  <div className="aspect-[4/5] bg-[#0c0e10]" />
+                  <div className="h-8" />
+                </div>
+              </div>
+            )}
             {destaque && <div className="lg:col-span-5 relative flex min-w-0 justify-center">
               <Link key={destaque.id} href={productUrl(destaque.id)} aria-label={`Ver ${productTitle(destaque)}`}
                 className="featured-slide group relative block w-full max-w-md bg-[#1e2021] border border-[#333537] p-4 shadow-2xl hover:border-[#FFD900] focus-visible:outline-2 focus-visible:outline-[#FFD900]">
