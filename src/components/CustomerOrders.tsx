@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { collection, getDocsFromServer, getFirestore, onSnapshot, query, where, type Timestamp } from 'firebase/firestore';
 import { getCustomerAuth } from '@/lib/customerAuth';
 import { PREORDER_TERM, preorderWindow, orderProgress, money, orderAmounts, type OrderLine, type Delivery, type Payment, type OrderStatus, type OrderShipping } from '@/lib/orders';
+import {confirmedPurchase} from '@/lib/metrics';
 import { paymentLink } from '@/lib/paymentLink';
 import { useExpiredReservations } from '@/lib/useExpiredReservations';
 import { displayOrderNumber } from '@/lib/orderNumber';
@@ -149,6 +150,10 @@ function OrderCard({order}: {order: CustomerOrder}) {
   const paid = order.paymentState === 'Pago';
   const pending = !cancelled && order.paymentState === 'Aguardando pagamento';
   const jadlog = order.shipping?.name === 'Jadlog';
+
+  useEffect(()=>{
+    if (paid && !cancelled && lines && amounts) confirmedPurchase(order.id,lines,amounts.total,freight ?? 0,fee);
+  }, [paid,cancelled,lines,amounts,order.id,freight,fee]);
 
   const total = amounts ? money(amounts.total + fee + (freight ?? 0)) : failed ? 'Indisponível' : '…';
   return (

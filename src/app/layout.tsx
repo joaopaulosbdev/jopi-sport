@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import StoreMetrics from '@/components/StoreMetrics';
 import type { Metadata } from 'next';
 import { Oswald, Space_Grotesk } from 'next/font/google';
 import './globals.css';
@@ -47,6 +49,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={`dark ${oswald.variable} ${spaceGrotesk.variable}`}>
       <body className="min-h-screen flex flex-col bg-[#121415] text-[#e2e2e4] font-space-grotesk antialiased selection:bg-[#FFD900] selection:text-[#121415]">
         <StoreProvider>
+          <Suspense fallback={null}><StoreMetrics /></Suspense>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

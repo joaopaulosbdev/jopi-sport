@@ -1,3 +1,4 @@
+import { measure } from './metrics';
 export function whatsappUrl(number: string, message: string) {
   const destination = number.replace(/\D/g, '');
   return destination && destination !== '5511999999999' ? 'https://wa.me/' + destination + '?text=' + encodeURIComponent(message) : undefined;
@@ -13,6 +14,7 @@ export function openEncomenda(number: string, model?: string, size?: string, pho
     photo ? 'Foto de referência: ' + new URL(photo, window.location.origin).href : 'Vou enviar a foto da camisa como referência.',
     'Podem confirmar o valor e o prazo?'].filter(Boolean).join('\n');
   const url = whatsappUrl(number, message);
+  if (url) measure('whatsapp_click');
   if (url) window.open(url, '_blank', 'noopener,noreferrer');
   else window.alert('O WhatsApp de encomendas ainda não foi configurado pela loja.');
 }

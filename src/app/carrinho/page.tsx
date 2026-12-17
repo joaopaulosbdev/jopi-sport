@@ -1,6 +1,7 @@
 'use client';
 import { productTitle } from '@/lib/productTitle';
 import { formatCpf, validCpf } from '@/lib/cpf';
+import {measureCart,rememberCheckout} from '@/lib/metrics';
 import { paymentLink } from '@/lib/paymentLink';
 import { shippingPreview, fetchShippingOptions, useShippingOptions } from '@/lib/shippingPreview';
 import CatalogPhoto from '@/components/CatalogPhoto';
@@ -236,7 +237,7 @@ export default function CartPage() {
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
     if (mixed || exceedsStock || checkingCoupon || submitting.current) return;
-    if (currentStep === 0) return navigateStep(1);
+    if (currentStep === 0) { measureCart('begin_checkout',cart); return navigateStep(1); }
     if (awaitingCity || shippingPreview) return;
     submitting.current = true;
     setBusy(true);
@@ -268,6 +269,8 @@ export default function CartPage() {
       }
       const result = await placeOrder(lines, delivery, paymentMethod, appliedCode, selected, couponApplied, campaign);
 
+      rememberCheckout(result.id);
+      measureCart('add_payment_info',cart,paymentMethod);
       setCpf('');
       setProfile(null);
       clearCart();

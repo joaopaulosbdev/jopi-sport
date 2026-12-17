@@ -104,6 +104,7 @@ export default function Footer() {
           <nav aria-label="Informações legais" className="flex flex-wrap gap-x-5 gap-y-3">
             <Link className="hover:text-[#FFD900] underline underline-offset-4" href="/termos/">Termos de Serviço</Link>
             <Link className="hover:text-[#FFD900] underline underline-offset-4" href="/privacidade/">Política de Privacidade</Link>
+            <button type="button" className="cursor-pointer underline hover:text-[#FFD900]" onClick={()=>window.dispatchEvent(new Event('jopi-cookies'))}>Preferências de cookies</button>
           </nav>
         </div>
 

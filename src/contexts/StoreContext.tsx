@@ -1,5 +1,6 @@
 'use client';
 
+import {item as metricItem,measure} from '@/lib/metrics';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Product, CartItem, StoreConfig, Category, AdminUser } from '@/types';
 import { sampleProducts } from '@/data/sample-products';
@@ -198,6 +199,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     return () => { generation++; stopRole?.(); stopAuth(); };
   }, []);
+
+  const previousCart = React.useRef<CartItem[] | null>(null);
+  useEffect(()=>{
+    if (!isLoaded) return;
+    const before = previousCart.current;
+    previousCart.current = cart;
+    if (!before) return;
+    for (const line of cart) {
+      const added = line.quantity - (before.find(i=>i.id===line.id)?.quantity ?? 0);
+      if (added > 0) measure('add_to_cart',{currency:'BRL',value:Math.round(line.unitPrice*100)*added/100,items:[metricItem(line.product,added,line.unitPrice)]});
+    }
+  },[cart,isLoaded]);
 
   // Sync cart
   useEffect(() => {
