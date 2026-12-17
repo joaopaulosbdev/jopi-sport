@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleCheck, ClipboardList, CreditCard, ExternalLink, House, MapPin, MessageCircle, Package, Shirt, Truck, UserRound } from 'lucide-react';
+import { Check, CircleCheck, ClipboardList, CreditCard, ExternalLink, House, MapPin, MessageCircle, Package, Shirt, Timer, Truck, UserRound } from 'lucide-react';
 import OrderSummary from './OrderSummary';
 import CatalogPhoto from './CatalogPhoto';
 import { useStore } from '@/contexts/StoreContext';
@@ -53,12 +53,60 @@ function Progress({ status }: { status: OrderStatus }) {
   </ol>;
 }
 
+function PaymentCountdown({id, deadline}: {id: string; deadline: number}) {
+  const [now, setNow] = useState(() => Date.now());
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const expired = seconds === 0;
+
+  useEffect(() => {
+    if (expired) return;
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, [expired]);
+
+  async function pay() {
+    if (Date.now() >= deadline) { setNow(Date.now()); return; }
+    setBusy(true);
+    setFailed(false);
+    try {
+      const link = await paymentLink(id);
+      if (Date.now() < deadline) window.location.assign(link);
+      else setNow(Date.now());
+    } catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+
+  if (expired) return <p role="status" className="text-sm text-red-200">Prazo encerrado. Aguardando atualização do pedido.</p>;
+  return <>
+    <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:gap-4">
+      <div className="shrink-0">
+        <span className="block text-[11px] text-neutral-300">Tempo restante</span>
+        <span role="timer" aria-label="Tempo para pagar em minutos e segundos"
+          className={`flex items-center gap-1 font-mono text-lg font-bold tabular-nums ${seconds <= 300 ? 'text-red-300' : 'text-[#FFD900]'}`}>
+          <Timer size={16} aria-hidden/>
+          {String(Math.floor(seconds / 60)).padStart(2,'0')}:{String(seconds % 60).padStart(2,'0')}
+        </span>
+      </div>
+      <button type="button" disabled={busy} className="min-h-11 cursor-pointer rounded bg-[#FFD900] px-2 text-xs font-bold text-black disabled:opacity-70 min-[360px]:px-4 min-[360px]:text-sm" onClick={pay}>
+        {busy ? 'Abrindo…' : 'Pagar pedido'}
+      </button>
+    </div>
+    {failed && <p role="alert">Não foi possível abrir o pagamento. Confira o prazo com a loja.</p>}
+  </>;
+}
 
 
-
-function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
+function OrderCard({order}: {order: CustomerOrder}) {
   const {products, storeConfig} = useStore();
-  const [payError,setPayError] = useState('');
   const [open,setOpen] = useState(false);
   const row = useRef<HTMLLIElement>(null);
   const [visible,setVisible] = useState(false);
@@ -100,7 +148,6 @@ function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
   const cancelled = order.status === 'Cancelado';
   const paid = order.paymentState === 'Pago';
   const pending = !cancelled && order.paymentState === 'Aguardando pagamento';
-  const expired = now >= order.createdAt.toMillis() + 3600000;
   const jadlog = order.shipping?.name === 'Jadlog';
 
   const total = amounts ? money(amounts.total + fee + (freight ?? 0)) : failed ? 'Indisponível' : '…';
@@ -127,14 +174,10 @@ function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
             <div>
               <h4 className="flex items-center gap-2 font-bold">{paid ? <CircleCheck size={17} className="text-green-400" aria-hidden/> : <CreditCard size={17} aria-hidden/>}
                 {order.payment === 'Pix' ? 'Pix' : 'Cartão de crédito'}</h4>
-              <p className="mt-1 text-neutral-200">{paid ? 'Pagamento confirmado' + (order.paidAt ? ' em ' + order.paidAt.toDate().toLocaleDateString('pt-BR',{timeZone:'America/Maceio'}) : '') : cancelled ? 'Pedido cancelado' : pending && expired ? 'Prazo encerrado. Aguardando atualização do pedido.' : order.paymentState}</p>
+              <p className="mt-1 text-neutral-200">{paid ? 'Pagamento confirmado' + (order.paidAt ? ' em ' + order.paidAt.toDate().toLocaleDateString('pt-BR',{timeZone:'America/Maceio'}) : '') : cancelled ? 'Pedido cancelado' : order.paymentState}</p>
               {cancelled && paid && <p>Entre em contato com a loja para combinar o envio ou o estorno.</p>}
             </div>
-            {pending && !expired && <button type="button" className="min-h-11 w-full cursor-pointer rounded bg-[#FFD900] px-4 font-bold text-black sm:w-auto" onClick={async()=>{
-              setPayError('');
-              try {window.location.assign(await paymentLink(order.id));} catch {setPayError(order.id);}
-            }}>Pagar pedido</button>}
-            {payError === order.id && <p role="alert">Não foi possível abrir o pagamento. Confira o prazo com a loja.</p>}
+            {pending && <PaymentCountdown id={order.id} deadline={order.createdAt.toMillis() + 3600000}/>}
           </div>
           <div className="space-y-4 pb-4">
             <div className="grid gap-4 rounded-md bg-[#232526] p-3 sm:grid-cols-2 sm:p-4">
@@ -181,14 +224,6 @@ function OrderCard({order, now}: {order: CustomerOrder; now: number}) {
 export default function CustomerOrders({ uid }: { uid: string }) {
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   useExpiredReservations(orders);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const expirations = orders?.filter(order => order.paymentState === 'Aguardando pagamento' && order.status !== 'Cancelado')
-      .map(order => order.createdAt.toMillis() + 3600000).filter(end => end > now);
-    if (!expirations?.length) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(...expirations) - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [orders, now]);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -206,6 +241,6 @@ export default function CustomerOrders({ uid }: { uid: string }) {
   if (!orders) return <p role="status">Carregando pedidos…</p>;
   if (!orders.length) return <p>Você ainda não tem pedidos nesta conta.</p>;
   return <ul className="-mx-3 space-y-3 sm:mx-0">
-    {orders.map(order => <OrderCard key={order.id} order={order} now={now}/>)}
+    {orders.map(order => <OrderCard key={order.id} order={order}/>)}
   </ul>;
 }
