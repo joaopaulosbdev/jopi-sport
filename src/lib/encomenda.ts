@@ -1,4 +1,4 @@
-function whatsappUrl(number: string, message: string) {
+export function whatsappUrl(number: string, message: string) {
   const destination = number.replace(/\D/g, '');
   return destination && destination !== '5511999999999' ? 'https://wa.me/' + destination + '?text=' + encodeURIComponent(message) : undefined;
 }
